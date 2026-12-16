@@ -3,6 +3,7 @@ import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Data.Nat.Prime.Factorial
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Data.Nat.Factors
+import Mathlib.Data.Nat.Log
 import Mathlib.NumberTheory.Primorial
 import Mathlib.Data.Rat.Cast.Order
 import Mathlib.Tactic.FieldSimp
@@ -52,7 +53,7 @@ private theorem shell_charge {P : Finset ℕ} (hp : ∀ p ∈ P, p.Prime) (T : �
       rw [prod_insert h]
       exact hc.mul_dvd_of_dvd_of_dvd (power_charge hpp.pos T) (ih hP)
 
-theorem joint_charge {P : Finset ℕ} {Y : ℕ} (r : ℕ)
+private theorem joint_charge {P : Finset ℕ} {Y : ℕ} (r : ℕ)
     (hp : ∀ p ∈ P, p.Prime ∧ Y < p) :
     (∏ p ∈ P, p ^ (r * Y / p)) * (Y.factorial ^ r) ∣ (r * Y).factorial := by
   have hc : Nat.Coprime (∏ p ∈ P, p ^ (r * Y / p)) (Y.factorial ^ r) := by
@@ -64,7 +65,7 @@ theorem joint_charge {P : Finset ℕ} {Y : ℕ} (r : ℕ)
 
 /-- A binary tree of central binomial coefficients bounds the factorial
 quotient. The cost at each depth is at most the total ambient width. -/
-theorem unpack (Y d : ℕ) :
+private theorem unpack (Y d : ℕ) :
     (2 ^ d * Y).factorial ≤ 2 ^ (d * (2 ^ d * Y)) * Y.factorial ^ (2 ^ d) := by
   induction d with
   | zero => simp
@@ -85,17 +86,17 @@ theorem unpack (Y d : ℕ) :
             pow_add _ (N+N+d*N), pow_add _ (N+N), pow_add Y.factorial]
           ring
 
-/-- Each prime contributes at every multiple up to T. Unlike a shell-by-shell
-bound, the rounding occurs only once, at the common endpoint. -/
-theorem floor_mass {l k : ℕ} (hlk : l ≤ k) {P : Finset ℕ}
+private theorem floor_log_mass {l k : ℕ} (hlk : l ≤ k) {P : Finset ℕ}
     (hp : ∀ p ∈ P, p.Prime ∧ 2 ^ l < p) :
-    l * (∑ p ∈ P, 2 ^ k / p) ≤ (k-l) * 2 ^ k := by
+    (∑ p ∈ P, Nat.log 2 p * (2 ^ k / p)) ≤ (k-l) * 2 ^ k := by
   have he : 2 ^ (k-l) * 2 ^ l = (2 : ℕ) ^ k := by
     rw [← pow_add, Nat.sub_add_cancel hlk]
-  have low : 2 ^ (l * (∑ p ∈ P, 2 ^ k / p)) ≤ ∏ p ∈ P, p ^ (2 ^ k / p) := by
-    rw [pow_mul, ← prod_pow_eq_pow_sum]
-    exact prod_le_prod (fun p _ => Nat.zero_le _)
-      (fun p h => Nat.pow_le_pow_left (hp p h).2.le _)
+  have low : 2 ^ (∑ p ∈ P, Nat.log 2 p * (2 ^ k / p)) ≤ ∏ p ∈ P, p ^ (2 ^ k / p) := by
+    rw [← prod_pow_eq_pow_sum]
+    refine prod_le_prod (fun p _ => Nat.zero_le _) ?_
+    intro p h
+    rw [pow_mul]
+    exact Nat.pow_le_pow_left (Nat.pow_log_le_self _ (hp p h).1.ne_zero) _
   have hc := joint_charge (2 ^ (k-l)) hp
   have hu := unpack (2 ^ l) (k-l)
   rw [he] at hc hu
@@ -103,44 +104,57 @@ theorem floor_mass {l k : ℕ} (hlk : l ≤ k) {P : Finset ℕ}
     (pow_pos (Nat.factorial_pos _) _)
   exact (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp (low.trans h)
 
-/-- The extra charge for rounding up once per prime in the shell. -/
-theorem round_mass {l k : ℕ} {P : Finset ℕ}
-    (hp : ∀ p ∈ P, p.Prime ∧ 2 ^ l < p ∧ p ≤ 2 ^ k) :
-    l * P.card ≤ 2 * 2 ^ k := by
+private theorem round_log_mass {k : ℕ} {P : Finset ℕ}
+    (hp : ∀ p ∈ P, p.Prime ∧ p ≤ 2 ^ k) :
+    (∑ p ∈ P, Nat.log 2 p) ≤ 2 * 2 ^ k := by
   have hc : P ⊆ (range (2^k + 1)).filter Nat.Prime :=
-    fun p h => mem_filter.mpr ⟨mem_range.mpr (Nat.lt_succ_iff.mpr (hp p h).2.2), (hp p h).1⟩
+    fun p h => mem_filter.mpr ⟨mem_range.mpr (Nat.lt_succ_iff.mpr (hp p h).2), (hp p h).1⟩
   have hd : (∏ p ∈ P, p) ∣ primorial (2^k) :=
     prod_dvd_prod_of_subset P _ id hc
-  have hlo : (2 ^ l) ^ P.card ≤ ∏ p ∈ P, p := by
-    rw [← prod_const]
-    exact prod_le_prod (fun p _ => Nat.zero_le _) (fun p h => (hp p h).2.1.le)
+  have hlo : (2 : ℕ) ^ (∑ p ∈ P, Nat.log 2 p) ≤ ∏ p ∈ P, p := by
+    rw [← prod_pow_eq_pow_sum]
+    exact prod_le_prod (fun p _ => Nat.zero_le _) (fun p h =>
+      Nat.pow_log_le_self _ (hp p h).1.ne_zero)
   have he := hlo.trans ((Nat.le_of_dvd (primorial_pos _) hd).trans (primorial_le_4_pow _))
-  rw [← pow_mul, show (4 : ℕ) = 2^2 by decide, ← pow_mul] at he
+  rw [show (4 : ℕ) = 2^2 by decide, ← pow_mul] at he
   exact (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp he
+
+/-- A logarithmic Mertens upper bound on any prime subset. -/
+theorem log_mass {l k : ℕ} (hlk : l ≤ k) {P : Finset ℕ}
+    (hp : ∀ p ∈ P, p.Prime ∧ 2 ^ l < p ∧ p ≤ 2 ^ k) :
+    (∑ p ∈ P, (Nat.log 2 p : ℚ) / p) ≤ (k : ℚ) - l + 2 := by
+  have hc : (∑ p ∈ P, Nat.log 2 p * (2 ^ k / p + 1)) ≤ (k-l+2) * 2 ^ k := by
+    simp only [mul_add,mul_one,sum_add_distrib,add_mul]
+    exact Nat.add_le_add (floor_log_mass hlk (fun p h => ⟨(hp p h).1,(hp p h).2.1⟩))
+      (round_log_mass (fun p h => ⟨(hp p h).1,(hp p h).2.2⟩))
+  apply le_of_mul_le_mul_right _ (by positivity : 0 < (2:ℚ)^k)
+  rw [sum_mul]
+  calc
+    _ ≤ ((∑ p ∈ P, Nat.log 2 p * (2 ^ k / p + 1) : ℕ) : ℚ) := by
+      rw [Nat.cast_sum]
+      refine sum_le_sum fun p h => ?_
+      rw [Nat.cast_mul,div_mul_eq_mul_div, mul_div_assoc]
+      apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg _)
+      rw [div_le_iff₀ (by exact_mod_cast (hp p h).1.pos : 0 < (p:ℚ)),mul_comm]
+      exact_mod_cast (Nat.lt_mul_div_succ (2^k) (hp p h).1.pos).le
+    _ ≤ _ := by
+      have hh := Nat.cast_le (α := ℚ) |>.mpr hc
+      push_cast [Nat.cast_sub hlk] at hh ⊢
+      exact hh
 
 /-- Reciprocal mass of any prime subfamily in a dyadic shell. -/
 theorem reciprocal {l k : ℕ} (hl : 0 < l) (hlk : l ≤ k) {P : Finset ℕ}
     (hp : ∀ p ∈ P, p.Prime ∧ 2 ^ l < p ∧ p ≤ 2 ^ k) :
     (∑ p ∈ P, 1 / (p : ℚ)) ≤ ((k - l + 2 : ℕ) : ℚ) / l := by
-  have hc : l * (∑ p ∈ P, (2 ^ k / p + 1 : ℕ)) ≤ (k-l+2) * 2 ^ k := by
-    rw [sum_add_distrib, sum_const, smul_eq_mul, mul_one, mul_add, add_mul]
-    exact Nat.add_le_add (floor_mass hlk (fun p h => ⟨(hp p h).1,(hp p h).2.1⟩))
-      (round_mass hp)
-  have ht : 0 < (2 : ℚ) ^ k := by positivity
-  have hs : (∑ p ∈ P, (2 : ℚ) ^ k * (1 / (p : ℚ))) ≤
-      ((∑ p ∈ P, (2 ^ k / p + 1 : ℕ) : ℕ) : ℚ) := by
-    rw [Nat.cast_sum]
-    refine sum_le_sum fun p h => ?_
-    have hpos : (0 : ℚ) < p := by exact_mod_cast (hp p h).1.pos
-    rw [← mul_div_assoc, mul_one, div_le_iff₀ hpos, mul_comm _ (p : ℚ)]
-    exact_mod_cast (Nat.lt_mul_div_succ (2^k) (hp p h).1.pos).le
-  rw [← mul_sum] at hs
-  have hpos : (0 : ℚ) < l := by exact_mod_cast hl
-  have hmain : (l : ℚ) * ((∑ p ∈ P, (2 ^ k / p + 1 : ℕ) : ℕ) : ℚ)
-      ≤ ((k-l+2 : ℕ) : ℚ) * 2 ^ k := by exact_mod_cast hc
-  rw [le_div_iff₀ hpos]
-  apply le_of_mul_le_mul_left _ ht
-  linarith only [hmain, mul_le_mul_of_nonneg_left hs hpos.le]
+  rw [le_div_iff₀ (by exact_mod_cast hl : 0 < (l:ℚ)), sum_mul]
+  push_cast [Nat.cast_sub hlk]
+  apply le_trans _ (log_mass hlk hp)
+  apply sum_le_sum
+  intro p h
+  rw [div_mul_eq_mul_div,one_mul]
+  exact div_le_div_of_nonneg_right
+    (by exact_mod_cast Nat.le_log_of_pow_le (by decide : 1 < 2) (hp p h).2.1.le)
+    (Nat.cast_nonneg _)
 
 end Legendre.FactorShell
 

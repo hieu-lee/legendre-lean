@@ -12,14 +12,10 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Algebra.BigOperators.Intervals
 
 /-!
-# A positive proportion of prime-rich square windows
+# A uniform upper bound for prime counts in short intervals
 
-This is an unconditional theorem about the same open windows as Legendre's
-conjecture. It does not show that *every* window contains a prime.
-
-The lower bound for the whole block comes from `Legendre.band_lower_bound`.
-To upper-bound the number of primes in one window, use a quadratic sieve
-weight over the rationals. For a cutoff `D` put
+To control the number of primes in one square window, use a quadratic
+sieve weight over the rationals. For a cutoff `D` put
 
 * `cₐ = ∑_{a ∣ d, d ≤ D} μ(d) μ(d/a) / d`, and
 * `S(n) = ∑_{a ∣ n, a ≤ D} a cₐ`.
@@ -29,11 +25,11 @@ Möbius inversion gives `∑_{k ∣ a, a ≤ D} cₐ = μ(k)/k`. Expanding the s
 moment on any interval of length `H`, then using the divisor expansion of
 the gcd, gives a main term at most `H M`. Rounding the counts of multiples
 costs at most `(∑ |a cₐ|)² ≤ 4 D²`. A squarefree decomposition bounds `M`
-below by half the harmonic sum.
+below by three fifths of the harmonic sum.
 
-With `D` a power of two on the scale of `√x`, this controls the largest
-individual contribution to the block. The final counting argument and
-explicit small cases yield `many_prime_rich_windows`.
+With `D` on the scale of `√x`, this controls the largest individual
+contribution to the block. The matching lower bound on the number of
+prime-rich windows is in `Legendre.BandDensity`.
 -/
 
 open Finset
@@ -202,21 +198,29 @@ private lemma pair_bound (D x H : ℕ) {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
   exact mul_le_of_le_one_right (abs_nonneg _) (multiple_error x H (Nat.lcm_pos ha hb))
 
 private lemma reciprocal_squares (D : ℕ) :
-    (∑ a ∈ Ioc 0 D, 1 / (a : ℚ) ^ 2) ≤ 2 := by
-  suffices (∑ a ∈ Ioc 0 D, 1 / (a : ℚ) ^ 2) ≤ 2 - 1 / (D : ℚ) from
-    this.trans (sub_le_self _ (div_nonneg zero_le_one (Nat.cast_nonneg _)))
-  induction D with
-  | zero => norm_num
-  | succ D ih =>
-    rw [sum_Ioc_succ_top (Nat.zero_le D)]
-    by_cases hz : D = 0
-    · subst D; norm_num
-    have hD : 0 < (D : ℚ) := by exact_mod_cast Nat.pos_of_ne_zero hz
-    push_cast
-    have hl : 1 / ((D : ℚ) + 1) ^ 2 ≤ 1 / (D : ℚ) - 1 / ((D : ℚ) + 1) := by
-      field_simp
+    (∑ a ∈ Ioc 0 D, 1 / (a : ℚ) ^ 2) ≤ 5/3 := by
+  have large : ∀ M : ℕ, 5 ≤ M →
+      (∑ a ∈ Ioc 0 M, 1 / (a : ℚ) ^ 2) ≤ 5/3 - 1 / (M : ℚ) := by
+    intro M hM
+    induction M, hM using Nat.le_induction with
+    | base => decide +kernel
+    | succ M hM ih =>
+      rw [sum_Ioc_succ_top (Nat.zero_le M)]
+      have hM' : 0 < (M : ℚ) := by exact_mod_cast (show 0 < M by omega)
+      push_cast
+      have hl : 1 / ((M : ℚ) + 1) ^ 2 ≤ 1 / (M : ℚ) - 1 / ((M : ℚ) + 1) := by
+        field_simp
+        linarith
       linarith
-    linarith
+  calc
+    _ ≤ ∑ a ∈ Ioc 0 (max D 5), 1 / (a : ℚ) ^ 2 := by
+      apply sum_le_sum_of_subset_of_nonneg
+      · intro a ha
+        obtain ⟨hl,hu⟩ := mem_Ioc.mp ha
+        exact mem_Ioc.mpr ⟨hl,hu.trans (le_max_left _ _)⟩
+      · exact fun _ _ _ => div_nonneg zero_le_one (sq_nonneg _)
+    _ ≤ _ := (large _ (le_max_right _ _)).trans
+      (sub_le_self _ (div_nonneg zero_le_one (Nat.cast_nonneg _)))
 
 private lemma abs_weight_le (D a : ℕ) :
     |weight D a| ≤ ∑ d ∈ Ioc 0 D, if a ∣ d then (a : ℚ) / d else 0 := by
@@ -265,7 +269,8 @@ private lemma weight_error (D : ℕ) :
       exact_mod_cast Nat.div_mul_le_self D a
     _ ≤ _ := by
       rw [mul_comm (2 : ℚ)]
-      exact mul_le_mul_of_nonneg_left (reciprocal_squares D) (by positivity)
+      exact mul_le_mul_of_nonneg_left ((reciprocal_squares D).trans
+        (by norm_num : (5 : ℚ) / 3 ≤ 2)) (by positivity)
 
 private lemma energy (D x H : ℕ) :
     (∑ n ∈ Ioc x (x + H), score D n ^ 2) ≤ H * mass D + (2 * (D : ℚ)) ^ 2 := by
@@ -301,29 +306,6 @@ private lemma sifted {x H D : ℕ} (hD : 1 ≤ D) (hx : D ≤ x) :
     _ ≤ ∑ p ∈ Ioc x (x + H), score D p ^ 2 :=
       sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ => sq_nonneg _
     _ ≤ _ := energy D x H
-
-private lemma dyadic_harmonic (k : ℕ) :
-    ((k : ℚ) + 2) / 2 ≤ ∑ m ∈ Ioc 0 (2 ^ k : ℕ), 1 / (m : ℚ) := by
-  induction k with
-  | zero => norm_num
-  | succ k ih =>
-    have hsplit : (2 : ℕ)^k ≤ 2^(k+1) := Nat.pow_le_pow_right (by decide) (by omega)
-    rw [← sum_Ioc_consecutive _ (Nat.zero_le _) hsplit]
-    have hstep : (1 : ℚ) / 2 ≤ ∑ m ∈ Ioc (2 ^ k : ℕ) (2 ^ (k+1)), 1 / (m : ℚ) := by
-      calc
-        _ = ∑ _m ∈ Ioc (2 ^ k : ℕ) (2 ^ (k+1)), 1 / ((2 ^ (k+1) : ℕ) : ℚ) := by
-          rw [sum_const, Nat.card_Ioc, nsmul_eq_mul, pow_succ,
-            show (2 : ℕ)^k * 2 - 2^k = 2^k by omega]
-          push_cast
-          field_simp
-        _ ≤ _ := by
-          apply sum_le_sum
-          intro m hm
-          obtain ⟨hl,hu⟩ := mem_Ioc.mp hm
-          have hmpos : 0 < m := (Nat.zero_le _).trans_lt hl
-          gcongr
-    push_cast
-    linarith
 
 private lemma harmonic_le_mass_times_sq (D : ℕ) :
     (∑ m ∈ Ioc 0 D, 1 / (m : ℚ)) ≤
@@ -370,244 +352,6 @@ private lemma harmonic_le_mass_times_sq (D : ℕ) :
       exact mul_nonneg (div_nonneg (sq_nonneg _) (Nat.cast_nonneg _)) (div_nonneg zero_le_one (sq_nonneg _))
     _ = _ := by rw [mass, sum_product, sum_mul_sum]
 
-private lemma mass_lower (k : ℕ) : ((k : ℚ) + 2) / 4 ≤ mass (2 ^ k) := by
-  have hmass : 0 ≤ mass (2 ^ k) := sum_nonneg fun _ _ => div_nonneg (sq_nonneg _) (Nat.cast_nonneg _)
-  have h := (dyadic_harmonic k).trans ((harmonic_le_mass_times_sq _).trans
-    (mul_le_mul_of_nonneg_left (reciprocal_squares _) hmass))
-  linarith
-
-
-private lemma window_eq (n : ℕ) :
-    windowPrimes n = {p ∈ Ioc (n ^ 2) (n ^ 2 + 2 * n) | Nat.Prime p} := by
-  ext p
-  have he : (n + 1) ^ 2 = n ^ 2 + 2 * n + 1 := by ring
-  simp only [windowPrimes, mem_filter, mem_Ioo, mem_Ioc, he, Nat.lt_succ_iff]
-
-private lemma window_scale_bound {x n k : ℕ} (hn : n ∈ Ico x (2 * x))
-    (hk : 3 ≤ k) (hx : 4 ^ (k + 1) ≤ x) :
-    (k + 2) * (windowPrimes n).card ≤ 20 * x := by
-  obtain ⟨hn₁, hn₂⟩ := mem_Ico.mp hn
-  have hm := mass_lower k
-  have hD : 1 ≤ (2 : ℕ) ^ k := Nat.one_le_pow _ _ (by decide)
-  have he : (2 * (2 : ℕ) ^ k) ^ 2 = 4 ^ (k + 1) := by
-    rw [← Nat.pow_succ', ← Nat.pow_mul, Nat.mul_comm, Nat.pow_mul]
-  have hDx : (2 * (2 : ℕ) ^ k) ^ 2 ≤ x := he.trans_le hx
-  have hcut : (2 : ℕ) ^ k ≤ n ^ 2 := by
-    have := Nat.le_self_pow (by decide : 2 ≠ 0) (2 * (2 : ℕ) ^ k)
-    have := Nat.le_self_pow (by decide : 2 ≠ 0) n
-    omega
-  have hcount := sifted (H := 2 * n) hD hcut
-  rw [← window_eq n] at hcount
-  have hdx : (2 * ((2 ^ k : ℕ) : ℚ)) ^ 2 ≤ (x : ℚ) := by exact_mod_cast hDx
-  have hm' : 1 ≤ mass (2 ^ k) := by
-    have hk' : (3 : ℚ) ≤ k := by exact_mod_cast hk
-    linarith
-  have hnon := le_trans zero_le_one hm'
-  have hn' : 2 * (n : ℚ) ≤ 4 * x := by exact_mod_cast (show 2 * n ≤ 4 * x by omega)
-  have hlinear : ((windowPrimes n).card : ℚ) * mass (2 ^ k) ≤ 5 * x := by
-    apply le_of_mul_le_mul_right _ (lt_of_lt_of_le zero_lt_one hm')
-    rw [mul_assoc, ← pow_two]
-    have hprod := mul_le_mul_of_nonneg_right hn' hnon
-    have hadd := mul_le_mul_of_nonneg_left hm' (Nat.cast_nonneg x : (0 : ℚ) ≤ x)
-    push_cast only [Nat.cast_mul, Nat.cast_ofNat] at hcount
-    linarith only [hcount, hdx, hprod, hadd]
-  have hl := mul_le_mul_of_nonneg_left hm
-    (Nat.cast_nonneg (windowPrimes n).card : (0 : ℚ) ≤ (windowPrimes n).card)
-  have : ((k : ℚ) + 2) * (windowPrimes n).card ≤ 20 * x := by linarith only [hl, hlinear]
-  exact_mod_cast this
-
-/-- The nonempty prime windows counted below satisfy a quantitative
-lower bound, rather than merely containing one prime. -/
-def richWindows (x : ℕ) : Finset ℕ :=
-  {n ∈ Ico x (2 * x) | x ≤ 4 * (Nat.log 2 x + 2) * (windowPrimes n).card}
-
-theorem holdsAt_of_mem_richWindows {x n : ℕ} (h : n ∈ richWindows x) : HoldsAt n := by
-  obtain ⟨hmem, hcard⟩ := mem_filter.mp h
-  have hn := mem_Ico.mp hmem
-  apply holdsAt_iff_windowPrimes_nonempty.mpr
-  apply card_pos.mp
-  by_contra hc
-  rw [show (windowPrimes n).card = 0 by omega, Nat.mul_zero] at hcard
-  omega
-
-private lemma scale {x : ℕ} (hx : 256 ≤ x) :
-    ∃ k : ℕ, 3 ≤ k ∧ 4 ^ (k + 1) ≤ x ∧ Nat.log 2 x + 2 ≤ 2 * k + 5 := by
-  have hxl : 4 ≤ Nat.log 4 x := Nat.le_log_of_pow_le (by decide)
-    ((by decide : (4 : ℕ) ^ 4 ≤ 256).trans hx)
-  let k := Nat.log 4 x - 1
-  have hke : k + 1 = Nat.log 4 x := by dsimp [k]; omega
-  have hu : x < 2 ^ (2 * (k + 2)) := by
-    rw [Nat.pow_mul, show k + 2 = (Nat.log 4 x).succ by omega]
-    exact Nat.lt_pow_succ_log_self (by decide : 1 < 4) x
-  have hr := Nat.log_lt_of_lt_pow (by omega : x ≠ 0) hu
-  refine ⟨k, by omega, ?_, by omega⟩
-  rw [hke]
-  exact Nat.pow_log_le_self _ (by omega)
-
-private lemma threshold (k : ℕ) (hk : 3 ≤ k) :
-    16 * (2 * k + 5) + 1 ≤ 4 ^ (k + 1) := by
-  induction k, hk using Nat.le_induction with
-  | base => decide
-  | succ k _ ih =>
-    rw [Nat.pow_succ]
-    omega
-
-private lemma large_band_estimates {x : ℕ} (hx : 256 ≤ x) :
-    16 * ((Nat.log 2 x + 2) * (1 + x)) ≤ x ^ 2 ∧
-      ∀ n ∈ Ico x (2 * x), (Nat.log 2 x + 2) * (windowPrimes n).card ≤ 44 * x := by
-  obtain ⟨k, hk, hpow, hr⟩ := scale hx
-  have ht := (threshold k hk).trans hpow
-  constructor
-  · have h := Nat.mul_le_mul_right (1 + x)
-      (by omega : 16 * (Nat.log 2 x + 2) + 1 ≤ x)
-    nlinarith only [h]
-  · intro n hn
-    have hc := window_scale_bound hn hk hpow
-    have hm := Nat.mul_le_mul_right (windowPrimes n).card
-      (by omega : 5 * (Nat.log 2 x + 2) ≤ 11 * (k + 2))
-    nlinarith only [hc, hm]
-
-private lemma medium_band_estimates {x : ℕ} (hx : 64 ≤ x) (hsmall : x < 256) :
-    16 * ((Nat.log 2 x + 2) * (1 + x)) ≤ 3 * x ^ 2 ∧
-      ∀ n ∈ Ico x (2 * x), (Nat.log 2 x + 2) * (windowPrimes n).card ≤ 36 * x := by
-  have hr : Nat.log 2 x < 8 :=
-    Nat.log_lt_of_lt_pow (by omega) (by exact hsmall : x < 2 ^ 8)
-  constructor
-  · have h := Nat.mul_le_mul_right (1 + x) (show Nat.log 2 x + 2 ≤ 9 by omega)
-    nlinarith
-  · intro n hn
-    have hc : (windowPrimes n).card ≤ 2 * n := by
-      rw [window_eq]
-      exact (card_filter_le _ _).trans (by rw [Nat.card_Ioc]; omega)
-    have hlt := (mem_Ico.mp hn).2
-    exact (Nat.mul_le_mul (by omega : Nat.log 2 x + 2 ≤ 9)
-      (by omega : (windowPrimes n).card ≤ 4 * x)).trans (by omega)
-
-private lemma aggregate {x c : ℕ}
-    (h : ∀ n ∈ Ico x (2 * x), (Nat.log 2 x + 2) * (windowPrimes n).card ≤ c * x) :
-    4 * (Nat.log 2 x + 2) * (bandPrimes x).card ≤
-      x ^ 2 + (richWindows x).card * (4 * (c * x)) := by
-  rw [band_card_eq_sum, mul_sum]
-  calc
-    _ ≤ ∑ n ∈ Ico x (2 * x),
-        (x + if x ≤ 4 * (Nat.log 2 x + 2) * (windowPrimes n).card then 4 * (c * x) else 0) := by
-      refine sum_le_sum fun n hn => ?_
-      split
-      · rw [Nat.mul_assoc]
-        have := h n hn
-        omega
-      · omega
-    _ = _ := by
-      rw [sum_add_distrib, ← sum_filter, sum_const, sum_const, Nat.card_Ico,
-        show 2 * x - x = x by omega, Nat.nsmul_eq_mul, Nat.nsmul_eq_mul, Nat.pow_two]
-      rfl
-
-private lemma rich_many_large {x : ℕ} (hx : 64 ≤ x) : x < 64 * (richWindows x).card := by
-  have hl := band_lower_bound (by omega : 2 ≤ x)
-    (Nat.le_of_lt (Nat.lt_pow_succ_log_self (by decide : 1 < 2) x))
-  change x ^ 2 < (Nat.log 2 x + 2) * (1 + x + (bandPrimes x).card) at hl
-  apply Nat.lt_of_mul_lt_mul_right (a := x)
-  by_cases hlarge : 256 ≤ x
-  · obtain ⟨hover, hupper⟩ := large_band_estimates hlarge
-    have hag := aggregate hupper
-    nlinarith only [hover, hl, hag]
-  · obtain ⟨hover, hupper⟩ := medium_band_estimates hx (by omega)
-    have hag := aggregate hupper
-    nlinarith only [hover, hl, hag]
-
-private lemma tiny_window {x : ℕ} (hx : 0 < x) (hs : x < 10) :
-    (richWindows x).Nonempty := by
-  have hex : ∃ n ∈ Ico x (2 * x), HoldsAt n := by
-    by_cases h1 : x = 1
-    · exact ⟨1, mem_Ico.mpr (by omega), 2, Nat.prime_two, by decide, by decide⟩
-    by_cases h2 : x = 2
-    · exact ⟨2, mem_Ico.mpr (by omega), 5, Nat.prime_five, by decide, by decide⟩
-    by_cases h4 : x ≤ 4
-    · exact ⟨4, mem_Ico.mpr (by omega), 17, by decide, by decide, by decide⟩
-    exact ⟨9, mem_Ico.mpr (by omega), 83, by decide, by decide, by decide⟩
-  obtain ⟨n, hn, hprime⟩ := hex
-  have hcard := card_pos.mpr (holdsAt_iff_windowPrimes_nonempty.mp hprime)
-  have he : x ≤ 4 * (Nat.log 2 x + 2) := by
-    by_cases h : x < 2
-    · omega
-    have := Nat.log_pos (by decide : 1 < 2) (by omega : 2 ≤ x)
-    omega
-  exact ⟨n, mem_filter.mpr ⟨hn, he.trans (Nat.le_mul_of_pos_right _ hcard)⟩⟩
-
-private lemma rich_nonempty_small {x : ℕ} (hx : 0 < x) (hsm : x < 64) :
-    (richWindows x).Nonempty := by
-  by_cases ht : x < 10
-  · exact tiny_window hx ht
-  let r := Nat.log 2 x + 1
-  let k := x / (4 * (r + 1))
-  have hr : r + 1 ≤ 7 := by
-    have := Nat.log_lt_of_lt_pow hx.ne' (by exact hsm : x < 2 ^ 6)
-    dsimp [r]
-    omega
-  have hks : k * (4 * (r + 1)) ≤ x := Nat.div_mul_le_self x _
-  have hk : (k + 1) * (r + 1) < x := by nlinarith
-  have hxr : x ≤ 2 ^ r := (Nat.lt_pow_succ_log_self (by decide : 1 < 2) x).le
-  obtain ⟨n, lo, hi, hmany⟩ := many_primes_in_some_window (by omega : 2 ≤ x) hxr hk
-  refine ⟨n, mem_filter.mpr ⟨mem_Ico.mpr ⟨lo, hi⟩, ?_⟩⟩
-  have hnext : x < k * (4 * (r + 1)) + 4 * (r + 1) := Nat.lt_div_mul_add (by omega)
-  change x ≤ 4 * (r + 1) * (windowPrimes n).card
-  exact (by rw [Nat.mul_succ, Nat.mul_comm _ k]; exact hnext.le :
-    x ≤ 4 * (r + 1) * (k + 1)).trans (Nat.mul_le_mul_left _ hmany)
-
-/-- **Uniform positive proportion of prime-rich square windows.**
-For every `x`, at least `x/64` of the indices `x ≤ n < 2*x` have at least
-`x/(4(⌊log₂ x⌋ + 2))` distinct primes strictly between `n²` and `(n+1)²`.
-All constants apply without an asymptotic threshold or prime-gap hypothesis. -/
-theorem many_prime_rich_windows (x : ℕ) : x ≤ 64 * (richWindows x).card := by
-  by_cases h : 64 ≤ x
-  · exact (rich_many_large h).le
-  by_cases hx : 0 < x
-  · have := card_pos.mpr (rich_nonempty_small hx (by omega))
-    omega
-  omega
-
-/-- A pointwise upper bound for every window in a dyadic block. -/
-theorem window_upper_in_band {x n : ℕ} (hn : n ∈ Ico x (2 * x)) :
-    (Nat.log 2 x + 2) * (windowPrimes n).card ≤ 44 * x := by
-  by_cases hx : 256 ≤ x
-  · exact (large_band_estimates hx).2 n hn
-  by_cases h0 : x = 0
-  · subst x
-    simp at hn
-  have hr : Nat.log 2 x < 8 :=
-    Nat.log_lt_of_lt_pow h0 (by omega : x < 2 ^ 8)
-  have hc : (windowPrimes n).card ≤ 2 * n := by
-    rw [window_eq]
-    exact (card_filter_le _ _).trans (by rw [Nat.card_Ioc]; omega)
-  have hlt := (mem_Ico.mp hn).2
-  exact (Nat.mul_le_mul (by omega : Nat.log 2 x + 2 ≤ 9)
-    (by omega : (windowPrimes n).card ≤ 4 * x)).trans (by omega)
-
-private lemma reciprocal_squares_sharp (D : ℕ) :
-    (∑ a ∈ Ioc 0 D, 1 / (a : ℚ) ^ 2) ≤ 5/3 := by
-  have large : ∀ M : ℕ, 5 ≤ M →
-      (∑ a ∈ Ioc 0 M, 1 / (a : ℚ) ^ 2) ≤ 5/3 - 1 / (M : ℚ) := by
-    intro M hM
-    induction M, hM using Nat.le_induction with
-    | base => decide +kernel
-    | succ M hM ih =>
-      rw [sum_Ioc_succ_top (Nat.zero_le M)]
-      have hM' : 0 < (M : ℚ) := by exact_mod_cast (show 0 < M by omega)
-      push_cast
-      have hl : 1 / ((M : ℚ) + 1) ^ 2 ≤ 1 / (M : ℚ) - 1 / ((M : ℚ) + 1) := by
-        field_simp
-        linarith
-      linarith
-  calc
-    _ ≤ ∑ a ∈ Ioc 0 (max D 5), 1 / (a : ℚ) ^ 2 := by
-      apply sum_le_sum_of_subset_of_nonneg
-      · intro a ha
-        obtain ⟨hl,hu⟩ := mem_Ioc.mp ha
-        exact mem_Ioc.mpr ⟨hl,hu.trans (le_max_left _ _)⟩
-      · exact fun _ _ _ => div_nonneg zero_le_one (sq_nonneg _)
-    _ ≤ _ := (large _ (le_max_right _ _)).trans
-      (sub_le_self _ (div_nonneg zero_le_one (Nat.cast_nonneg _)))
-
 private lemma reciprocal_pair {m n : ℕ} (hm : 0 < m) (hn : 0 < n) :
     4 / ((m : ℚ)+n) ≤ 1 / (m : ℚ) + 1 / (n : ℚ) := by
   have hm' : (0 : ℚ) < m := by exact_mod_cast hm
@@ -649,7 +393,7 @@ private lemma shell_lower {a : ℕ} (ha : 0 < a) :
     linarith
   linarith
 
-private lemma dyadic_harmonic_sharp (k : ℕ) :
+private lemma dyadic_harmonic (k : ℕ) :
     2 * (k : ℚ) / 3 + 1/2 ≤ ∑ m ∈ Ioc 0 (2 ^ k : ℕ), 1 / (m : ℚ) := by
   suffices 2 * (k : ℚ) / 3 + 1/2 + 1/(2 * (2 : ℚ)^k) ≤
       ∑ m ∈ Ioc 0 (2 ^ k : ℕ), 1 / (m : ℚ) from
@@ -666,12 +410,11 @@ private lemma dyadic_harmonic_sharp (k : ℕ) :
     rw [he] at ih
     linarith
 
-
-private lemma mass_lower_sharp (k : ℕ) :
+private lemma mass_lower (k : ℕ) :
     (4 * (k : ℚ) + 3) / 10 ≤ mass (2 ^ k) := by
   have hmass : 0 ≤ mass (2 ^ k) := sum_nonneg fun _ _ => div_nonneg (sq_nonneg _) (Nat.cast_nonneg _)
-  have h := (dyadic_harmonic_sharp k).trans ((harmonic_le_mass_times_sq _).trans
-    (mul_le_mul_of_nonneg_left (reciprocal_squares_sharp _) hmass))
+  have h := (dyadic_harmonic k).trans ((harmonic_le_mass_times_sq _).trans
+    (mul_le_mul_of_nonneg_left (reciprocal_squares _) hmass))
   linarith
 
 /-- Uniform interval bound with the cutoff scale exposed, for use on
@@ -679,7 +422,7 @@ cofactor slices of the common square-window labels. -/
 theorem short_interval_upper {x H k : ℕ} (hk : 10 ≤ k)
     (hx : 2 ^ k ≤ x) (hH : 4 ^ (k + 1) ≤ H) :
     k * #{p ∈ Ioc x (x + H) | Nat.Prime p} ≤ 3 * H := by
-  have hm := mass_lower_sharp k
+  have hm := mass_lower k
   have hD : 1 ≤ (2 : ℕ) ^ k := Nat.one_le_pow _ _ (by decide)
   have hcount := sifted (H := H) hD hx
   have he : (2 * (2 : ℕ) ^ k) ^ 2 = 4 ^ (k + 1) := by
@@ -701,5 +444,78 @@ theorem short_interval_upper {x H k : ℕ} (hk : 10 ≤ k)
     nlinarith only [mul_le_mul_of_nonneg_left he' (Nat.cast_nonneg k : (0 : ℚ) ≤ k),
       mul_le_mul_of_nonneg_left hratio (Nat.cast_nonneg H : (0 : ℚ) ≤ H)]
   exact_mod_cast hkey
+
+/-- A wheel of modulus `a ≤ n²` cannot discard any prime in the window. -/
+theorem window_wheel {n a : ℕ} (ha : 0 < a) (han : a ≤ n ^ 2) :
+    (windowPrimes n).card ≤ a.totient * (2 * n / a + 1) := by
+  refine (card_le_card ?_).trans (Nat.Ico_filter_coprime_le (n ^ 2 + 1) (2 * n) ha.ne')
+  intro p hp
+  obtain ⟨hp', hpr⟩ := mem_filter.mp hp
+  obtain ⟨hl,hu⟩ := mem_Ioo.mp hp'
+  refine mem_filter.mpr ⟨mem_Ico.mpr ⟨by omega, ?_⟩, ?_⟩
+  · have he : (n + 1) ^ 2 = n ^ 2 + 1 + 2 * n := by ring
+    omega
+  · exact (hpr.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt ha (han.trans_lt hl))).symm
+
+/-- A uniform cap on the contribution of any one window to a dyadic block. -/
+theorem band_pointwise_cap {x n : ℕ} (hn : n ∈ Ico x (2 * x)) :
+    (Nat.log 2 x + 2) * (windowPrimes n).card ≤ 27 * x := by
+  obtain ⟨hl,hu⟩ := mem_Ico.mp hn
+  by_cases hx : x < 4096
+  · by_cases ht : x = 1
+    · have he : n = 1 := by omega
+      subst n
+      subst x
+      have hc : (windowPrimes 1).card ≤ 2 :=
+        (card_filter_le _ _).trans (by rw [Nat.card_Ioo]; decide)
+      simp
+      omega
+    have hr := Nat.log_lt_of_lt_pow (by omega : x ≠ 0) (by omega : x < 2 ^ 12)
+    have hw := window_wheel (n := n) (by decide : 0 < 2) (by nlinarith [show 2 ≤ n by omega])
+    rw [Nat.totient_two] at hw
+    exact (Nat.mul_le_mul (by omega : Nat.log 2 x + 2 ≤ 13)
+      (by omega : (windowPrimes n).card ≤ 2 * x)).trans (by omega)
+  by_cases hs : x < 4 ^ 12
+  · have hr := Nat.log_lt_of_lt_pow (by omega : x ≠ 0) (by omega : x < 2 ^ 24)
+    have hw := window_wheel (n := n) (by decide : 0 < 30) (by nlinarith)
+    rw [show (30 : ℕ).totient = 8 by decide] at hw
+    exact (Nat.mul_le_mul_right (windowPrimes n).card
+      (by omega : Nat.log 2 x + 2 ≤ 25)).trans (by omega)
+  let k := Nat.log 4 x
+  have hk : 12 ≤ k := Nat.le_log_of_pow_le (by decide) (by omega)
+  have hpow : 4 ^ k ≤ x := Nat.pow_log_le_self _ (by omega)
+  have hlt : x < 2 ^ (2 * (k + 1)) := by
+    rw [Nat.pow_mul]
+    exact Nat.lt_pow_succ_log_self (by decide : 1 < 4) x
+  have hr := Nat.log_lt_of_lt_pow (by omega : x ≠ 0) hlt
+  have hbase : 2 ^ k ≤ n ^ 2 := (Nat.pow_le_pow_left (by decide : 2 ≤ 4) k).trans
+    (hpow.trans (hl.trans (Nat.le_self_pow (by decide : 2 ≠ 0) n)))
+  have hwidth : 4 ^ (k + 1) ≤ 4 * x := by
+    rw [Nat.pow_succ']
+    exact Nat.mul_le_mul_left _ hpow
+  have hsub : windowPrimes n ⊆ {p ∈ Ioc (n ^ 2) (n ^ 2 + 4 * x) | Nat.Prime p} := by
+    intro p hp
+    obtain ⟨hp',hpr⟩ := mem_filter.mp hp
+    obtain ⟨hlo,hhi⟩ := mem_Ioo.mp hp'
+    exact mem_filter.mpr ⟨mem_Ioc.mpr ⟨hlo,by nlinarith⟩,hpr⟩
+  have hw := (Nat.mul_le_mul_left k (card_le_card hsub)).trans
+    (short_interval_upper (by omega) hbase hwidth)
+  have hc := Nat.mul_le_mul_right (windowPrimes n).card
+    (by omega : 4 * (Nat.log 2 x + 2) ≤ 9 * k)
+  nlinarith only [hw,hc]
+
+/-- The nonempty prime windows counted below satisfy a quantitative
+lower bound, rather than merely containing one prime. -/
+def richWindows (x : ℕ) : Finset ℕ :=
+  {n ∈ Ico x (2 * x) | x ≤ 4 * (Nat.log 2 x + 2) * (windowPrimes n).card}
+
+theorem holdsAt_of_mem_richWindows {x n : ℕ} (h : n ∈ richWindows x) : HoldsAt n := by
+  obtain ⟨hmem, hcard⟩ := mem_filter.mp h
+  have hn := mem_Ico.mp hmem
+  apply holdsAt_iff_windowPrimes_nonempty.mpr
+  apply card_pos.mp
+  by_contra hc
+  rw [show (windowPrimes n).card = 0 by omega, Nat.mul_zero] at hcard
+  omega
 
 end Legendre.Density

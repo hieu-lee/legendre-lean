@@ -1,6 +1,5 @@
-import Legendre.FactorShell
+import Legendre.SliceCost
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Data.Nat.Log
 
 /-!
 # A finite budget for dyadic logarithmic weights
@@ -13,63 +12,7 @@ bound for a rational harmonic sum, not in the weights themselves.
 -/
 
 namespace Legendre.WeightedShell
-open Finset FactorShell
-
-private theorem floor_log_mass {l k : ℕ} (hlk : l ≤ k) {P : Finset ℕ}
-    (hp : ∀ p ∈ P, p.Prime ∧ 2 ^ l < p) :
-    (∑ p ∈ P, Nat.log 2 p * (2 ^ k / p)) ≤ (k-l) * 2 ^ k := by
-  have he : 2 ^ (k-l) * 2 ^ l = (2 : ℕ) ^ k := by
-    rw [← pow_add, Nat.sub_add_cancel hlk]
-  have low : 2 ^ (∑ p ∈ P, Nat.log 2 p * (2 ^ k / p)) ≤ ∏ p ∈ P, p ^ (2 ^ k / p) := by
-    rw [← prod_pow_eq_pow_sum]
-    refine prod_le_prod (fun p _ => Nat.zero_le _) ?_
-    intro p h
-    rw [pow_mul]
-    exact Nat.pow_le_pow_left (Nat.pow_log_le_self _ (hp p h).1.ne_zero) _
-  have hc := joint_charge (2 ^ (k-l)) hp
-  have hu := unpack (2 ^ l) (k-l)
-  rw [he] at hc hu
-  have h := Nat.le_of_mul_le_mul_right ((Nat.le_of_dvd (Nat.factorial_pos _) hc).trans hu)
-    (pow_pos (Nat.factorial_pos _) _)
-  exact (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp (low.trans h)
-
-private theorem round_log_mass {k : ℕ} {P : Finset ℕ}
-    (hp : ∀ p ∈ P, p.Prime ∧ p ≤ 2 ^ k) :
-    (∑ p ∈ P, Nat.log 2 p) ≤ 2 * 2 ^ k := by
-  have hc : P ⊆ (range (2^k + 1)).filter Nat.Prime :=
-    fun p h => mem_filter.mpr ⟨mem_range.mpr (Nat.lt_succ_iff.mpr (hp p h).2), (hp p h).1⟩
-  have hd : (∏ p ∈ P, p) ∣ primorial (2^k) :=
-    prod_dvd_prod_of_subset P _ id hc
-  have hlo : (2 : ℕ) ^ (∑ p ∈ P, Nat.log 2 p) ≤ ∏ p ∈ P, p := by
-    rw [← prod_pow_eq_pow_sum]
-    exact prod_le_prod (fun p _ => Nat.zero_le _) (fun p h =>
-      Nat.pow_log_le_self _ (hp p h).1.ne_zero)
-  have he := hlo.trans ((Nat.le_of_dvd (primorial_pos _) hd).trans (primorial_le_4_pow _))
-  rw [show (4 : ℕ) = 2^2 by decide, ← pow_mul] at he
-  exact (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp he
-
-/-- A logarithmic Mertens upper bound on any prime subset. -/
-theorem log_mass {l k : ℕ} (hlk : l ≤ k) {P : Finset ℕ}
-    (hp : ∀ p ∈ P, p.Prime ∧ 2 ^ l < p ∧ p ≤ 2 ^ k) :
-    (∑ p ∈ P, (Nat.log 2 p : ℚ) / p) ≤ (k : ℚ) - l + 2 := by
-  have hc : (∑ p ∈ P, Nat.log 2 p * (2 ^ k / p + 1)) ≤ (k-l+2) * 2 ^ k := by
-    simp only [mul_add,mul_one,sum_add_distrib,add_mul]
-    exact Nat.add_le_add (floor_log_mass hlk (fun p h => ⟨(hp p h).1,(hp p h).2.1⟩))
-      (round_log_mass (fun p h => ⟨(hp p h).1,(hp p h).2.2⟩))
-  apply le_of_mul_le_mul_right _ (by positivity : 0 < (2:ℚ)^k)
-  rw [sum_mul]
-  calc
-    _ ≤ ((∑ p ∈ P, Nat.log 2 p * (2 ^ k / p + 1) : ℕ) : ℚ) := by
-      rw [Nat.cast_sum]
-      refine sum_le_sum fun p h => ?_
-      rw [Nat.cast_mul,div_mul_eq_mul_div, mul_div_assoc]
-      apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg _)
-      rw [div_le_iff₀ (by exact_mod_cast (hp p h).1.pos : 0 < (p:ℚ)),mul_comm]
-      exact_mod_cast (Nat.lt_mul_div_succ (2^k) (hp p h).1.pos).le
-    _ ≤ _ := by
-      have hh := Nat.cast_le (α := ℚ) |>.mpr hc
-      push_cast [Nat.cast_sub hlk] at hh ⊢
-      exact hh
+open Finset FactorShell PrecisionSieve
 
 /-- Integral deficit for one prime in the dyadic Richert weight. -/
 def fee (b p : ℕ) := b - Nat.log 2 p
@@ -138,8 +81,6 @@ theorem budget_bound {l b : ℕ} (hl : 0 < l) (hlb : l ≤ b) {P : Finset ℕ}
     exact h.trans ((add_le_add_left (mul_le_mul_of_nonneg_left ih (by positivity : 0 ≤ (b:ℝ)+1)) _).trans
       (real_step hl' hb'))
 
-
-
 /-- Shell endpoints i=0,...,13 correspond to lower cutoffs
 2^((75−5i)k), with common top 2^(80k). Each rational below upper bounds
 log(16/(15−i)); these constants are proved using the first twelve terms of
@@ -177,8 +118,6 @@ private theorem log_quote {j : ℕ} (hj : j ≤ 13) :
   have hc : ((16/((15-j:ℕ):ℚ):ℚ):ℝ) ≤ ((∑ t ∈ range 12, quote j ^ t / (Nat.factorial t : ℚ) : ℚ) : ℝ) := by exact_mod_cast hu
   push_cast at hc
   exact hc
-
-
 
 /-- The arithmetic cutoff for shell j, in binary units. -/
 def cutoff (k j : ℕ) := (75-5*j)*k
@@ -218,19 +157,17 @@ private theorem component {k j : ℕ} (hk : 100000 ≤ k) (hj : j ≤ 13)
     nlinarith only [hi',hk',mul_le_mul_of_nonneg_left hk' hi0.le]
   exact_mod_cast hy
 
-private def slack (j : ℕ) : ℚ := 4 * (51/100:ℚ)^j
-private def delta (j : ℕ) : ℚ := slack j - slack (j+1)
+private def delta (j : ℕ) : ℚ := sliceRate j - sliceRate (j+1)
 
-private theorem delta_nonneg (j : ℕ) : 0 ≤ delta j := by
-  unfold delta slack
-  rw [pow_succ]
-  linarith only [show 0 ≤ (51/100:ℚ)^j by positivity]
+private theorem delta_nonneg {j : ℕ} (hj : j < 13) : 0 ≤ delta j := by
+  have hh : ∀ i : Fin 13, 0 ≤ delta i := by decide +kernel
+  exact hh ⟨j,hj⟩
 
 private def rate (k p j : ℕ) : ℚ :=
-  (1 + slack j) + ∑ i ∈ range j, if 2 ^ cutoff k i < p then delta i else 0
+  sliceRate j + ∑ i ∈ range j, if 2 ^ cutoff k i < p then delta i else 0
 
 private theorem afford {k p : ℕ} {u : ℚ}
-    (h : ∀ j : ℕ, j ≤ 13 → p ≤ 2 ^ ((80-5*j)*k) → u ≤ 1 + slack j)
+    (h : ∀ j : ℕ, j ≤ 13 → p ≤ 2 ^ ((80-5*j)*k) → u ≤ sliceRate j)
     (hp : p ≤ 2 ^ (80*k)) (j : ℕ) (hj : j ≤ 13) :
     u ≤ rate k p j := by
   induction j with
@@ -246,14 +183,14 @@ private theorem afford {k p : ℕ} {u : ℚ}
     · apply (h _ hj (by
         rw [show 80-5*(j+1)=75-5*j by omega]
         exact le_of_not_gt hw)).trans
-      exact le_add_of_nonneg_right (sum_nonneg fun i _ => by
+      exact le_add_of_nonneg_right (sum_nonneg fun i hi => by
         split
-        · exact delta_nonneg i
+        · exact delta_nonneg ((mem_range.mp hi).trans_le hj)
         · exact le_rfl)
 
 private theorem total_rate {P : Finset ℕ} (k : ℕ) :
     (∑ p ∈ P, rate k p 13 * ((fee (80*k) p : ℚ) / p)) =
-    (1+slack 13)*budget P (80*k) +
+    sliceRate 13*budget P (80*k) +
       ∑ i ∈ range 13, delta i * budget (P.filter (fun p => 2^cutoff k i < p)) (80*k) := by
   simp only [rate,add_mul,sum_mul,sum_add_distrib, budget, mul_sum]
   congr 1
@@ -264,33 +201,33 @@ private theorem total_rate {P : Finset ℕ} (k : ℕ) :
   exact sum_congr rfl fun p _ => by split <;> simp
 
 private theorem total_toll :
-    (1+slack 13)*toll 13 + ∑ i ∈ range 13, delta i * toll i ≤ (317/250:ℚ) := by
+    sliceRate 13*toll 13 + ∑ i ∈ range 13, delta i * toll i ≤ (31/20:ℚ) := by
   decide +kernel
 
 /-- The total dyadic Richert budget with step-dependent precision. -/
 theorem weighted_budget {k : ℕ} (hk : 100000 ≤ k)
     {P : Finset ℕ} (hp : ∀ p ∈ P, p.Prime ∧ 2^(10*k) < p ∧ p ≤ 2^(80*k))
     {u : ℕ → ℚ} (h : ∀ p ∈ P, ∀ j : ℕ, j ≤ 13 → p ≤ 2 ^ ((80-5*j)*k) →
-      u p ≤ 1 + 4*(51/100:ℚ)^j) :
-    (∑ p ∈ P, u p * ((fee (80*k) p : ℚ) / p)) ≤ (80:ℚ)*k*(317/250) := by
+      u p ≤ sliceRate j) :
+    (∑ p ∈ P, u p * ((fee (80*k) p : ℚ) / p)) ≤ (80:ℚ)*k*(31/20) := by
   calc
     _ ≤ ∑ p ∈ P, rate k p 13 * ((fee (80*k) p : ℚ) / p) := by
       exact sum_le_sum fun p hh => mul_le_mul_of_nonneg_right
         (afford (h p hh) (hp p hh).2.2 _ le_rfl) (by positivity)
     _ = _ := total_rate k
-    _ ≤ (1+slack 13)*((80:ℚ)*k*toll 13) +
+    _ ≤ sliceRate 13*((80:ℚ)*k*toll 13) +
         ∑ i ∈ range 13, delta i * ((80:ℚ)*k*toll i) := by
       apply add_le_add
-      · apply mul_le_mul_of_nonneg_left _ (by unfold slack; positivity)
+      · apply mul_le_mul_of_nonneg_left _ (by decide +kernel)
         exact component hk le_rfl (fun p h => ⟨(hp p h).1,(hp p h).2.1⟩)
       · apply sum_le_sum
         intro i hi
-        apply mul_le_mul_of_nonneg_left _ (delta_nonneg _)
+        apply mul_le_mul_of_nonneg_left _ (delta_nonneg (mem_range.mp hi))
         apply component hk (Nat.le_of_lt (mem_range.mp hi))
         intro p h
         obtain ⟨hP,hcut⟩ := mem_filter.mp h
         exact ⟨(hp p hP).1,hcut⟩
-    _ = (80:ℚ)*k*((1+slack 13)*toll 13 + ∑ i ∈ range 13, delta i * toll i) := by
+    _ = (80:ℚ)*k*(sliceRate 13*toll 13 + ∑ i ∈ range 13, delta i * toll i) := by
       rw [mul_add,mul_sum]
       congr 1
       · ring

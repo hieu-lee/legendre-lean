@@ -1,4 +1,5 @@
 import Legendre.Sharp
+import Legendre.Repeated
 
 /-!
 # Squarefree almost-primes at a ninth-root threshold
@@ -19,7 +20,21 @@ theorem sharp_square_lower {n k : ℕ} (hn : 32768 ≤ n) (hk : 5 ≤ k)
     (ht : k = 5 ∨ 2 ^ (9 * (k-1)) ≤ 2 * n) :
     4 * n ≤ 2 ^ k * (sift (through (2 ^ k)) (n^2) (n^2 + 2*n)).card := by
   rcases ht with e|ht
-  · exact Legendre.Rough.square_lower hn hk (Or.inl e)
+  · subst k
+    have ha : aligned (n^2) (n^2 + 2*n) (2 * (n:ℚ)) := by
+      refine ⟨Nat.le_add_right _ _, ?_⟩
+      push_cast
+      ring_nf
+      norm_num
+    have hp : primes (through 32) := fun _ h => (mem_filter.mp h).2
+    have hd := error_crude hp ha
+    rw [show (through 32).card = 11 by decide +kernel, error, abs_le] at hd
+    have hv : (1:ℚ)/8 ≤ density (through 32) := by decide +kernel
+    have hn' : 32768 ≤ (n:ℚ) := by exact_mod_cast hn
+    have h : 4 * (n:ℚ) ≤ 32 * (sift (through 32) (n^2) (n^2 + 2*n)).card := by
+      linarith [mul_le_mul_of_nonneg_left hv (Nat.cast_nonneg n)]
+    change 4*n ≤ 32 * (sift (through 32) (n^2) (n^2 + 2*n)).card
+    exact_mod_cast h
   let S := through (2^k)
   have hz : 32 ≤ 2 ^ k := Nat.pow_le_pow_right (by decide : 0 < 2) hk
   have hv : 4 ≤ (2:ℚ) ^ k * density S := by
@@ -139,4 +154,3 @@ theorem squarefree_almost_prime (n : ℕ) (hn : 1 ≤ n) :
   exact ⟨m,witness_properties hn hl hu hm⟩
 
 end Legendre.Sharp
-

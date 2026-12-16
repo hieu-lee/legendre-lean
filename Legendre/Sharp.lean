@@ -1,10 +1,19 @@
-import Legendre.Repeated
 import Legendre.Rough
 import Mathlib.Algebra.Order.Ring.Pow
 
+/-!
+# A finite sieve with continuous precision
+
+Each dyadic band is charged once. In deleting a prime the width falls
+by at most k binary digits, so the precision cost is at most (1+1/k)^k.
+The smaller scale gains the difference in width budgets. The individual
+shell costs are bounded by a two-part binomial estimate; the seven
+bottom bands use a rational chord bound and a small factorial wheel.
+No analytic distribution theorem is assumed.
+-/
+
 open Finset Legendre.Rough
 namespace Legendre.Sharp
-
 
 /-- Weights of prime candidates in a bottom dyadic shell. -/
 private def weight (y : ℕ) : ℕ → ℕ
@@ -42,7 +51,7 @@ private theorem weight_upper {S : Finset ℕ} (hS : primes S)
       have := hb p hp
       omega
 
-private def limit (j : ℕ) : ℚ :=
+def limit (j : ℕ) : ℚ :=
   if j = 5 then 162/1000
   else if j = 6 then 156/1000
   else if j = 7 then 137/1000
@@ -97,7 +106,7 @@ private theorem segment_card {S : Finset ℕ} (hS : primes S) {j b : ℕ}
   rw [← pow_mul] at h3
   exact (pow_le_pow_iff_right₀ (by decide : (1:ℕ) < 2)).mp h3
 
-private theorem shell_mass {j : ℕ} (hj : 5 ≤ j)
+theorem shell_mass {j : ℕ} (hj : 5 ≤ j)
     {S : Finset ℕ} (hS : primes S) (hb : ∀ p ∈ S, 2^j < p ∧ p ≤ 2^(j+1)) :
     (∑ p ∈ S, 1 / (p:ℚ)) ≤ limit j := by
   by_cases hu : j ≤ 11
@@ -179,8 +188,10 @@ private theorem q_scale {k : ℕ} (hk : 0 < k) :
   rw [div_pow, le_div_iff₀ (pow_pos h0 _), mul_comm] at h1
   exact h1
 
-private theorem q_rise {k : ℕ} (hk : 0 < k) :
-    q k ^ k ≤ q (k+1) ^ (k+1) := by
+/-- The precision gain from one unit of relative width increases with the cutoff. -/
+theorem pow_rise {k : ℕ} (hk : 0 < k) :
+    (1 + 1/(k:ℚ))^k ≤ (1 + 1/((k+1:ℕ):ℚ))^(k+1) := by
+  change q k ^ k ≤ q (k+1) ^ (k+1)
   have hk' : (0:ℚ) < k := by exact_mod_cast hk
   have ratio : q (k+1) / q k = 1 + (-1 / ((k:ℚ)+1)^2) := by
     unfold q
@@ -201,16 +212,6 @@ private theorem q_rise {k : ℕ} (hk : 0 < k) :
     have := q_pos k
     field_simp
   rwa [he] at h1
-
-private theorem q_low {k : ℕ} (hk : 5 ≤ k) :
-    11/2 ≤ q k ^ (2*k) := by
-  have h : q 5 ^ 5 ≤ q k ^ k := by
-    induction k,hk using Nat.le_induction with
-    | base => exact le_rfl
-    | succ k h ih => exact ih.trans (q_rise (by omega))
-  rw [mul_comm 2 k, pow_mul]
-  exact (by decide +kernel : (11:ℚ)/2 ≤ (q 5 ^ 5)^2).trans
-    (pow_le_pow_left₀ (pow_pos (q_pos 5) _).le h _)
 
 private theorem q_bound (k : ℕ) : q k ^ k ≤ 11/4 := by
   by_cases hk : k < 43
@@ -234,10 +235,6 @@ private def budget (k : ℕ) :=
   else 7*k-10
 
 private def extra (j : ℕ) := budget (j+1) - budget j
-
-private theorem budget_le {k : ℕ} (hk : 5 ≤ k) : budget k + 2*k ≤ 9 * (k-1) := by
-  unfold budget
-  split_ifs <;> omega
 
 private theorem budget_step {j : ℕ} (hj : 5 ≤ j) :
     budget j + extra j = budget (j+1) := by
@@ -303,21 +300,6 @@ private def strong (j : ℕ) (S : Finset ℕ) : Prop :=
 
 private theorem small_primes {j : ℕ} {S : Finset ℕ} (hS : primes S) :
     primes (small j S) := fun _ hp => hS _ (mem_filter.mp hp).1
-
-private theorem density_subset {S T : Finset ℕ} (ht : primes T) (h : S ⊆ T) :
-    density T ≤ density S := by
-  have he : density (T \ S) * density S = density T := prod_sdiff h
-  have h1 : primes (T \ S) := fun p hp => ht p (mem_sdiff.mp hp).1
-  have h2 : primes S := fun p hp => ht p (h hp)
-  rw [← he]
-  apply mul_le_of_le_one_left (density_pos h2).le
-  apply prod_le_one
-  · intro p hp
-    have h : (1:ℚ) < p := by exact_mod_cast (h1 p hp).one_lt
-    exact (sub_pos.mpr ((div_lt_iff₀ (zero_lt_one.trans h)).mpr (by simpa using h))).le
-  · intro p _
-    apply sub_le_self
-    exact div_nonneg zero_le_one (Nat.cast_nonneg _)
 
 private theorem compare {j : ℕ} (hj : 5 ≤ j)
     {S : Finset ℕ} (hS : primes S) (hb : ∀ p ∈ S, p ≤ 2 ^ (j+1)) :
@@ -468,9 +450,51 @@ theorem sift_geometric {k : ℕ} (hk : 5 ≤ k) (t a b : ℕ) (x : ℚ)
     clear hS hx
     induction k,hk using Nat.le_induction with
     | base => exact le_rfl
-    | succ k h ih => exact ih.trans (q_rise (by omega))
+    | succ k h ih => exact ih.trans (pow_rise (by omega))
   refine le_trans ?_ (sift_estimate hk _ _ _ _ ha hx S hS)
   rw [pow_mul, pow_mul _ k, show (6:ℚ)/5 = q 5 by decide +kernel]
   exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (pow_pos (q_pos 5) _).le h _) (abs_nonneg _)
+
+
+/-- A dyadic-precision specialization, including the four tiny cutoffs.
+The threshold x ≥ 2^(k(9+s)) is uniform in the interval location. -/
+theorem sift_dyadic {k : ℕ} (hk : 0 < k) (s a x : ℕ) (hx : 2 ^ (k * (9+s)) ≤ x)
+    (S : Finset ℕ) (hS : ∀ p ∈ S, Nat.Prime p ∧ p ≤ 2 ^ k) :
+    2 ^ s * |((sift S a (a+x)).card : ℚ) - x * density S| ≤ x * density S := by
+  have he : aligned a (a+x) x := by
+    refine ⟨Nat.le_add_right _ _, ?_⟩
+    push_cast
+    ring_nf
+    norm_num
+  have hp : primes S := fun p h => (hS p h).1
+  change 2 ^ s * error S a (a+x) x ≤ x * density S
+  by_cases hu : 5 ≤ k
+  · have hb : 7*k-10+k*(s+2) ≤ k*(9+s) := by
+      rw [mul_add k s, mul_add k 9]
+      omega
+    have hh := sift_geometric hu (s+2) _ _ _ he
+      (by exact_mod_cast (Nat.pow_le_pow_right (by decide : 0 < 2) hb).trans hx) S hS
+    have hq : (2:ℚ) ^ (s+2) ≤ (6/5:ℚ) ^ (5*(s+2)) := by
+      rw [pow_mul]
+      exact pow_le_pow_left₀ (by norm_num) (by norm_num) _
+    have hl := (mul_le_mul_of_nonneg_right hq
+      (show 0 ≤ error S a (a+x) x from abs_nonneg _)).trans hh
+    rw [pow_add] at hl
+    linarith only [hl,mul_nonneg (Nat.cast_nonneg x) (density_pos hp).le]
+  have hs : S ⊆ through (2^k) := fun p h =>
+    mem_filter.mpr ⟨mem_Ioc.mpr ⟨(hp p h).pos, (hS p h).2⟩,hp p h⟩
+  have hcard : (through (2^k)).card ≤ 2*k := by
+    have : k=1 ∨ k=2 ∨ k=3 ∨ k=4 := by omega
+    rcases this with rfl|rfl|rfl|rfl <;> decide +kernel
+  have hwidth : s + S.card + S.card ≤ k * (9+s) := by
+    nlinarith [card_le_card hs]
+  have hw : (2:ℚ) ^ (s + S.card + S.card) ≤ x := by
+    exact_mod_cast (Nat.pow_le_pow_right (by decide : 0 < 2) hwidth).trans hx
+  calc
+    _ ≤ 2^s * 2^S.card := mul_le_mul_of_nonneg_left (error_crude hp he) (by positivity)
+    _ ≤ (2^s * 2^S.card) * (2^S.card * density S) :=
+      le_mul_of_one_le_right (by positivity) (density_lower hp)
+    _ = 2 ^ (s+S.card+S.card) * density S := by rw [pow_add,pow_add]; ring
+    _ ≤ x * density S := mul_le_mul_of_nonneg_right hw (density_pos hp).le
 
 end Legendre.Sharp

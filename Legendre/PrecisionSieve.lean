@@ -232,7 +232,6 @@ private theorem all {cap H k : ℕ} (hcap : 7000 ≤ cap) (hH : 2 * 2 ^ cap ≤ 
     · exact (advance (by omega : 7000 < k)
         (fun l hl hu _ => ih _ hu hl) hP hb).1
 
-
 /-- Rational-width form for recursively divided intervals: no endpoint
 rounding debt is carried from one step to the next. -/
 theorem precision_aligned : ∃ H : ℕ, ∀ k : ℕ, 20 ≤ k →
@@ -281,12 +280,4 @@ theorem sift_bounds : ∃ H : ℕ, ∀ k : ℕ, 20 ≤ k → ∀ a x : ℕ,
   have hhi := le_abs_self (((sift P a (a+x)).card : ℚ) - x * density P)
   constructor <;> linarith only [he,hlo,hhi]
 
-theorem sift_lower : ∃ H : ℕ, ∀ k : ℕ, 20 ≤ k → ∀ a x : ℕ,
-    2 ^ (H + k * 79 / 20) ≤ x → ∀ P : Finset ℕ,
-    (∀ p ∈ P, p.Prime ∧ p ≤ 2 ^ k) →
-    x * density P ≤ 15 * ((sift P a (a+x)).card : ℚ) := by
-  obtain ⟨H,h⟩ := sift_bounds
-  exact ⟨H,fun k hk a x hx P hp => (h k hk a x hx P hp).1⟩
-
 end Legendre.PrecisionSieve
-

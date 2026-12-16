@@ -1,4 +1,4 @@
-import Legendre.Density
+import Legendre.BandDensity
 import Mathlib.Combinatorics.Additive.Corner.Roth
 
 /-!
@@ -16,18 +16,18 @@ namespace Legendre.Density
 open Finset
 
 /-- An explicit absolute bound on the step multiplier, independent of the scale. -/
-noncomputable def progressionBound : ℕ := cornersTheoremBound ((1 / 384 : ℝ) / 3) + 1
+noncomputable def progressionBound : ℕ := cornersTheoremBound ((1 / 108 : ℝ) / 3) + 1
 
 private lemma bound_pos : 0 < progressionBound := Nat.succ_pos _
 
-private lemma dense_roth {B : ℕ} (hB : cornersTheoremBound ((1/384 : ℝ) / 3) ≤ B)
+private lemma dense_roth {B : ℕ} (hB : cornersTheoremBound ((1/108 : ℝ) / 3) ≤ B)
     {A : Finset ℕ} (hA : A ⊆ range B)
-    (hd : B ≤ 384 * A.card) :
+    (hd : B ≤ 108 * A.card) :
     ∃ a d : ℕ, d ∈ Ioc 0 B ∧ a ∈ A ∧ a + d ∈ A ∧ a + 2 * d ∈ A := by
-  have he : (1 / 384 : ℝ) * B ≤ A.card := by
+  have he : (1 / 108 : ℝ) * B ≤ A.card := by
     rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ (by norm_num), mul_comm]
     exact_mod_cast hd
-  have h := roth_3ap_theorem_nat (1 / 384) (by norm_num) hB A hA he
+  have h := roth_3ap_theorem_nat (1 / 108) (by norm_num) hB A hA he
   by_contra hv
   apply h
   intro a ha b hb c hc heq
@@ -47,9 +47,9 @@ private lemma dense_roth {B : ℕ} (hB : cornersTheoremBound ((1/384 : ℝ) / 3)
 
 /-- Group indices by their residue modulo s and a block of consecutive quotients. -/
 private lemma dense_block {s x B : ℕ} (hB : 0 < B) (hs : 0 < s) (hx : s * B ≤ x)
-    {S : Finset ℕ} (hS : S ⊆ range (2*x)) (hd : x ≤ 128 * S.card) :
+    {S : Finset ℕ} (hS : S ⊆ range (2*x)) (hd : x ≤ 36 * S.card) :
     ∃ u : ℕ, ∃ A : Finset ℕ, A ⊆ range B ∧
-      B ≤ 384 * A.card ∧ ∀ a ∈ A, u + s * a ∈ S := by
+      B ≤ 108 * A.card ∧ ∀ a ∈ A, u + s * a ∈ S := by
   let t := range s ×ˢ range (2*x / (s*B) + 1)
   let f (n : ℕ) := (n % s, n / s / B)
   let r (n : ℕ) := n / s % B
@@ -69,9 +69,9 @@ private lemma dense_block {s x B : ℕ} (hB : 0 < B) (hs : 0 < s) (hx : s * B �
         have := Nat.div_mul_le_self (2*x) (s*B)
         change s * B ≤ x at hx
         omega
-  have hb : ∃ q ∈ t, B ≤ 384 * (S.filter fun n => f n = q).card := by
+  have hb : ∃ q ∈ t, B ≤ 108 * (S.filter fun n => f n = q).card := by
     by_contra hc
-    have hlt : ∀ q ∈ t, 384 * (S.filter fun n => f n = q).card < B :=
+    have hlt : ∀ q ∈ t, 108 * (S.filter fun n => f n = q).card < B :=
       fun q hq => lt_of_not_ge fun hf => hc ⟨q,hq,hf⟩
     have tne : t.Nonempty := ⟨(0,0), mem_product.mpr ⟨mem_range.mpr hs,
       mem_range.mpr (Nat.succ_pos _)⟩⟩
@@ -103,8 +103,8 @@ private lemma dense_block {s x B : ℕ} (hB : 0 < B) (hs : 0 < s) (hx : s * B �
     exact (mem_filter.mp hn).1
 
 private lemma dense_progression {s x B : ℕ} (hB : 0 < B)
-    (hlarge : cornersTheoremBound ((1/384 : ℝ) / 3) ≤ B) (hs : 0 < s) (hx : s * B ≤ x)
-    {S : Finset ℕ} (hS : S ⊆ range (2*x)) (hd : x ≤ 128 * S.card) :
+    (hlarge : cornersTheoremBound ((1/108 : ℝ) / 3) ≤ B) (hs : 0 < s) (hx : s * B ≤ x)
+    {S : Finset ℕ} (hS : S ⊆ range (2*x)) (hd : x ≤ 36 * S.card) :
     ∃ n d : ℕ, d ∈ Ioc 0 B ∧ n ∈ S ∧ n + s*d ∈ S ∧ n + 2*(s*d) ∈ S := by
   obtain ⟨u,A,hA,hcard,hmem⟩ := dense_block hB hs hx hS hd
   obtain ⟨a,d,hd,ha,hb,hc⟩ := dense_roth hlarge hA hcard
@@ -117,19 +117,19 @@ def richStarts (x d : ℕ) : Finset ℕ :=
   (richWindows x).filter (fun n => n+d ∈ richWindows x ∧ n+2*d ∈ richWindows x)
 
 /-- Every sufficiently large band admits a step among s,2s,...,B*s for
-which at least x/(128*B) starts of progressions of rich windows occur. -/
+which at least x/(36*B) starts of progressions of rich windows occur. -/
 private lemma abundant_step {s x B : ℕ} (hB : 0 < B)
-    (hlarge : cornersTheoremBound ((1/384 : ℝ) / 3) ≤ B)
+    (hlarge : cornersTheoremBound ((1/108 : ℝ) / 3) ≤ B)
     (hs : 0 < s) (hx : s * B ≤ x) :
-    ∃ d ∈ Ioc 0 B, x ≤ 128 * B * (richStarts x (s*d)).card := by
+    ∃ d ∈ Ioc 0 B, x ≤ 36 * B * (richStarts x (s*d)).card := by
   let T := Ioc 0 B
   let U := T.biUnion (fun d => richStarts x (s*d))
-  have hu : x ≤ 128 * U.card := by
+  have hu : x ≤ 36 * U.card := by
     by_contra hsmall
-    have hcard : x ≤ 128 * ((richWindows x) \ U).card := by
+    have hcard : x ≤ 36 * ((richWindows x) \ U).card := by
       have hh : (richWindows x).card ≤ ((richWindows x) \ U).card + U.card :=
         card_le_card_sdiff_add_card
-      have := many_prime_rich_windows x
+      have := one_eighteenth_prime_rich x
       omega
     have hsub : (richWindows x) \ U ⊆ range (2*x) := by
       intro n hn
@@ -141,19 +141,19 @@ private lemma abundant_step {s x B : ℕ} (hB : 0 < B)
   have hunion : U.card ≤ ∑ d ∈ T, (richStarts x (s*d)).card := card_biUnion_le
   have ht : T.Nonempty := ⟨B,mem_Ioc.mpr ⟨hB, le_rfl⟩⟩
   by_contra hc
-  have hlt : ∀ d ∈ T, 128 * B * (richStarts x (s*d)).card < x :=
+  have hlt : ∀ d ∈ T, 36 * B * (richStarts x (s*d)).card < x :=
     fun d hd => lt_of_not_ge fun h => hc ⟨d,hd,h⟩
   have hh := sum_lt_sum_of_nonempty ht hlt
   rw [← mul_sum, sum_const, Nat.nsmul_eq_mul, show T.card = B by simp [T]] at hh
   have h := Nat.mul_le_mul_left B (hu.trans (Nat.mul_le_mul_left _ hunion))
-  rw [← Nat.mul_assoc, Nat.mul_comm B 128] at h
+  rw [← Nat.mul_assoc, Nat.mul_comm B 36] at h
   exact hh.not_ge h
 
 /-- At every scale s and in every band starting at x ≥ sB, there is some
-spacing among s, 2s, ..., Bs realizing at least x/(128B) triples of rich windows.
+spacing among s, 2s, ..., Bs realizing at least x/(36B) triples of rich windows.
 The bound B does not depend on either s or x. -/
 theorem rich_progressions_per_band {s x : ℕ} (hs : 0 < s) (hx : s * progressionBound ≤ x) :
-    ∃ d ∈ Ioc 0 progressionBound, x ≤ 128 * progressionBound * (richStarts x (s*d)).card :=
+    ∃ d ∈ Ioc 0 progressionBound, x ≤ 36 * progressionBound * (richStarts x (s*d)).card :=
   abundant_step bound_pos (Nat.le_succ _) hs hx
 
 /-- A single multiplier occurs at arbitrarily large dyadic scales.
@@ -187,7 +187,7 @@ For any s ≥ 1 it can be chosen to be a multiple of s, at most B*s, where
 B is the same explicit constant for all s. -/
 theorem recurring_rich_progressions (s : ℕ) (hs : 0 < s) :
     ∃ d ∈ Ioc 0 progressionBound, ∀ N : ℕ, ∃ r : ℕ, N ≤ r ∧
-      2 ^ r ≤ 128 * progressionBound * (richStarts (2 ^ r) (s*d)).card := by
+      2 ^ r ≤ 36 * progressionBound * (richStarts (2 ^ r) (s*d)).card := by
   apply fixed_multiplier
   intro N
   let r := max N (s * progressionBound)

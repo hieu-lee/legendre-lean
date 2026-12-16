@@ -1,5 +1,6 @@
+import Legendre.Sharp
 import Legendre.PrecisionSieve
-import Legendre.Repeated
+import Legendre.DensitySlope
 import Legendre.Research
 
 /-!
@@ -7,13 +8,14 @@ import Legendre.Research
 
 The scale is k.  The common base sieve removes primes through 2^(10k).
 The root and all fourteen cofactor slices are paid for using the same
-precision reserve. The quotient by p preserves every old divisibility
-restriction; discarding squarefreeness afterwards gives an upper bound.
+precision reserve. Large slice primes leave shorter quotients, so their
+child masks stop earlier. The cost of this truncation is paid using the
+inverse-level comparison of sieve densities.
 -/
 
 open Finset
 namespace Legendre.PrecisionSieve
-open Legendre.Rough Legendre.Repeated
+open Legendre.Rough
 
 private theorem quotient_card {a x z p : ℕ} (hp : 0 < p) :
     ((sift (through z) a (a+x)).filter (p ∣ ·)).card ≤
@@ -35,115 +37,144 @@ private theorem quotient_card {a x z p : ℕ} (hp : 0 < p) :
     exact (Nat.div_mul_cancel (mem_filter.mp hm).2).symm.trans
       ((congrArg (· * p) heq).trans (Nat.div_mul_cancel (mem_filter.mp hm').2))
 
-private theorem upcharge (j : ℕ) :
-    (15/14 : ℚ)^20 ≤ (15/14 : ℚ)^(10*j) * (4 * (51/100 : ℚ)^j) := by
-  have he : (1:ℚ) ≤ (15/14 : ℚ)^10 * (51/100) := by norm_num
-  have hbase := one_le_pow₀ (n := j) he
-  rw [mul_pow, ← pow_mul] at hbase
-  have hc : (15/14 : ℚ)^20 ≤ 4 := by norm_num
-  linarith only [hc,hbase]
+private def depth (k j : ℕ) := if j ≤ 9 then 10*k*(j+1)/11 else 10*k
+private def steps (j : ℕ) := if j ≤ 9 then 52 else 10*j-48
 
-private theorem root_cap {u v : ℚ} (hv : 0 ≤ v)
-    (h : (15/14 : ℚ)^160 * |u-v| ≤ (15/14 : ℚ)^20 * v) :
-    999/1000 * v ≤ u := by
-  have hb : (15/14 : ℚ)^20 ≤ (15/14 : ℚ)^160 / 1000 := by norm_num
-  have hx := (mul_le_mul_of_nonneg_left (neg_le_abs (u-v))
-    (by positivity : 0 ≤ (15/14 : ℚ)^160)).trans (h.trans (mul_le_mul_of_nonneg_right hb hv))
-  apply le_of_mul_le_mul_left _ (by positivity : (0:ℚ) < (15/14 : ℚ)^160)
-  linarith only [hx]
+/-- Uniform charge on the jth band, including the loss from truncation. -/
+def sliceRate (j : ℕ) : ℚ :=
+  if j ≤ 9 then (247:ℚ)/(20*(j+1)) else 1+(14/15:ℚ)^(10*j-68)
 
-private theorem child_cap {u v : ℚ} (j : ℕ) (hv : 0 ≤ v)
-    (h : (15/14 : ℚ)^(10*j) * |u-v| ≤ (15/14 : ℚ)^20 * v) :
-    u ≤ (1 + 4*(51/100:ℚ)^j) * v := by
-  have hx := (mul_le_mul_of_nonneg_left (le_abs_self (u-v))
-    (by positivity : 0 ≤ (15/14 : ℚ)^(10*j))).trans
-      (h.trans (mul_le_mul_of_nonneg_right (upcharge j) hv))
-  apply le_of_mul_le_mul_left _ (by positivity : (0:ℚ) < (15/14 : ℚ)^(10*j))
-  linarith only [hx]
+private theorem depth_bounds {k j : ℕ} (hk : 1000000000 ≤ k) :
+    500000000 ≤ depth k j ∧ depth k j ≤ 10*k ∧ 10*k ≤ 12 * depth k j ∧ 20 ≤ steps j := by
+  unfold depth steps
+  by_cases hj : j ≤ 9
+  · rw [if_pos hj,if_pos hj]
+    have hlo := Nat.mul_le_mul_left (10*k) (show 1 ≤ j+1 by omega)
+    have hhi := Nat.mul_le_mul_left (10*k) (show j+1 ≤ 10 by omega)
+    omega
+  · rw [if_neg hj,if_neg hj]
+    omega
 
-/-- Simultaneous lower price for the root and upper prices for all
-fourteen slices. The prime need not lie above the initial cutoff. -/
-theorem translated_slice_cost : ∃ H : ℕ, ∀ k a x : ℕ, 2 ≤ k → 2^(H + 109*k) ≤ x →
+private theorem schedule {k j : ℕ} (hj : j ≤ 13) :
+    depth k j * (58 + steps j) / 20 + (80-5*j)*k ≤ 85*k := by
+  have he : (80-5*j)*k + 5*j*k = 80*k := by
+    rw [← Nat.add_mul, Nat.sub_add_cancel (by omega)]
+  unfold depth steps
+  by_cases ht : j ≤ 9
+  · rw [if_pos ht, if_pos ht]
+    rw [show 10*k*(j+1) = 2*(5*j*k)+10*k by ring]
+    omega
+  · rw [if_neg ht, if_neg ht, show 58+(10*j-48) = 10*(j+1) by omega]
+    rw [show 10*k*(10*(j+1)) = 20*(5*j*k+5*k) by ring]
+    omega
+
+private theorem charge {k : ℕ} (hk : 1000000000 ≤ k) (j : ℕ) :
+    (1+(14/15:ℚ)^(steps j - 20)) * euler (depth k j) ≤ sliceRate j * euler (10*k) := by
+  by_cases hj : j ≤ 9
+  · obtain ⟨hl,hu,hr,_⟩ := depth_bounds (j := j) hk
+    have hc := euler_ratio hl hu hr
+    let l := depth k j
+    have happrox : 10*k*(j+1) ≤ 11*l+10 := by
+      unfold l depth
+      rw [if_pos hj]
+      omega
+    have hcost : 20*111*200*(10*k)*(j+1) ≤ 247*100*199*l := by
+      have hh : 500000000 ≤ l := hl
+      rw [Nat.mul_assoc (20*111*200) (10*k) (j+1)]
+      omega
+    have hcost' : (20:ℚ)*111*200*(10*k)*(j+1) ≤ 247*100*199*l := by exact_mod_cast hcost
+    have hh : 1 + (14/15:ℚ)^(steps j - 20) ≤ 111/100 := by
+      rw [steps, if_pos hj]
+      norm_num
+    refine (mul_le_mul_of_nonneg_right hh (euler_pos _).le).trans ?_
+    rw [sliceRate,if_pos hj,div_mul_eq_mul_div (247:ℚ), le_div_iff₀ (by positivity)]
+    apply le_of_mul_le_mul_left _ (show (0:ℚ) < 10*k by exact_mod_cast (show 0 < 10*k by omega))
+    dsimp only [l] at hcost'
+    push_cast at hc
+    linarith only [mul_le_mul_of_nonneg_right hcost' (euler_pos (depth k j)).le, hc]
+  · rw [steps,depth,sliceRate,if_neg hj,if_neg hj,if_neg hj,
+      show 10*j-48-20 = 10*j-68 by omega]
+
+private theorem absolute_error {s : ℕ} (hs : 20 ≤ s) {u v : ℚ}
+    (h : (15/14 : ℚ)^s * |u-v| ≤ (15/14 : ℚ)^20 * v) :
+    |u-v| ≤ (14/15 : ℚ)^(s-20) * v := by
+  have he : (15/14 : ℚ)^s = (15/14 : ℚ)^20 * (15/14 : ℚ)^(s-20) := by
+    rw [← pow_add, Nat.add_sub_of_le hs]
+  rw [he,mul_assoc] at h
+  have hh := le_of_mul_le_mul_left h (by positivity)
+  rw [show (14/15:ℚ) = (15/14:ℚ)⁻¹ by norm_num,inv_pow,inv_mul_eq_div,
+    le_div_iff₀ (by positivity),mul_comm]
+  exact hh
+
+/-- Simultaneous estimates on arbitrary translates. For j ≤ 9 use a
+shallower prime cutoff at constant precision 52. On the other slices keep
+the full mask and spend all remaining width on a more accurate estimate. -/
+theorem adaptive_slice_cost : ∃ H : ℕ, ∀ k a x : ℕ, 1000000000 ≤ k →
+    2^(H + 85*k) ≤ x →
     let S := through (2^(10*k))
     let A := sift S a (a+x)
     let M := (x:ℚ)*density S
-    (999/1000:ℚ)*M ≤ A.card ∧ ∀ j p : ℕ, j ≤ 13 → p.Prime →
+    (998/1000:ℚ)*M ≤ A.card ∧ ∀ j p : ℕ, j ≤ 13 → p.Prime →
       p ≤ 2^((80-5*j)*k) →
-      ((A.filter (p ∣ ·)).card : ℚ) ≤
-        ((1:ℚ)+4*(51/100:ℚ)^j)*M/p := by
+      ((A.filter (p ∣ ·)).card : ℚ) ≤ sliceRate j * M / p := by
   obtain ⟨H,h⟩ := precision_aligned
   refine ⟨H, ?_⟩
   intro k a x hk hx
   let S := through (2^(10*k))
-  have hs : ∀ p ∈ S, p.Prime ∧ p ≤ 2 ^ (10*k) :=
+  have hs (l : ℕ) : ∀ p ∈ through (2^l), p.Prime ∧ p ≤ 2^l :=
     fun p h => ⟨(mem_filter.mp h).2,(mem_Ioc.mp (mem_filter.mp h).1).2⟩
-  have hd : 0 < density S := density_pos (fun p h => (hs p h).1)
-  have he : aligned a (a+x) (x:ℚ) := by
+  have he : aligned a (a+x) x := by
     refine ⟨Nat.le_add_right _ _, ?_⟩
     push_cast
     ring_nf
     norm_num
-  have hN : (2:ℚ) ^ (H + 109*k) ≤ x := by
-    exact_mod_cast hx
-  have hk' : 20 ≤ 10*k := by omega
+  have hN : (2:ℚ) ^ (H + 85*k) ≤ x := by exact_mod_cast hx
   constructor
-  · have hb : (2:ℚ) ^ (H + 10*k*(58+160)/20) ≤ x := by
-      rwa [show 10*k*(58+160)/20 = 109*k by omega]
-    have hr := h _ hk' 160 _ _ _ he hb S hs
+  · have hb : (2:ℚ) ^ (H + 10*k*(58+112)/20) ≤ x := by
+      rwa [show 10*k*(58+112)/20 = 85*k by omega]
+    have hr := h (10*k) (by omega) 112 _ _ _ he hb _ (hs _)
     rw [mul_assoc ((15/14:ℚ)^20)] at hr
-    exact root_cap (mul_nonneg (by positivity) hd.le) hr
+    have hh := absolute_error (by decide : 20 ≤ 112) hr
+    have hv : (14/15:ℚ)^(112-20:ℕ) ≤ 2/1000 := by norm_num
+    have hm : 0 ≤ (x:ℚ)*density S := mul_nonneg (Nat.cast_nonneg x) (euler_pos _).le
+    have hu := hh.trans (mul_le_mul_of_nonneg_right hv hm)
+    have hneg := neg_le_abs (((sift S a (a+x)).card:ℚ) - x * density S)
+    change 998/1000 * ((x:ℚ)*density S) ≤ (sift S a (a+x)).card
+    change |((sift S a (a+x)).card:ℚ) - x * density S| ≤ 2/1000 * (x * density S) at hu
+    linarith only [hu,hneg]
   intro j p hj hp hu
+  let l := depth k j
+  let T := through (2^l)
   have hpp : (0 : ℚ) < p := by exact_mod_cast hp.pos
-  have hchild : (2:ℚ) ^ (H + 10*k*(58+10*j)/20) ≤ (x:ℚ) / p := by
+  have hchild : (2:ℚ) ^ (H + l * (58 + steps j) / 20) ≤ (x:ℚ) / p := by
     rw [le_div_iff₀ hpp]
     have hp' : (p:ℚ) ≤ 2^((80-5*j)*k) := by exact_mod_cast hu
     refine (mul_le_mul_of_nonneg_left hp' (by positivity)).trans ?_
-    have hform : (80-5*j)*k + 5*j*k = 80*k := by
-      rw [← Nat.add_mul, Nat.sub_add_cancel (by omega)]
-    have heq : 10*k*(58+10*j) = (29*k+5*j*k)*20 := by ring
-    rw [← pow_add, heq, show H + (29*k+5*j*k)*20/20 + (80-5*j)*k = H + 109*k by omega]
-    exact hN
-  have hr := h _ hk' (10*j) _ _ _ (aligned_div he hp.pos) hchild S hs
+    rw [← pow_add, Nat.add_assoc]
+    exact (pow_le_pow_right₀ (by norm_num : (1:ℚ) ≤ 2)
+      (Nat.add_le_add_left (schedule hj) H)).trans hN
+  obtain ⟨hl,hle,_,hs'⟩ := depth_bounds (j := j) hk
+  have hr := h l (by unfold l; omega) (steps j) _ _ _ (aligned_div he hp.pos) hchild T (hs l)
   rw [mul_assoc ((15/14:ℚ)^20)] at hr
-  have hxq : (0:ℚ) ≤ (x:ℚ) / (p:ℚ) := div_nonneg (Nat.cast_nonneg x) hpp.le
-  have hl := child_cap j (mul_nonneg hxq hd.le) hr
-  have hc : (((sift S a (a+x)).filter (p ∣ ·)).card : ℚ) ≤
-      (sift S (a/p) ((a+x)/p)).card :=
-    by exact_mod_cast (quotient_card (a := a) (x := x) (z := 2^(10*k)) hp.pos)
-  refine hc.trans (hl.trans ?_)
-  dsimp only [S]
+  have hh := absolute_error hs' hr
+  let N := (sift T (a/p) ((a+x)/p)).card
+  have hsmall : T ⊆ S := by
+    intro q hq
+    obtain ⟨hi,hp⟩ := mem_filter.mp hq
+    obtain ⟨hlo,hhi⟩ := mem_Ioc.mp hi
+    exact mem_filter.mpr ⟨mem_Ioc.mpr ⟨hlo,hhi.trans
+      (Nat.pow_le_pow_right (by decide : 0 < 2) hle)⟩,hp⟩
+  have hc : (((sift S a (a+x)).filter (p ∣ ·)).card : ℚ) ≤ N := by
+    exact_mod_cast (quotient_card (a := a) (x := x) (z := 2^(10*k)) hp.pos).trans
+      (sift_mono hsmall _ _)
+  have hbound : (N:ℚ) ≤ (x/p:ℚ) * ((1+(14/15:ℚ)^(steps j-20)) * euler l) := by
+    change |(N:ℚ) - x / p * euler l| ≤ (14/15:ℚ)^(steps j-20) * (x / p * euler l) at hh
+    linarith only [hh, le_abs_self ((N:ℚ) - x / p * euler l)]
+  refine (hc.trans hbound).trans ?_
+  have hw := mul_le_mul_of_nonneg_left (charge hk j) (div_nonneg (Nat.cast_nonneg x) hpp.le)
+  refine hw.trans ?_
+  change (x/p:ℚ) * (sliceRate j * euler (10*k)) ≤ sliceRate j * (x * euler (10*k)) / p
   exact le_of_eq (by ring)
-
-/-- The version for a varying initial segment after the lower square. -/
-theorem slice_cost_short : ∃ H : ℕ, ∀ k n x : ℕ, 2 ≤ k → 2^(H + 109*k) ≤ x →
-    let S := through (2^(10*k))
-    let A := sift S (n^2) (n^2+x)
-    let M := (x:ℚ)*density S
-    (999/1000:ℚ)*M ≤ A.card ∧ ∀ j p : ℕ, j ≤ 13 → p.Prime →
-      p ≤ 2^((80-5*j)*k) →
-      ((A.filter (p ∣ ·)).card : ℚ) ≤ ((1:ℚ)+4*(51/100:ℚ)^j)*M/p := by
-  obtain ⟨H,h⟩ := translated_slice_cost
-  exact ⟨H, fun k n x => h k (n^2) x⟩
-
-/-- The squarefree filtered version for the full square window. -/
-theorem slice_cost : ∃ H : ℕ, ∀ k n : ℕ, 2 ≤ k → 2^(H + 109*k) ≤ n →
-    let S := through (2^(10*k))
-    let A := sift S (n^2) (n^2+2*n)
-    let M := (2:ℚ)*n*density S
-    (999/1000:ℚ)*M ≤ A.card ∧ ∀ j p : ℕ, j ≤ 13 → p.Prime →
-      p ≤ 2^((80-5*j)*k) →
-      (((clean n (2^(10*k))).filter (p ∣ ·)).card : ℚ) ≤
-        ((1:ℚ)+4*(51/100:ℚ)^j)*M/p := by
-  obtain ⟨H,h⟩ := slice_cost_short
-  refine ⟨H, ?_⟩
-  intro k n hk hn
-  have hh := h k n (2*n) hk (hn.trans (by omega))
-  dsimp only at hh ⊢
-  rw [Nat.cast_mul, Nat.cast_ofNat] at hh
-  refine ⟨hh.1, ?_⟩
-  intro j p hj hp hu
-  refine le_trans ?_ (hh.2 j p hj hp hu)
-  exact_mod_cast (card_le_card (filter_subset_filter (p ∣ ·) (filter_subset Squarefree _)))
 
 /-- An elementary Euler product lower bound. We compare the same sieve
 on a long interval with the central-binomial prime count in one dyadic band. -/
@@ -183,7 +214,9 @@ theorem euler_lower {k : ℕ} (hk : 20 ≤ k) :
       rw [← Nat.pow_mul, show k*(24+0) = 12*k*2 by ring]
     rw [he]
     exact Nat.pow_le_pow_left (by omega) _
-  have he := sift_estimate (k := k) (by omega) 0 0 ((2*y)^2) hwidth (through (2^k))
+  have hw : 2 ^ (k * (9+0)) ≤ (2*y)^2 :=
+    (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega)).trans hwidth
+  have he := Sharp.sift_dyadic (k := k) (by omega) 0 0 ((2*y)^2) hw (through (2^k))
     (fun p h => ⟨(mem_filter.mp h).2,(mem_Ioc.mp (mem_filter.mp h).1).2⟩)
   rw [pow_zero,one_mul] at he
   have hhi := le_trans (le_abs_self _) he
