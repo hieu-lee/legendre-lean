@@ -34,6 +34,9 @@ build may require network access to fetch Lean and Mathlib.
   bound on the number of primes in those windows.
 - `Legendre/Cofactor.lean` gives an exact prime-count identity from
   Möbius inversion, without assuming a prime-distribution estimate.
+- `Legendre/Progressions.lean` proves that one fixed positive step works
+  for arbitrarily late triples of square windows containing as many primes
+  as requested in each window. The progression is in the indices.
 - [State of the art](docs/state-of-the-art.md) reports external work separately
   from what this repository verifies.
 - [OpenAI math source review](docs/openai-math.md) identifies the exact

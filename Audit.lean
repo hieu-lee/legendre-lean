@@ -16,3 +16,6 @@ import Legendre
 #print axioms Legendre.Cofactor.primeCount_eq
 #print axioms Legendre.Cofactor.holdsAt_iff
 #print axioms Legendre.Cofactor.conjecture_iff
+#print axioms Legendre.Density.rich_progressions_per_band
+#print axioms Legendre.Density.recurring_rich_progressions
+#print axioms Legendre.Density.fixed_step_many_primes
