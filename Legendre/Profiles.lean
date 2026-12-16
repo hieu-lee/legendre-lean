@@ -361,55 +361,19 @@ theorem fourteenth_mass {x : ℕ} (hx : 65536 ≤ x) :
 theorem prime_rich_fourteenth {x : ℕ} (hx : 65536 ≤ x) :
     ∃ n : ℕ, x ≤ n ∧ 14 * n < 15 * x ∧
       x < 45 * (Nat.log 2 x + 2) * (windowPrimes n).card := by
-  let y := (15 * x + 13) / 14
-  let L := Nat.log 2 x + 2
-  by_contra hc
-  have hcap : 630 * L * (blockPrimes x y).card ≤ (y - x) * (14 * x) := by
-    rw [block_card_eq_sum, mul_sum]
-    calc
-      _ ≤ ∑ _n ∈ Ico x y, 14 * x := by
-        refine sum_le_sum fun n hn => ?_
-        obtain ⟨hl, hu⟩ := mem_Ico.mp hn
-        have hnlo : 45 * L * (windowPrimes n).card ≤ x :=
-          le_of_not_gt fun h => hc ⟨n, hl, by dsimp [y] at hu; omega, h⟩
-        nlinarith only [hnlo]
-      _ = _ := by rw [sum_const, Nat.nsmul_eq_mul, Nat.card_Ico]
-  have hy : 14 * (y - x) ≤ x + 13 := by dsimp [y]; omega
-  have hm : x * (x + 13) < 630 * L * (blockPrimes x y).card := fourteenth_mass hx
-  nlinarith only [hm, hcap, Nat.mul_le_mul_right x hy]
+  obtain ⟨n, hn, hc⟩ := some_rich_of_mass (x := x) (y := (15 * x + 13) / 14)
+    (d := 14) (k := 45) (by omega) (fourteenth_mass hx)
+  obtain ⟨hl, hu⟩ := mem_Ico.mp hn
+  exact ⟨n, hl, by omega, hc⟩
 
 /-- Indices carrying the stated lower bound in the fourteenth-width block. -/
-def richFourteenth (x : ℕ) : Finset ℕ :=
-  (Ico x ((15 * x + 13) / 14)).filter fun n =>
-    x ≤ 90 * (Nat.log 2 x + 2) * (windowPrimes n).card
+def richFourteenth (x : ℕ) : Finset ℕ := richBlock x ((15 * x + 13) / 14) 90
 
-/-- At least `x/55440` indices `x ≤ n < 15x/14` have at least
+/-- At least `x/34020` indices `x ≤ n < 15x/14` have at least
 `x/(90(⌊log₂ x⌋+2))` distinct primes between their consecutive squares. -/
 theorem rich_fourteenth_density {x : ℕ} (hx : 65536 ≤ x) :
-    x < 55440 * (richFourteenth x).card := by
-  let y := (15 * x + 13) / 14
-  let L := Nat.log 2 x + 2
-  have hy : y ≤ 2 * x := by dsimp [y]; omega
-  have hy' : 14 * (y - x) ≤ x + 13 := by dsimp [y]; omega
-  have hcap : 90 * L * (blockPrimes x y).card ≤
-      (y - x) * x + (richFourteenth x).card * (3960 * x) := by
-    rw [block_card_eq_sum, mul_sum]
-    calc
-      _ ≤ ∑ n ∈ Ico x y, (x + if x ≤ 90 * L * (windowPrimes n).card then 3960 * x else 0) := by
-        refine sum_le_sum fun n hn => ?_
-        obtain ⟨hl, hu⟩ := mem_Ico.mp hn
-        have hnup : L * (windowPrimes n).card ≤ 44 * x :=
-          Density.window_upper_in_band (mem_Ico.mpr ⟨hl, hu.trans_le hy⟩)
-        split
-        · rw [Nat.mul_assoc]; omega
-        · omega
-      _ = _ := by
-        rw [sum_add_distrib, ← sum_filter, sum_const, sum_const, Nat.card_Ico,
-          Nat.nsmul_eq_mul, Nat.nsmul_eq_mul]
-        rfl
-  have hm : x * (x + 13) < 630 * L * (blockPrimes x y).card := fourteenth_mass hx
-  apply Nat.lt_of_mul_lt_mul_right (a := x)
-  nlinarith only [hm, hcap, Nat.mul_le_mul_right x hy', hx]
-
+    x < 34020 * (richFourteenth x).card :=
+  rich_density_of_mass (x := x) (y := (15 * x + 13) / 14) (d := 14) (k := 45)
+    (by omega) (by omega) (fourteenth_mass hx)
 
 end Legendre.Profiles

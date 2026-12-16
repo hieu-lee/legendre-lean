@@ -131,25 +131,6 @@ private theorem primorial_step (n : ℕ) :
   obtain ⟨hlo, hhi⟩ := mem_Ico.mp hi
   exact prime_dvd_Q hp (by omega) (by omega)
 
-/-- The prime 2 and the odd primes up to `2*x` inject into `[0,x)`. -/
-private theorem small_prime_card {S : Finset ℕ} {x : ℕ}
-    (hs : ∀ p ∈ S, Nat.Prime p ∧ p ≤ 2 * x) : S.card ≤ x := by
-  rw [← card_range x]
-  refine card_le_card_of_injOn (fun p : ℕ => (p - 1) / 2) ?_ ?_
-  · intro p hp
-    obtain ⟨h, hup⟩ := hs p hp
-    have := h.two_le
-    exact mem_range.mpr (by dsimp; omega)
-  · intro p hp q hq he
-    have pp := (hs p hp).1
-    have pq := (hs q hq).1
-    have := pp.two_le
-    have := pq.two_le
-    have := pp.eq_two_or_odd
-    have := pq.eq_two_or_odd
-    dsimp at he
-    omega
-
 private theorem primorial_mono {u v : ℕ} (h : u ≤ v) : primorial u ≤ primorial v := by
   apply prod_le_prod_of_subset_of_one_le' _ (fun _ hp _ => (mem_filter.mp hp).2.pos)
   exact filter_subset_filter _ (range_mono (Nat.succ_le_succ h))
@@ -523,6 +504,72 @@ theorem square_block_mass {x y : ℕ} (hx : 4096 ≤ x) (hy : y ≤ 2 * x) :
   · have := Nat.pow_le_pow_left hyx 2
     omega
 
+/-- Transfer a block count to one prime-rich window.  Here `d` is the
+reciprocal relative width, including the one-sided rounding allowance. -/
+theorem some_rich_of_mass {x y d k : ℕ}
+    (hy : d * (y - x) ≤ x + (d - 1))
+    (hm : x * (x + (d - 1)) < d * k * (Nat.log 2 x + 2) * (blockPrimes x y).card) :
+    ∃ n ∈ Ico x y, x < k * (Nat.log 2 x + 2) * (windowPrimes n).card := by
+  by_contra hc
+  have hcap : d * k * (Nat.log 2 x + 2) * (blockPrimes x y).card ≤ (y - x) * (d * x) := by
+    rw [block_card_eq_sum, mul_sum]
+    calc
+      _ ≤ ∑ _n ∈ Ico x y, d * x := by
+        refine sum_le_sum fun n hn => ?_
+        rw [Nat.mul_assoc d k, Nat.mul_assoc d]
+        exact Nat.mul_le_mul_left d (le_of_not_gt fun h => hc ⟨n, hn, h⟩)
+      _ = _ := by rw [sum_const, Nat.nsmul_eq_mul, Nat.card_Ico]
+  nlinarith only [hm, hcap, Nat.mul_le_mul_right x hy]
+
+/-- Indices whose windows meet the density threshold `x/(k(⌊log₂ x⌋+2))`. -/
+def richBlock (x y k : ℕ) : Finset ℕ :=
+  (Ico x y).filter fun n => x ≤ k * (Nat.log 2 x + 2) * (windowPrimes n).card
+
+/-- A pointwise sieve cap spreads block mass across distinct windows. -/
+theorem rich_density_of_mass {x y d k : ℕ} (hy : y ≤ 2 * x)
+    (hw : d * (y - x) ≤ x + (d - 1))
+    (hm : x * (x + (d - 1)) < d * k * (Nat.log 2 x + 2) * (blockPrimes x y).card) :
+    x < d * (2 * k * 27) * (richBlock x y (2 * k)).card := by
+  let L := Nat.log 2 x + 2
+  have hcap : 2 * k * L * (blockPrimes x y).card ≤
+      (y - x) * x + (richBlock x y (2 * k)).card * (2 * k * 27 * x) := by
+    rw [block_card_eq_sum, mul_sum]
+    calc
+      _ ≤ ∑ n ∈ Ico x y, (x + if x ≤ 2 * k * L * (windowPrimes n).card then
+          2 * k * 27 * x else 0) := by
+        refine sum_le_sum fun n hn => ?_
+        obtain ⟨hl, hu⟩ := mem_Ico.mp hn
+        have hnup : L * (windowPrimes n).card ≤ 27 * x :=
+          Density.band_pointwise_cap (mem_Ico.mpr ⟨hl, hu.trans_le hy⟩)
+        split
+        · rw [Nat.mul_assoc (2 * k), Nat.mul_assoc (2 * k)]
+          exact (Nat.mul_le_mul_left _ hnup).trans (Nat.le_add_left _ _)
+        · omega
+      _ = _ := by
+        rw [sum_add_distrib, ← sum_filter, sum_const, sum_const, Nat.card_Ico,
+          Nat.nsmul_eq_mul, Nat.nsmul_eq_mul]
+        rfl
+  change _ < d * k * L * (blockPrimes x y).card at hm
+  apply Nat.lt_of_mul_lt_mul_right (a := x)
+  nlinarith only [hm, Nat.mul_le_mul_left d hcap, Nat.mul_le_mul_right x hw,
+    Nat.zero_le (x * (d - 1))]
+
+/-- For every `x ≥ 4096`, a window with more than
+`x/(4(⌊log₂ x⌋+2))` distinct primes lies within `x/8` of that index. -/
+theorem prime_rich_eighth_block {x : ℕ} (hx : 4096 ≤ x) :
+    ∃ n : ℕ, x ≤ n ∧ 8 * n < 9 * x ∧
+      x < 4 * (Nat.log 2 x + 2) * (windowPrimes n).card := by
+  let y := (9 * x + 7) / 8
+  have hy : y ≤ 2 * x := by dsimp [y]; omega
+  have hs : 9 * x ≤ 8 * y := by dsimp [y]; omega
+  have hm : x * (x + 7) < 32 * (Nat.log 2 x + 2) * (blockPrimes x y).card := by
+    nlinarith only [square_block_mass hx hy, Nat.pow_le_pow_left hs 2,
+      Nat.mul_le_mul_right x hx, hx]
+  obtain ⟨n, hn, hc⟩ := some_rich_of_mass (x := x) (y := y) (d := 8) (k := 4)
+    (by dsimp [y]; omega) hm
+  obtain ⟨hl, hu⟩ := mem_Ico.mp hn
+  exact ⟨n, hl, by dsimp [y] at hu; omega, hc⟩
+
 /-- Prime mass in the block `x ≤ n < 11x/10`. -/
 theorem tenth_block_mass {x : ℕ} (hx : 4096 ≤ x) :
     x * (x + 9) < 200 * (Nat.log 2 x + 2) * (blockPrimes x ((11 * x + 9) / 10)).card := by
@@ -538,60 +585,25 @@ theorem tenth_block_mass {x : ℕ} (hx : 4096 ≤ x) :
 theorem prime_rich_tenth_block {x : ℕ} (hx : 4096 ≤ x) :
     ∃ n : ℕ, x ≤ n ∧ 10 * n < 11 * x ∧
       x < 20 * (Nat.log 2 x + 2) * (windowPrimes n).card := by
-  let y := (11 * x + 9) / 10
-  let L := Nat.log 2 x + 2
-  by_contra hc
-  have hcap : 200 * L * (blockPrimes x y).card ≤ (y - x) * (10 * x) := by
-    rw [block_card_eq_sum, mul_sum]
-    calc
-      _ ≤ ∑ _n ∈ Ico x y, 10 * x := by
-        refine sum_le_sum fun n hn => ?_
-        obtain ⟨hl, hu⟩ := mem_Ico.mp hn
-        have hnlo : 20 * L * (windowPrimes n).card ≤ x :=
-          le_of_not_gt fun h => hc ⟨n, hl, by dsimp [y] at hu; omega, h⟩
-        nlinarith only [hnlo]
-      _ = _ := by rw [sum_const, Nat.nsmul_eq_mul, Nat.card_Ico]
-  have hy : 10 * (y - x) ≤ x + 9 := by dsimp [y]; omega
-  have hm : x * (x + 9) < 200 * L * (blockPrimes x y).card := tenth_block_mass hx
-  nlinarith only [hm, hcap, Nat.mul_le_mul_right x hy]
+  obtain ⟨n, hn, hc⟩ := some_rich_of_mass (x := x) (y := (11 * x + 9) / 10)
+    (d := 10) (k := 20) (by omega) (tenth_block_mass hx)
+  obtain ⟨hl, hu⟩ := mem_Ico.mp hn
+  exact ⟨n, hl, by omega, hc⟩
 
 /-- Indices in a tenth-width block whose windows have at least
 `x/(40(⌊log₂ x⌋+2))` distinct primes. -/
-def richTenth (x : ℕ) : Finset ℕ :=
-  (Ico x ((11 * x + 9) / 10)).filter fun n =>
-    x ≤ 40 * (Nat.log 2 x + 2) * (windowPrimes n).card
+def richTenth (x : ℕ) : Finset ℕ := richBlock x ((11 * x + 9) / 10) 40
 
 /-- A positive fraction of the windows in each tenth-width block are prime-rich. -/
 theorem rich_tenth_density {x : ℕ} (hx : 4096 ≤ x) :
-    x < 17600 * (richTenth x).card := by
-  let y := (11 * x + 9) / 10
-  let L := Nat.log 2 x + 2
-  have hy : y ≤ 2 * x := by dsimp [y]; omega
-  have hy' : 10 * (y - x) ≤ x + 9 := by dsimp [y]; omega
-  have hcap : 40 * L * (blockPrimes x y).card ≤
-      (y - x) * x + (richTenth x).card * (1760 * x) := by
-    rw [block_card_eq_sum, mul_sum]
-    calc
-      _ ≤ ∑ n ∈ Ico x y, (x + if x ≤ 40 * L * (windowPrimes n).card then 1760 * x else 0) := by
-        refine sum_le_sum fun n hn => ?_
-        obtain ⟨hl, hu⟩ := mem_Ico.mp hn
-        have hnup : L * (windowPrimes n).card ≤ 44 * x :=
-          Density.window_upper_in_band (mem_Ico.mpr ⟨hl, hu.trans_le hy⟩)
-        split
-        · rw [Nat.mul_assoc]; omega
-        · omega
-      _ = _ := by
-        rw [sum_add_distrib, ← sum_filter, sum_const, sum_const, Nat.card_Ico,
-          Nat.nsmul_eq_mul, Nat.nsmul_eq_mul]
-        rfl
-  have hm : x * (x + 9) < 200 * L * (blockPrimes x y).card := tenth_block_mass hx
-  apply Nat.lt_of_mul_lt_mul_right (a := x)
-  nlinarith only [hm, hcap, Nat.mul_le_mul_right x hy', hx]
+    x < 10800 * (richTenth x).card :=
+  rich_density_of_mass (x := x) (y := (11 * x + 9) / 10) (d := 10) (k := 20)
+    (by omega) (by omega) (tenth_block_mass hx)
 
-/-- **All scales.** At least `x/17600` indices `x ≤ n < 11x/10` have
+/-- **All scales.** At least `x/10800` indices `x ≤ n < 11x/10` have
 a prime in their open square window, including below the analytic cutoff. -/
 theorem occupied_tenth_density (x : ℕ) :
-    x ≤ 17600 * ((Ico x ((11 * x + 9) / 10)).filter
+    x ≤ 10800 * ((Ico x ((11 * x + 9) / 10)).filter
       (fun n => (windowPrimes n).Nonempty)).card := by
   by_cases hx : 4096 ≤ x
   · apply (rich_tenth_density hx).le.trans

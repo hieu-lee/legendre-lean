@@ -13,35 +13,24 @@ namespace Legendre.Density
 
 open Finset Nat
 
-private lemma wheel {n a : ℕ} (ha : 0 < a) (han : a ≤ n ^ 2) :
-    (windowPrimes n).card ≤ a.totient * (2 * n / a + 1) := by
-  refine (card_le_card ?_).trans (Nat.Ico_filter_coprime_le (n ^ 2 + 1) (2 * n) ha.ne')
-  intro p hp
-  obtain ⟨hp', hpr⟩ := mem_filter.mp hp
-  obtain ⟨hl,hu⟩ := mem_Ioo.mp hp'
-  refine mem_filter.mpr ⟨mem_Ico.mpr ⟨by omega, ?_⟩, ?_⟩
-  · have he : (n + 1) ^ 2 = n ^ 2 + 1 + 2 * n := by ring
-    omega
-  · exact (hpr.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt ha (han.trans_lt hl))).symm
-
 private lemma wheel6 {x n : ℕ} (hx : 25 ≤ x) (hn : n ∈ Ico x (2 * x)) :
     3 * (windowPrimes n).card ≤ 4 * (x + 1) := by
   obtain ⟨hl,hu⟩ := mem_Ico.mp hn
-  have hw := wheel (n := n) (by decide : 0 < 6) (by nlinarith)
+  have hw := window_wheel (n := n) (by decide : 0 < 6) (by nlinarith)
   rw [show (6 : ℕ).totient = 2 by decide] at hw
   omega
 
 private lemma wheel30 {x n : ℕ} (hx : 128 ≤ x) (hn : n ∈ Ico x (2 * x)) :
     15 * (windowPrimes n).card ≤ 16 * x + 120 := by
   obtain ⟨hl,hu⟩ := mem_Ico.mp hn
-  have hw := wheel (n := n) (by decide : 0 < 30) (by nlinarith)
+  have hw := window_wheel (n := n) (by decide : 0 < 30) (by nlinarith)
   rw [show (30 : ℕ).totient = 8 by decide] at hw
   omega
 
 private lemma wheel210 {x n : ℕ} (hx : 512 ≤ x) (hn : n ∈ Ico x (2 * x)) :
     35 * (windowPrimes n).card ≤ 32 * x + 1680 := by
   obtain ⟨hl,hu⟩ := mem_Ico.mp hn
-  have hw := wheel (n := n) (by decide : 0 < 210) (by nlinarith)
+  have hw := window_wheel (n := n) (by decide : 0 < 210) (by nlinarith)
   have he : (210 : ℕ).totient = 48 := by
     rw [show (210 : ℕ) = 30 * 7 by decide, Nat.totient_mul (by decide : Nat.Coprime 30 7)]
     decide
@@ -114,40 +103,10 @@ private lemma small_rich {x : ℕ} (hx : 25 ≤ x) (hs : x < 4096) :
   have := wheel210 (by omega) hn
   omega
 
-private lemma uniform_cap {x n : ℕ} (hx : 4096 ≤ x) (hn : n ∈ Ico x (2 * x)) :
-    12 * (Nat.log 2 x + 2) * (windowPrimes n).card ≤ (321 + 3) * x := by
-  by_cases hs : x < 4 ^ 12
-  · have hr := Nat.log_lt_of_lt_pow (by omega : x ≠ 0) (by omega : x < 2 ^ 24)
-    have hw := wheel210 (by omega) hn
-    have hu := Nat.mul_le_mul_right (windowPrimes n).card (by omega : Nat.log 2 x + 2 ≤ 25)
-    nlinarith only [hw,hu,hx]
-  let k := Nat.log 4 x
-  have hk : 12 ≤ k := Nat.le_log_of_pow_le (by decide) (by omega)
-  have hpow : 4 ^ k ≤ x := Nat.pow_log_le_self _ (by omega)
-  have hlt : x < 2 ^ (2 * (k + 1)) := by
-    rw [Nat.pow_mul]
-    exact Nat.lt_pow_succ_log_self (by decide : 1 < 4) x
-  have hr := Nat.log_lt_of_lt_pow (by omega : x ≠ 0) hlt
-  obtain ⟨hl,hu⟩ := mem_Ico.mp hn
-  have hbase : 2 ^ k ≤ n ^ 2 := (Nat.pow_le_pow_left (by decide : 2 ≤ 4) k).trans
-    (hpow.trans (hl.trans (Nat.le_self_pow (by decide : 2 ≠ 0) n)))
-  have hwidth : 4 ^ (k + 1) ≤ 4 * x := by
-    rw [Nat.pow_succ']
-    exact Nat.mul_le_mul_left _ hpow
-  have hsub : windowPrimes n ⊆ {p ∈ Ioc (n ^ 2) (n ^ 2 + 4 * x) | Nat.Prime p} := by
-    intro p hp
-    obtain ⟨hp',hpr⟩ := mem_filter.mp hp
-    obtain ⟨hlo,hhi⟩ := mem_Ioo.mp hp'
-    exact mem_filter.mpr ⟨mem_Ioc.mpr ⟨hlo,by nlinarith⟩,hpr⟩
-  have hw := (Nat.mul_le_mul_left k (card_le_card hsub)).trans
-    (short_interval_upper (by omega) hbase hwidth)
-  have hc := Nat.mul_le_mul_right (windowPrimes n).card
-    (by omega : 4 * (Nat.log 2 x + 2) ≤ 9 * k)
-  nlinarith only [hw,hc]
-
 private lemma large_rich {x : ℕ} (hx : 4096 ≤ x) :
     x < 18 * (richWindows x).card := by
-  have hu := aggregate_exact (v := 321) (x := x) (fun _ hn => uniform_cap hx hn)
+  have hu := aggregate_exact (v := 321) (x := x) (fun _ hn => by
+    nlinarith only [band_pointwise_cap hn])
   have hl := Legendre.Chebyshev.square_block_mass hx (le_refl (2 * x))
   change 5 * (2 * x) ^ 2 ≤ 6 * x ^ 2 + 30 * x +
     8 * (Nat.log 2 x + 2) * (bandPrimes x).card at hl
@@ -206,26 +165,5 @@ theorem one_eighteenth_prime_rich (x : ℕ) : x ≤ 18 * (richWindows x).card :=
   by_cases hs : 25 ≤ x
   · exact (small_rich hs (by omega)).le
   exact tiny_rich (by omega)
-
-/-- The matching pointwise estimate, valid even in the transition range. -/
-theorem band_pointwise_cap {x n : ℕ} (hn : n ∈ Ico x (2 * x)) :
-    (Nat.log 2 x + 2) * (windowPrimes n).card ≤ 27 * x := by
-  by_cases hx : 4096 ≤ x
-  · have := uniform_cap hx hn
-    nlinarith only [this]
-  obtain ⟨hl,hu⟩ := mem_Ico.mp hn
-  by_cases ht : x = 1
-  · have he : n = 1 := by omega
-    subst n
-    subst x
-    have hc : (windowPrimes 1).card ≤ 2 :=
-      (card_filter_le _ _).trans (by rw [Nat.card_Ioo]; decide)
-    simp
-    omega
-  have hr := Nat.log_lt_of_lt_pow (by omega : x ≠ 0) (by omega : x < 2 ^ 12)
-  have hw := wheel (n := n) (by decide : 0 < 2) (by nlinarith [show 2 ≤ n by omega])
-  rw [Nat.totient_two] at hw
-  exact (Nat.mul_le_mul (by omega : Nat.log 2 x + 2 ≤ 13)
-    (by omega : (windowPrimes n).card ≤ 2 * x)).trans (by omega)
 
 end Legendre.Density

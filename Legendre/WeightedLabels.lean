@@ -60,6 +60,5 @@ theorem bad_cost {m l b r R : ℕ} (hs : Squarefree m)
     _ = ∑ _p ∈ m.primeFactors, b := by rw [sum_const,Nat.nsmul_eq_mul]
     _ ≤ _ := sum_le_sum (fun p _ => by unfold fee; omega)
 
-
 end Legendre.WeightedLabels
 

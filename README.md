@@ -27,11 +27,10 @@ build may require network access to fetch Lean and Mathlib.
 - `Legendre/Reduction.lean` proves exact and sufficient conditions on
   consecutive prime gaps, including the implication from Andrica's bound.
 - `Legendre/Research.lean` proves that arbitrarily late square intervals
-  contain arbitrarily many primes. It gives an explicit lower bound in at
-  least one window in each block of indices `[x, 4x/3)` for `x ≥ 4096`.
-- `Legendre/Density.lean` proves that at least one in 64 indices in every
-  block `[x, 2x)` with `x ≥ 1` has a prime in its window, and gives a lower
-  bound on the number of primes in those windows.
+  contain arbitrarily many primes.
+- `Legendre/Density.lean` controls the prime count in each window using
+  a quadratic sieve. `Legendre/BandDensity.lean` combines this with a
+  lower bound on the total number of primes in a block.
 - `Legendre/Cofactor.lean` gives an exact prime-count identity from
   Möbius inversion, without assuming a prime-distribution estimate.
 - `Legendre/Progressions.lean` proves that one fixed positive step works
@@ -70,20 +69,17 @@ upload, while protected-`master` status checks control what can land.
 - The finite certificate reaches `n = 1,048,576`; the largest first-prime
   distance on that range is 328. The public theorem is
   `Legendre.holdsAt_up_to_1048576` in `Legendre/Million.lean`.
-- Every open square interval for `n ≥ 1` contains a squarefree number
-  with at most 33 prime factors and least prime factor exceeding
-  `n^(1/17)` (`Legendre.Repeated.squarefree_almost_prime`). This is
-  a formally checked almost-prime result, not a prime in every window
-  or a claim to the best literature bound.
 - `Height`, `WheelCount`, and `Shared` verify positive finite-place,
   sieve-cutoff, and common-offset results inspired by arithmetic tensor
   geometry. They do not import external ATG assumptions.
 
 ## Theoretical square-window bounds
 
-- `BandDensity` improves the bound from one in 64 to at least one in 18
-  prime-rich windows in every index block `[x, 2x)`. A prime-rich window
-  contains at least `x / (4(⌊log₂ x⌋ + 2))` primes (rounded up).
+- `BandDensity` proves that at least one in 18 windows in every index
+  block `[x, 2x)` contains at least `x / (4(⌊log₂ x⌋ + 2))` primes.
+- `Chebyshev` locates such a window in `[x, 9x/8)` for `x ≥ 4096`.
+  For all positive `x`, at least `x/10800` indices in `[x, 11x/10)`
+  have a prime in their window.
 - `Profiles` gives a prime-count lower bound for blocks starting at
   `x ≥ 65,536` and places prime-rich windows in the shorter index interval
   `[x, 15x/14)`. This compares nine factorial valuation profiles.
@@ -100,16 +96,21 @@ exceeding `n^(1/9)`. It uses a uniform variable-width sieve estimate.
 This is an improvement within this Lean project, not a prime-existence
 theorem or a claim to the best literature bound.
 
+`Five` proves every positive square window has a squarefree integer
+with at most **five** prime factors, with least prime factor exceeding
+`n^(1/25)`. The 17-factor result is retained because it guarantees a
+larger least prime factor. The existing small certificates are reused;
+there is no new finite search.
+
 `Seven` proves that every sufficiently large square window has many
 squarefree integers with at most seven prime factors and least prime
 factor greater than `n^(1/4)`. It does not claim that threshold has
 been covered by a finite check.
 
-`Richert` strengthens the eventual bound to **three** prime factors.
-For sufficiently large `n`, it gives at least
-`x / (10000 ⌊log₂ x⌋)` squarefree witnesses in every integer
-subinterval `(a, a+x]` in the open square window, as long as
-`n^1000 ≤ x^1001`. Each witness has at most three prime factors,
-and its least prime factor exceeds `n^(1/11)`.
-The full open square window is a special case. This is a theoretical
-Lean result, not a prime guarantee or a novelty claim.
+`Richert` proves that every sufficiently large square window has
+squarefree integers with at most **three** prime factors in every reduced
+residue class modulo `q` with `q^8 ≤ n`. In any subinterval with `x` positions
+in the chosen class and `n^7 ≤ x^8`, at least `x / (2500 ⌊log₂ x⌋)` positions
+qualify, and each prime divisor exceeds `n^(1/10)`. The ordinary interval and
+full-window theorems are consequences, with no numerical range extension.
+This is not a prime guarantee or a novelty claim.
