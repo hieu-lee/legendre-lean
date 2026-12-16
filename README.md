@@ -104,3 +104,12 @@ theorem or a claim to the best literature bound.
 squarefree integers with at most seven prime factors and least prime
 factor greater than `n^(1/4)`. It does not claim that threshold has
 been covered by a finite check.
+
+`Richert` strengthens the eventual bound to **three** prime factors.
+For sufficiently large `n`, it gives at least
+`x / (10000 ⌊log₂ x⌋)` squarefree witnesses in every integer
+subinterval `(a, a+x]` in the open square window, as long as
+`n^1000 ≤ x^1001`. Each witness has at most three prime factors,
+and its least prime factor exceeds `n^(1/11)`.
+The full open square window is a special case. This is a theoretical
+Lean result, not a prime guarantee or a novelty claim.

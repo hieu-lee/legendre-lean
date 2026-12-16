@@ -52,7 +52,7 @@ private theorem shell_charge {P : Finset ℕ} (hp : ∀ p ∈ P, p.Prime) (T : �
       rw [prod_insert h]
       exact hc.mul_dvd_of_dvd_of_dvd (power_charge hpp.pos T) (ih hP)
 
-private theorem joint_charge {P : Finset ℕ} {Y : ℕ} (r : ℕ)
+theorem joint_charge {P : Finset ℕ} {Y : ℕ} (r : ℕ)
     (hp : ∀ p ∈ P, p.Prime ∧ Y < p) :
     (∏ p ∈ P, p ^ (r * Y / p)) * (Y.factorial ^ r) ∣ (r * Y).factorial := by
   have hc : Nat.Coprime (∏ p ∈ P, p ^ (r * Y / p)) (Y.factorial ^ r) := by
@@ -64,7 +64,7 @@ private theorem joint_charge {P : Finset ℕ} {Y : ℕ} (r : ℕ)
 
 /-- A binary tree of central binomial coefficients bounds the factorial
 quotient. The cost at each depth is at most the total ambient width. -/
-private theorem unpack (Y d : ℕ) :
+theorem unpack (Y d : ℕ) :
     (2 ^ d * Y).factorial ≤ 2 ^ (d * (2 ^ d * Y)) * Y.factorial ^ (2 ^ d) := by
   induction d with
   | zero => simp
