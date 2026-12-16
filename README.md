@@ -11,8 +11,7 @@ the repository root. Lean 4 and Mathlib are pinned by the project files.
 
 ```sh
 lake exe cache get
-lake build
-lake env lean Audit.lean
+sh verify.sh
 ```
 
 The cache command is optional and saves recompiling dependencies. The first
@@ -21,15 +20,26 @@ build may require network access to fetch Lean and Mathlib.
 ## What to read first
 
 - `Legendre/Basic.lean` states the problem with strict inequalities.
-- `Legendre/Finite.lean` checks each index from 1 through 10,000 in Lean's
+- `Legendre/Finite.lean` checks each index from 1 through 65,536 in Lean's
   kernel. On that range the largest distance from a lower square to its
-  first prime is 147. This is a local formal verification bound, not a
+  first prime is 202 (at n = 49,495). This is a local formal verification bound, not a
   record for computer verification.
 - `Legendre/Reduction.lean` proves exact and sufficient conditions on
   consecutive prime gaps, including the implication from Andrica's bound.
 - `Legendre/Research.lean` proves that arbitrarily late square intervals
-  contain arbitrarily many primes. It does not say every interval does.
-- `Audit.lean` reports the axiom dependencies of the headline theorems.
+  contain arbitrarily many primes. It gives an explicit lower bound in at
+  least one window in each block of indices `[x, 4x/3)` for `x ≥ 4096`.
+- `Legendre/Density.lean` proves that at least one in 64 indices in every
+  block `[x, 2x)` with `x ≥ 1` has a prime in its window, and gives a lower
+  bound on the number of primes in those windows.
+- `Legendre/Cofactor.lean` gives an exact prime-count identity from
+  Möbius inversion, without assuming a prime-distribution estimate.
+- [State of the art](docs/state-of-the-art.md) reports external work separately
+  from what this repository verifies.
+- [OpenAI math source review](docs/openai-math.md) identifies the exact
+  official Lean files inspected and the connection to the square-window sieve.
+- `sh verify.sh` builds the project and enforces the three-axiom allowlist
+  for the theorems listed in `Audit.lean`.
 
 For the context on weaker exponents, see [Chamberland and Straub, *Weakening the
 Legendre Conjecture*](https://arxiv.org/abs/2602.22502).
