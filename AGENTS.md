@@ -40,3 +40,18 @@ and published short-interval literature. Prefer a positive result that
 applies jointly to the same square window across primes, with an explicit
 target estimate and a reproducible Lean proof. Keep draft arguments and
 unproved inputs out of reported milestones.
+
+## Build and publish
+
+- Put all mathematical Lean declarations under `Legendre/`. The default
+  `lake build --wfail` target builds and audits that entire tree, including
+  modules not imported by the public entry point.
+- Install the pre-push hook with `git config core.hooksPath .githooks`.
+  Publish via a pull request and wait for the **Kernel proof gate** pass.
+  Never bypass the hook, workflow or branch protection.
+
+Search both primary publications and public Lean repositories for relevant
+prior work. When reusing code, pin the source commit, preserve license and
+attribution, and validate the statement and transitive axiom dependencies.
+If a paper result has no suitable formalization, formalize it before using it
+as a proof dependency.

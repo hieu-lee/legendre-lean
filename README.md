@@ -46,3 +46,21 @@ build may require network access to fetch Lean and Mathlib.
 
 For the context on weaker exponents, see [Chamberland and Straub, *Weakening the
 Legendre Conjecture*](https://arxiv.org/abs/2602.22502).
+
+## Proof quality gate
+
+`lake build` compiles every module under `Legendre/` with Lean warnings
+treated as errors. Its default target inspects all declarations in those
+modules, including private and unused ones, and rejects transitive axioms
+other than `propext`, `Classical.choice`, and `Quot.sound`.
+
+For local Git pushes, install the repository's pre-push hook once per clone:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+The hook tests the exact clean checked-out commit. The GitHub **Kernel proof
+gate** workflow runs the same check for pull requests to `master`. A feature
+branch must exist remotely for GitHub to run CI; the local hook checks before
+upload, while protected-`master` status checks control what can land.

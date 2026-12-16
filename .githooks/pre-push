@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+head="$(git rev-parse HEAD)"
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$local_sha" != "$head" ]; then
+    printf '%s\n' "Proof gate only allows pushing the checked-out commit. Check out $local_ref first." >&2
+    exit 1
+  fi
+done
+if [ -n "$(git status --porcelain --untracked-files=normal)" ]; then
+  printf '%s\n' "Proof gate needs a clean checkout so it tests the exact commit being pushed." >&2
+  exit 1
+fi
+exec lake build --wfail

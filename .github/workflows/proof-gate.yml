@@ -1,0 +1,42 @@
+name: Lean proof gate
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: proof-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  proof-gate:
+    name: Kernel proof gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+          use-mathlib-cache: false
+      - name: Fetch pinned Mathlib dependency cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t imports < <(grep -hE '^[[:space:]]*import Mathlib' Legendre.lean $(find Legendre -name '*.lean' -type f) | awk '{print $2}' | sort -u)
+          test "${#imports[@]}" -gt 0
+          lake exe cache get "${imports[@]}"
+      - name: Build every proof module and enforce the axiom allowlist
+        shell: bash
+        run: lake build --wfail
