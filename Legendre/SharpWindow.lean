@@ -21,11 +21,7 @@ theorem sharp_square_lower {n k : ℕ} (hn : 32768 ≤ n) (hk : 5 ≤ k)
     4 * n ≤ 2 ^ k * (sift (through (2 ^ k)) (n^2) (n^2 + 2*n)).card := by
   rcases ht with e|ht
   · subst k
-    have ha : aligned (n^2) (n^2 + 2*n) (2 * (n:ℚ)) := by
-      refine ⟨Nat.le_add_right _ _, ?_⟩
-      push_cast
-      ring_nf
-      norm_num
+    have ha := aligned_square n
     have hp : primes (through 32) := fun _ h => (mem_filter.mp h).2
     have hd := error_crude hp ha
     rw [show (through 32).card = 11 by decide +kernel, error, abs_le] at hd
@@ -39,13 +35,9 @@ theorem sharp_square_lower {n k : ℕ} (hn : 32768 ≤ n) (hk : 5 ≤ k)
   have hz : 32 ≤ 2 ^ k := Nat.pow_le_pow_right (by decide : 0 < 2) hk
   have hv : 4 ≤ (2:ℚ) ^ k * density S := by
     simpa only [S, Nat.cast_pow, Nat.cast_ofNat] using density_four hz
-  have hm : 7*k-10+k*2 ≤ 9 * (k-1) := by omega
-  have ha : aligned (n^2) (n^2 + 2*n) (2 * (n:ℚ)) := by
-    refine ⟨Nat.le_add_right _ _, ?_⟩
-    push_cast
-    ring_nf
-    norm_num
-  have h1 := sift_geometric hk 2 _ _ _ ha
+  have hm : budget k+k*2 ≤ 9 * (k-1) := by have := budget_le k; omega
+  have ha := aligned_square n
+  have h1 := sift_geometric_exact hk 2 _ _ _ ha
     (by exact_mod_cast (Nat.pow_le_pow_right (by decide : 0 < 2) hm).trans ht)
     S (fun p hp => ⟨(mem_filter.mp hp).2, (mem_Ioc.mp (mem_filter.mp hp).1).2⟩)
   have hx : (11:ℚ)/2 * error S (n^2) (n^2+2*n) (2*n) ≤

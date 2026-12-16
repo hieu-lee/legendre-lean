@@ -90,27 +90,36 @@ upload, while protected-`master` status checks control what can land.
 
 These are uniform theorems, not extensions to the finite search.
 
-`SharpWindow` strengthens the unconditional squarefree bound to **17**
-prime factors in every open square interval, with least prime factor
-exceeding `n^(1/9)`. It uses a uniform variable-width sieve estimate.
-This is an improvement within this Lean project, not a prime-existence
-theorem or a claim to the best literature bound.
+### Every positive index
 
-`Five` proves every positive square window has a squarefree integer
-with at most **five** prime factors, with least prime factor exceeding
-`n^(1/25)`. The 17-factor result is retained because it guarantees a
-larger least prime factor. The existing small certificates are reused;
-there is no new finite search.
+[UniformFour](Legendre/UniformFour.lean) (`Legendre.Four.squarefree_P4`)
+proves that **every** open square window with `n ≥ 1` contains a squarefree
+integer with at most **four** prime factors, all greater than `n^(1/21)`.
+It reuses the existing small prime certificates and does not extend the
+finite search.
 
-`Seven` proves that every sufficiently large square window has many
-squarefree integers with at most seven prime factors and least prime
-factor greater than `n^(1/4)`. It does not claim that threshold has
-been covered by a finite check.
+[SharpWindow](Legendre/SharpWindow.lean) allows up to 17 prime factors but
+guarantees that **each** exceeds `n^(1/9)`. The larger least-factor bound
+is why both theorems are included.
 
-`Richert` proves that every sufficiently large square window has
-squarefree integers with at most **three** prime factors in every reduced
-residue class modulo `q` with `q^8 ≤ n`. In any subinterval with `x` positions
-in the chosen class and `n^7 ≤ x^8`, at least `x / (2500 ⌊log₂ x⌋)` positions
-qualify, and each prime divisor exceeds `n^(1/10)`. The ordinary interval and
-full-window theorems are consequences, with no numerical range extension.
-This is not a prime guarantee or a novelty claim.
+### Counts in sufficiently large windows
+
+Write `Pⱼ` for an integer with **at most** `j` prime factors, counted with
+multiplicity. For a reduced class `r mod q` with `q > 0`, consider an
+interval `(a, a + xq]` inside the open square window. It contains exactly
+`x` positions in that class. Both results below are uniform in the starting
+point, modulus and residue once `n` is sufficiently large.
+
+- [Richert](Legendre/Richert.lean) (`short_squarefree_P3_mod`):
+  if `n^8 ≤ x^11`, at least `x / (24 ⌊log₂ x⌋)` positions are squarefree
+  P₃s whose prime divisors all exceed `n^(1/7)`. In particular, for every
+  `q^11 ≤ n^3`, each reduced class in the **full** square window contains
+  at least `n / (24 q ⌊log₂(2n)⌋)` such numbers (`residue_squarefree_P3`).
+- [Four](Legendre/Four.lean) (`many_squarefree_four`):
+  if `n^99 ≤ x^100`, at least `x / (20 ⌊log₂ n⌋)` positions are squarefree
+  P₄s whose prime divisors all exceed `n^(10/21)`. This requires more
+  positions but gives a substantially larger least prime factor.
+
+These results neither produce a prime in every window nor extend the
+finite verification range. See the [sieve proof guide](docs/short-interval-sieve.md)
+for the shared estimates and the distinction from published work.

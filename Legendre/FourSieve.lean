@@ -94,67 +94,13 @@ theorem clean_loss {z : ℕ} (hz : 2 ≤ z) (he : 2 ∣ z) (n : ℕ) :
 end Legendre.OddLoss
 
 /-!
-# Finite bounds for the weighted prime shell
-The upper estimate of WeightedShell is monotone in the ratio of
-the two logarithmic cutoffs. The log bounds below are certified by
-a short, positive partial sum for the exponential.
--/
-namespace Legendre.Five
-open Finset WeightedShell WeightedLabels
-
-private theorem majorize {u v c d : ℝ} (hu : 1 ≤ u) (hv : u ≤ v)
-    (hc : c ≤ 1) (hd : Real.log v ≤ d) :
-    Real.log u - c * (1-1/u) ≤ d - c * (1-1/v) := by
-  have up : 0 < u := zero_lt_one.trans_le hu
-  have vp := up.trans_le hv
-  have h := Real.log_le_sub_one_of_pos (div_pos up vp)
-  rw [Real.log_div up.ne' vp.ne'] at h
-  have h1 : u/v - 1 + c * (1/u - 1/v) ≤ 0 := by
-    field_simp
-    nlinarith only [mul_nonneg (sub_nonneg.mpr hv) (sub_nonneg.mpr (hc.trans hu))]
-  linarith
-
-private theorem exp_quote {v d : ℚ} (hv : 0 < v) (hd : 0 ≤ d)
-    (hh : v ≤ ∑ t ∈ range 12, d^t / (Nat.factorial t : ℚ)) :
-    Real.log v ≤ (d:ℝ) := by
-  have hp : (0:ℝ) < v := by exact_mod_cast hv
-  apply (Real.log_le_iff_le_exp hp).mpr
-  apply le_trans _ (Real.sum_le_exp_of_nonneg (by exact_mod_cast hd : (0:ℝ) ≤ d) 12)
-  exact_mod_cast hh
-
-/-- Uniform weighted budget at a prescribed upper ratio. -/
-theorem budget_cap {l b : ℕ} (hl : 0 < l) (hlb : l ≤ b)
-    {v c A : ℚ} (hv : (b:ℚ) ≤ v*l) (hc : c ≤ 1) (hlc : c*l ≤ l-3)
-    (hv0 : 0 < v) (hd : 0 ≤ A+c*(1-1/v))
-    (hh : v ≤ ∑ t ∈ range 12, (A+c*(1-1/v))^t / (Nat.factorial t : ℚ)) :
-    budget (shell l b) b ≤ A*b := by
-  have hp : ∀ p ∈ shell l b, Nat.Prime p ∧ 2^l < p := fun p h =>
-    ⟨(mem_filter.mp h).2,(mem_Ioc.mp (mem_filter.mp h).1).1⟩
-  have h := budget_bound hl hlb hp
-  have h1 := exp_quote hv0 hd hh
-  push_cast at h1
-  have lp : 0 < (l:ℝ) := by exact_mod_cast hl
-  have bp : 0 < (b:ℝ) := by exact_mod_cast hl.trans_le hlb
-  have h2 : (1:ℝ) ≤ b/(l:ℝ) := (le_div_iff₀ lp).mpr (by rw [one_mul]; exact_mod_cast hlb)
-  have h3 : (b:ℝ)/l ≤ v := (div_le_iff₀ lp).mpr (by exact_mod_cast hv)
-  have h4 := majorize h2 h3 (by exact_mod_cast hc : (c:ℝ) ≤ 1) h1
-  have h5 : (c:ℝ)*l ≤ l-3 := by exact_mod_cast hlc
-  have h6 := mul_le_mul_of_nonneg_right h5 (sub_nonneg.mpr h2)
-  have he : (b:ℝ)*(1-1/(b/(l:ℝ))) = (l:ℝ)*(b/(l:ℝ)-1) := by field_simp
-  have h7 : (budget (shell l b) b : ℝ) ≤ (A:ℝ)*b := by
-    linarith only [h,h6,congrArg (fun y : ℝ => y*c) he,mul_le_mul_of_nonneg_left h4 bp.le]
-  exact_mod_cast h7
-
-end Legendre.Five
-
-/-!
 # Weighted selection of an almost-prime
 
 We bound the total logarithmic charge over all squarefree sifted labels.
-A charge below the six-factor threshold gives at most five factors.
+A charge below the five-factor threshold gives at most four factors.
 -/
 
-namespace Legendre.Five
+namespace Legendre.Four
 
 open Finset Rough Repeated OddLoss WeightedLabels WeightedShell
 
@@ -163,12 +109,15 @@ def main (n k : ℕ) : ℚ := 2*n * density (through (2^k))
 def lowerOK (n k : ℕ) (L : ℚ) := L * main n k ≤ (clean n (2^k)).card
 def upperOK (n k b : ℕ) (U : ℚ) := ∀ p ∈ shell k b,
   (((clean n (2^k)).filter (p ∣ ·)).card : ℚ) ≤ U * main n k / p
-def good (n k : ℕ) : Prop := ∃ m ∈ clean n (2^k), m.primeFactorsList.length ≤ 5
+def good (n k : ℕ) : Prop := ∃ m ∈ clean n (2^k), m.primeFactorsList.length ≤ 4
 
 theorem main_pos {n : ℕ} (hn : 0 < n) (k : ℕ) : 0 < main n k :=
   mul_pos (by positivity) (density_pos (fun _ hp => (mem_filter.mp hp).2))
 
-private theorem total_fee {n k b : ℕ} {U : ℚ} (h : upperOK n k b U) :
+def feeOK (n k b : ℕ) (D : ℚ) : Prop :=
+  ((∑ m ∈ clean n (2^k), loss k b m : ℕ) : ℚ) ≤ D * main n k
+
+theorem total_fee {n k b : ℕ} {U : ℚ} (h : upperOK n k b U) :
     ((∑ m ∈ clean n (2^k), loss k b m : ℕ) : ℚ) ≤ U * main n k * budget (shell k b) b := by
   rw [incidence, budget, Nat.cast_sum, mul_sum]
   refine sum_le_sum fun p hp => ?_
@@ -177,28 +126,28 @@ private theorem total_fee {n k b : ℕ} {U : ℚ} (h : upperOK n k b U) :
   ring
 
 /-- Existence from a calibrated mass, upper factor count and charge. -/
-theorem select {n k b R : ℕ} {L U B : ℚ}
+theorem select {n k b R : ℕ} {L D : ℚ}
     (hn : 0 < n) (hr : (n+1)^2 ≤ 2^R) (hl : lowerOK n k L)
-    (hu : upperOK n k b U) (hu0 : 0 ≤ U) (hb : budget (shell k b) b ≤ B*b)
-    (hr' : R ≤ 6*b) (hs : U*B*b < L*(6*b - (R:ℚ))) : good n k := by
+    (h4 : feeOK n k b D)
+    (hr' : R ≤ 5*b) (hs : D < L*(5*b - (R:ℚ))) : good n k := by
   by_contra h
-  have high : ∀ m ∈ clean n (2^k), 6*b ≤ loss k b m + R := by
+  have high : ∀ m ∈ clean n (2^k), 5*b ≤ loss k b m + R := by
     intro m hm
     obtain ⟨hm1,hm2⟩ := mem_filter.mp hm
     obtain ⟨hi,havoid⟩ := mem_filter.mp hm1
     have hmle : m ≤ 2^R := (mem_Ioc.mp hi).2.trans
       ((by nlinarith : n^2 + 2*n ≤ (n+1)^2).trans hr)
-    have hbad : 6 ≤ m.primeFactorsList.length :=
+    have hbad : 5 ≤ m.primeFactorsList.length :=
       lt_of_not_ge (fun he => h ⟨m,hm,he⟩)
     exact bad_cost hm2 havoid hmle hbad
   have h1 := sum_le_sum high
   rw [sum_add_distrib, sum_const, sum_const, smul_eq_mul, smul_eq_mul] at h1
-  have h2 : ((clean n (2^k)).card:ℚ)*(6*b) ≤
+  have h2 : ((clean n (2^k)).card:ℚ)*(5*b) ≤
       ((∑ m ∈ clean n (2^k), loss k b m : ℕ) : ℚ) + (clean n (2^k)).card * (R:ℚ) := by
     exact_mod_cast h1
   have h3 := main_pos hn k
-  have h4 := (total_fee hu).trans (mul_le_mul_of_nonneg_left hb (mul_nonneg hu0 h3.le))
-  have hr0 : (R:ℚ) ≤ 6*b := by exact_mod_cast hr'
+  unfold feeOK at h4
+  have hr0 : (R:ℚ) ≤ 5*b := by exact_mod_cast hr'
   unfold lowerOK at hl
   linarith only [h2,h4,mul_lt_mul_of_pos_right hs h3,
     mul_le_mul_of_nonneg_right hl (sub_nonneg.mpr hr0)]
@@ -223,7 +172,7 @@ theorem to_clean {n k : ℕ} {L V δ : ℚ} (hk : 1 ≤ k)
   apply le_of_mul_le_mul_left _ (by positivity : 0 < 2*(2:ℚ)^k)
   linarith only [h1,h2,h4,h5]
 
-end Legendre.Five
+end Legendre.Four
 
 /-!
 # Parent and cofactor intervals for the weighted square sieve
@@ -231,7 +180,7 @@ end Legendre.Five
 Each dyadic estimate uses the same reference width before and after
 dividing the endpoints. This keeps both floor errors inside one unit.
 -/
-namespace Legendre.Five
+namespace Legendre.Four
 
 open Finset Rough Repeated WeightedLabels
 
@@ -239,12 +188,6 @@ open Finset Rough Repeated WeightedLabels
 def estimate (k d : ℕ) (η : ℚ) : Prop :=
   ∀ (a b : ℕ) (x : ℚ), aligned a b x → 2^d ≤ x →
     error (through (2^k)) a b x ≤ η*x*density (through (2^k))
-
-private theorem aligned_parent (n : ℕ) : aligned (n^2) (n^2+2*n) (2*(n:ℚ)) := by
-  refine ⟨Nat.le_add_right _ _, ?_⟩
-  push_cast
-  ring_nf
-  norm_num
 
 theorem crude {k r d : ℕ} {η V : ℚ}
     (hr : (through (2^k)).card ≤ r) (hV : V ≤ (2:ℚ)^k * density (through (2^k)))
@@ -263,12 +206,12 @@ theorem crude {k r d : ℕ} {η V : ℚ}
       gcongr
 
 theorem geometric {k d t : ℕ} {η : ℚ} (hk : 5 ≤ k)
-    (hd : 7*k-10+k*t ≤ d) (hη : (11:ℚ)/4 ≤ ((6:ℚ)/5)^(5*t)*η) : estimate k d η := by
+    (hd : Sharp.budget k+k*t ≤ d) (hη : (11:ℚ)/4 ≤ ((6:ℚ)/5)^(5*t)*η) : estimate k d η := by
   intro a b x ha hx
   have hx' := (pow_le_pow_right₀ (by norm_num : (1:ℚ) ≤ 2) hd).trans hx
   have hS : ∀ p ∈ through (2^k), Nat.Prime p ∧ p ≤ 2^k := fun _ h =>
     ⟨(mem_filter.mp h).2,(mem_Ioc.mp (mem_filter.mp h).1).2⟩
-  have h1 := Sharp.sift_geometric hk t a b x ha hx' _ hS
+  have h1 := Sharp.sift_geometric_exact hk t a b x ha hx' _ hS
   have hx0 : 0 ≤ x := (by positivity : 0 ≤ (2:ℚ)^d).trans hx
   have hp := density_pos (S := through (2^k)) (fun p h => (hS p h).1)
   apply le_of_mul_le_mul_left _ (by positivity : (0:ℚ) < (6/5)^(5*t))
@@ -282,32 +225,10 @@ theorem parent {n k t d : ℕ} {η : ℚ} (hn : 2^t ≤ n) (hd : d ≤ t+1)
     have h1 : 2^d ≤ 2*n := (Nat.pow_le_pow_right (by decide : 0 < 2) hd).trans
       (by rw [pow_succ, mul_comm]; exact Nat.mul_le_mul_left _ hn)
     exact_mod_cast h1
-  have h1 := h _ _ _ (aligned_parent n) hx
+  have h1 := h _ _ _ (aligned_square n) hx
   rw [error,abs_le] at h1
   unfold pool main
   linarith only [h1.1]
-
-private theorem cofactor {n k p : ℕ} (hp : 0 < p) :
-    ((clean n (2^k)).filter (p ∣ ·)).card ≤
-      (sift (through (2^k)) (n^2/p) ((n^2+2*n)/p)).card := by
-  refine card_le_card_of_injOn (fun m => m/p) ?_ ?_
-  · intro m hm
-    change m ∈ (clean n (2^k)).filter (p ∣ ·) at hm
-    obtain ⟨hm,hd⟩ := mem_filter.mp hm
-    obtain ⟨hu,hv⟩ := mem_filter.mp (mem_filter.mp hm).1
-    obtain ⟨lo,hi⟩ := mem_Ioc.mp hu
-    refine mem_filter.mpr ⟨mem_Ioc.mpr ⟨(Nat.div_lt_iff_lt_mul hp).mpr ?_,
-      Nat.div_le_div_right hi⟩, ?_⟩
-    · rwa [Nat.div_mul_cancel hd]
-    · intro q hq hdiv
-      exact hv q hq (hdiv.trans (Nat.div_dvd_of_dvd hd))
-  · intro m hm r hr h
-    change m ∈ (clean n (2^k)).filter (p ∣ ·) at hm
-    change r ∈ (clean n (2^k)).filter (p ∣ ·) at hr
-    change m/p = r/p at h
-    have he := congrArg (· *p) h
-    change m/p*p = r/p*p at he
-    rwa [Nat.div_mul_cancel (mem_filter.mp hm).2, Nat.div_mul_cancel (mem_filter.mp hr).2] at he
 
 theorem children {n k b t d : ℕ} {U : ℚ} (hn : 2^t ≤ n) (hd : d+b ≤ t+1)
     (h : estimate k d (U-1)) : upperOK n k b U := by
@@ -322,13 +243,36 @@ theorem children {n k b t d : ℕ} {U : ℚ} (hn : 2^t ≤ n) (hd : d+b ≤ t+1)
       _ ≤ 2^(t+1) := Nat.pow_le_pow_right (by decide) hd
       _ ≤ 2*n := by rw [pow_succ,mul_comm]; exact Nat.mul_le_mul_left _ hn
     exact_mod_cast h1
-  have h1 := h _ _ _ (aligned_div (aligned_parent n) hp0) hx
+  have h1 := h _ _ _ (aligned_div (aligned_square n) hp0) hx
   rw [error,abs_le] at h1
   have h2 : (((clean n (2^k)).filter (p ∣ ·)).card:ℚ) ≤
       (sift (through (2^k)) (n^2/p) ((n^2+2*n)/p)).card := by
-    exact_mod_cast cofactor (n := n) (k := k) hp0
+    have hs : clean n (2^k) ⊆ sift (through (2^k)) (n^2) (n^2+2*n) :=
+      filter_subset _ _
+    exact_mod_cast (card_le_card (filter_subset_filter (p ∣ ·) hs)).trans
+      (quotient_card hp0)
   unfold main
   simp only [div_eq_mul_inv] at h1 ⊢
   linarith only [h1.2,h2]
 
-end Legendre.Five
+
+/-- Common comparison between a dyadic block of indices and the fee. -/
+theorem finish {n t k b : ℕ} {V L D : ℚ}
+    (hn : 2^t ≤ n) (hu : n < 2^(t+1)) (hk : 1 ≤ k)
+    (ht : 4+3*k ≤ t) (hV : V ≤ (2:ℚ)^k * density (through (2^k)))
+    (hl : L ≤ 1 - 1/256) (hg : 25 ≤ 32*V*(1-1/256-L))
+    (hp : (1-1/256)*main n k ≤ (pool n k).card)
+    (hfee : feeOK n k b D) (hr : 2*(t+1) ≤ 5*b)
+    (hs : D < L*(5*(b:ℚ)-2*(t+1))) : good n k := by
+  have hn0 := lt_of_lt_of_le (by positivity : 0 < 2^t) hn
+  have hsize : 16*(2^k)^3 ≤ n := by
+    refine le_trans ?_ ((Nat.pow_le_pow_right (by decide : 0 < 2) ht).trans hn)
+    rw [pow_add, mul_comm 3, pow_mul]
+    exact le_rfl
+  have hclean := to_clean hk hsize hV hp hl hg
+  have hr' : (n+1)^2 ≤ 2^(2*(t+1)) := by
+    rw [mul_comm 2, pow_mul]
+    exact Nat.pow_le_pow_left hu 2
+  exact select hn0 hr' hclean hfee hr (by push_cast; exact hs)
+
+end Legendre.Four

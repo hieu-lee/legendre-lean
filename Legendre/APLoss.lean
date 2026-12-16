@@ -1,4 +1,4 @@
-import Legendre.SliceCost
+import Legendre.Mertens
 import Legendre.Repeated
 import Mathlib.Data.Nat.ModEq
 
@@ -11,7 +11,7 @@ For large d, project instead to the cofactor. This map is injective in a
 square window, even without the congruence restriction.
 -/
 
-namespace Legendre.PrecisionSieve
+namespace Legendre.LinearSieve
 open Finset Rough Repeated
 
 private theorem fixed_square {a x q r : ℕ} (hq : 0 < q) (hr : Nat.Coprime r q)
@@ -70,21 +70,21 @@ private theorem small_squares {a x q r z U : ℕ} (hq : 0 < q) (hr : Nat.Coprime
       nlinarith only [h1,Nat.div_mul_le_self x (u+1),Nat.zero_le (x/(u+1)^2)]
     omega
 
-private theorem large_squares {n k x : ℕ} (hn : n ≤ x*2^(13*k)) :
-    (hits n (x/2^(6*k)) n).card ≤ 2^(38*k) := by
-  rw [← card_range (2^(38*k))]
+private theorem large_squares {n k x : ℕ} (hn : n ≤ x*2^(76*k)) :
+    (hits n (x/2^(6*k)) n).card ≤ 2^(164*k) := by
+  rw [← card_range (2^(164*k))]
   refine card_le_card_of_injOn (fun a => a.2) ?_ ?_
   · rintro ⟨d,r⟩ h
     obtain ⟨hd,_,_,hhi⟩ := mem_hits.mp h
-    have h₀ : n < d*2^(19*k) := by
+    have h₀ : n < d*2^(82*k) := by
       apply hn.trans_lt
       have hh := (Nat.div_lt_iff_lt_mul (by positivity : 0 < 2^(6*k))).mp hd
-      rw [show 19*k = 6*k+13*k by omega,pow_add,← mul_assoc]
+      rw [show 82*k = 6*k+76*k by omega,pow_add,← mul_assoc]
       exact Nat.mul_lt_mul_of_pos_right hh (by positivity)
     have h₁ := Nat.pow_le_pow_left h₀ 2
-    rw [mul_pow,← pow_mul,show 19*k*2 = 38*k by omega] at h₁
+    rw [mul_pow,← pow_mul,show 82*k*2 = 164*k by omega] at h₁
     apply mem_range.mpr
-    change r < 2^(38*k)
+    change r < 2^(164*k)
     by_contra! hbad
     have hh := Nat.mul_le_mul_left (d^2) hbad
     change (n+1)^2 ≤ _ at h₁
@@ -97,7 +97,7 @@ private theorem large_squares {n k x : ℕ} (hn : n ≤ x*2^(13*k)) :
     rw [le_antisymm (cofactor_unique he1 hd2) (cofactor_unique hd1 he2)]
 
 private theorem reserve {k : ℕ} (hk : 8 ≤ k) :
-    62400000*k ≤ 2^(6*k) := by
+    1668000*k ≤ 2^(6*k) := by
   induction k,hk using Nat.le_induction with
   | base => decide
   | succ k hk ih => rw [Nat.mul_succ 6,pow_add]; omega
@@ -105,13 +105,13 @@ private theorem reserve {k : ℕ} (hk : 8 ≤ k) :
 /-- All repeated prime losses together cost at most one ten-thousandth
 of the progression's base sieve mass. The modulus may grow with the scale. -/
 theorem ap_squarefree_loss {k n a x q r : ℕ} (hk : 1000000000 ≤ k)
-    (hx : 2^(85*k) ≤ x) (hlo : n^2 ≤ a) (hhi : a+x*q ≤ n^2+2*n)
-    (hn : n ≤ x*2^(13*k)) (hq : 0 < q) (hr : Nat.Coprime r q)
+    (hx : 2^(202*k) ≤ x) (hlo : n^2 ≤ a) (hhi : a+x*q ≤ n^2+2*n)
+    (hn : n ≤ x*2^(76*k)) (hq : 0 < q) (hr : Nat.Coprime r q)
     {B : Finset ℕ} (hB : ∀ m ∈ B, m ∈ Ioc a (a+x*q) ∧ m ≡ r [MOD q] ∧
-      ∀ p ∈ through (2^(10*k)), ¬p ∣ m) :
-    ((B.card:ℚ) - (B.filter Squarefree).card)*10000 ≤ (x:ℚ)*density (through (2^(10*k))) := by
+      ∀ p ∈ through (2^(40*k)), ¬p ∣ m) :
+    ((B.card:ℚ) - (B.filter Squarefree).card)*10000 ≤ (x:ℚ)*density (through (2^(40*k))) := by
   let U := x/2^(6*k)
-  let z := 2^(10*k)
+  let z := 2^(40*k)
   let A := B.filter Squarefree
   let V := (Ioc z U).biUnion fun d => B.filter (d^2 ∣ ·)
   have hz : 0 < z := by unfold z; positivity
@@ -139,8 +139,8 @@ theorem ap_squarefree_loss {k n a x q r : ℕ} (hk : 1000000000 ≤ k)
   have hsm : V.card ≤ U+x/z := small_squares hq hr
     (fun m h => ⟨(hB m h).1,(hB m h).2.1⟩) hz hzu
   have hsmall : x/z ≤ U :=
-    Nat.div_le_div_left (Nat.pow_le_pow_right (by decide) (by omega : 6*k ≤ 10*k)) (by positivity)
-  have hlarge : 2^(38*k) ≤ U := by
+    Nat.div_le_div_left (Nat.pow_le_pow_right (by decide) (by omega : 6*k ≤ 40*k)) (by positivity)
+  have hlarge : 2^(164*k) ≤ U := by
     apply (Nat.le_div_iff_mul_le (by positivity : 0 < 2^(6*k))).mpr
     rw [← pow_add]
     exact (Nat.pow_le_pow_right (by decide) (by omega)).trans hx
@@ -150,11 +150,11 @@ theorem ap_squarefree_loss {k n a x q r : ℕ} (hk : 1000000000 ≤ k)
     have hh' : (hits n U n).card ≤ U := (large_squares hn).trans hlarge
     omega
   have hb : (B.card:ℚ) ≤ A.card + 3*(U:ℚ) := by exact_mod_cast hcount
-  have hu : 62400000*k*U ≤ x :=
+  have hu : 1668000*k*U ≤ x :=
     (Nat.mul_le_mul_right U (reserve (by omega : 8 ≤ k))).trans (Nat.mul_div_le _ _)
-  have hu' : (62400000:ℚ)*k*U ≤ x := by exact_mod_cast hu
-  have he : 1 ≤ (2080:ℚ)*k*density (through z) := by
-    have hh := euler_lower (k := 10*k) (by omega)
+  have hu' : (1668000:ℚ)*k*U ≤ x := by exact_mod_cast hu
+  have he : 1 ≤ (278/5:ℚ)*k*density (through z) := by
+    have hh := Mertens.euler_lower (k := 40*k) (by omega)
     rw [Nat.cast_mul,Nat.cast_ofNat] at hh
     unfold z
     linarith only [hh]
@@ -164,5 +164,4 @@ theorem ap_squarefree_loss {k n a x q r : ℕ} (hk : 1000000000 ≤ k)
   linarith only [hb,mul_le_mul_of_nonneg_right hu' hpos,
     mul_le_mul_of_nonneg_right he (Nat.cast_nonneg (α := ℚ) U)]
 
-end Legendre.PrecisionSieve
-
+end Legendre.LinearSieve

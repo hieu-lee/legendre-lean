@@ -17,5 +17,5 @@ This project did not copy code or assume the conclusions below.
   formalizes a dyadic error-rank estimate, a useful finite comparison idea.
   No root license was found, and no code was copied.
 
-The local squarefree 33-factor theorem and all new square-window methods in
-this project were written independently and checked in this repository.
+The local [squarefree almost-prime proofs](short-interval-sieve.md) were
+written independently and checked in this repository.

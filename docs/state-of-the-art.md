@@ -24,6 +24,12 @@ authors, not theorems imported or independently checked in this repository.
   multiplicity, in every open square interval for $n\ge1$. This improves
   [Dudek and Johnston's four-factor bound](https://doi.org/10.1016/j.jnt.2025.05.009).
   The conclusion allows semiprimes and products of three primes.
+- **Two factors, for sufficiently large intervals.**
+  [Iwaniec and Laborde (1981), Theorem 2](https://doi.org/10.5802/aif.848)
+  give a number with at most two prime factors in every interval
+  $(X-X^{9/20}, X]$ for sufficiently large $X$. This is an external result
+  for unrestricted integers, not the [local theorem](short-interval-sieve.md)
+  on squarefree numbers with prescribed residue and least prime factor.
 
 ## Increasing the exponent
 

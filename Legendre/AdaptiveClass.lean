@@ -1,4 +1,5 @@
 import Legendre.APLoss
+import Legendre.SliceCost
 
 /-!
 # Simultaneous costs in every reduced arithmetic progression
@@ -10,7 +11,7 @@ entire progression. Second-layer losses are charged only after transport.
 -/
 
 open Finset
-namespace Legendre.PrecisionSieve
+namespace Legendre.LinearSieve
 open Legendre.Rough
 
 /-- A common translation for all prime labels, uniform in the residue,
@@ -76,29 +77,29 @@ theorem progression_lift {a q : ℕ} (x r z : ℕ) (hq : 0 < q)
 /-- Simultaneous adaptive prices on every reduced arithmetic progression
 in a square window. The lower bound charges the complete squarefree loss. -/
 theorem adaptive_class_cost : ∃ H : ℕ, ∀ k n a x q r : ℕ, 1000000000 ≤ k →
-    2^(H+85*k) ≤ x → n^2 ≤ a → a+x*q ≤ n^2+2*n → n ≤ x*2^(13*k) →
+    2^(H+202*k) ≤ x → n^2 ≤ a → a+x*q ≤ n^2+2*n → n ≤ x*2^(76*k) →
     0 < q → Nat.Coprime r q → ∃ A : Finset ℕ,
-    let S := through (2^(10*k))
+    let S := through (2^(40*k))
     let M := (x:ℚ)*density S
     (∀ m ∈ A, m ∈ Ioc a (a+x*q) ∧ m ≡ r [MOD q] ∧ Squarefree m ∧ ∀ p ∈ S, ¬p ∣ m) ∧
-    (9979/10000:ℚ)*M ≤ A.card ∧ ∀ j p : ℕ, j ≤ 13 → p.Prime →
-      p ≤ 2^((80-5*j)*k) →
+    (997/1000:ℚ)*M ≤ A.card ∧ ∀ j p : ℕ, j ≤ 30 → p.Prime →
+      p ≤ 2^((195-5*j)*k) →
       ((A.filter (p ∣ ·)).card : ℚ) ≤ sliceRate j * M / p := by
   obtain ⟨H,h⟩ := adaptive_slice_cost
   refine ⟨H, ?_⟩
   intro k n a x q r hk hx hlo hhi hn hq hr
-  have hx' : 2^(85*k) ≤ x :=
+  have hx' : 2^(202*k) ≤ x :=
     (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega)).trans hx
   have hxl : 2 ≤ x :=
-    (show (2:ℕ)^1 ≤ 2^(85*k) from Nat.pow_le_pow_right (by decide) (by omega)).trans hx'
+    (show (2:ℕ)^1 ≤ 2^(202*k) from Nat.pow_le_pow_right (by decide) (by omega)).trans hx'
   have hqa : q ≤ a := by
     have := Nat.mul_le_mul_right q hxl
     have := Nat.le_self_pow (by decide : 2 ≠ 0) n
     omega
-  have hz : (2:ℕ)^(10*k) ≤ 2^(80*k) := Nat.pow_le_pow_right (by decide) (by omega)
-  obtain ⟨b,f,hf,hs⟩ := progression_lift x r (2^(80*k)) hq hqa hr
-  obtain ⟨hroot,hchild⟩ := h k b x hk hx
-  let S := through (2^(10*k))
+  have hz : (2:ℕ)^(40*k) ≤ 2^(195*k) := Nat.pow_le_pow_right (by decide) (by omega)
+  obtain ⟨b,f,hf,hs⟩ := progression_lift x r (2^(195*k)) hq hqa hr
+  obtain ⟨hroot,hchild⟩ := h k b x (by omega) hx
+  let S := through (2^(40*k))
   let L := sift S b (b+x)
   let B := L.image f
   let A := B.filter Squarefree
@@ -123,10 +124,12 @@ theorem adaptive_class_cost : ∃ H : ℕ, ∀ k n a x q r : ℕ, 1000000000 ≤
     exact ⟨hi,hmod,hsq,hp⟩
   · have hloss := ap_squarefree_loss hk hx' hlo hhi hn hq hr hB
     rw [he] at hloss
-    dsimp only [A,L,S] at hloss ⊢
-    linarith only [hroot,hloss]
+    have hm : 0 ≤ (x:ℚ)*density S := mul_nonneg (Nat.cast_nonneg x)
+      (density_pos (fun _ hp => (mem_filter.mp hp).2)).le
+    dsimp only [A,L,S] at hloss hm ⊢
+    linarith only [hroot,hloss,hm]
   · intro j p hj hp hu
-    have hle : (80-5*j)*k ≤ 80*k := Nat.mul_le_mul_right k (Nat.sub_le _ _)
+    have hle : (195-5*j)*k ≤ 195*k := Nat.mul_le_mul_right k (Nat.sub_le _ _)
     have hP := hu.trans (Nat.pow_le_pow_right (by decide : 0 < 2) hle)
     have hh : A.filter (p ∣ ·) ⊆ (L.filter (p ∣ ·)).image f := by
       intro m hm
@@ -137,5 +140,5 @@ theorem adaptive_class_cost : ∃ H : ℕ, ∀ k n a x q r : ℕ, 1000000000 ≤
     refine le_trans ?_ (hchild j p hj hp hu)
     exact_mod_cast (card_le_card hh).trans card_image_le
 
-end Legendre.PrecisionSieve
+end Legendre.LinearSieve
 

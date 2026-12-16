@@ -17,8 +17,8 @@ import Mathlib.Tactic.NormNum
 
 The elementary one-prime decomposition scales a rational reference
 length exactly after division by a sieve prime. The same setup supports
-the continuous precision bound in Legendre.Sharp and the wider-shell
-induction in Legendre.PrecisionSieve. All calculations here are finite.
+the continuous precision bound in Legendre.Sharp and the signed estimates
+in Legendre.LinearSieve. All calculations here are finite.
 -/
 
 open Finset
@@ -105,6 +105,15 @@ theorem sift_insert {S : Finset ℕ} {p : ℕ} (hS : primes S)
 /-- A reference width within one of the interval length. This formulation
 allows exact scaling under division by a sieve prime. -/
 def aligned (a b : ℕ) (x : ℚ) : Prop := a ≤ b ∧ |(b : ℚ) - a - x| ≤ 1
+
+theorem aligned_add (a x : ℕ) : aligned a (a+x) x := by
+  refine ⟨Nat.le_add_right _ _, ?_⟩
+  push_cast
+  ring_nf
+  norm_num
+
+theorem aligned_square (n : ℕ) : aligned (n^2) (n^2+2*n) (2*(n:ℚ)) := by
+  simpa only [Nat.cast_mul,Nat.cast_ofNat] using aligned_add (n^2) (2*n)
 
 theorem aligned_div {a b p : ℕ} {x : ℚ} (h : aligned a b x) (hp : 0 < p) :
     aligned (a / p) (b / p) (x / p) := by
@@ -198,5 +207,26 @@ theorem density_subset {S T : Finset ℕ} (ht : primes T) (h : S ⊆ T) :
   have h2 : primes S := fun p hp => ht p (h hp)
   rw [← he]
   exact mul_le_of_le_one_left (density_pos h2).le (density_le_one h1)
+
+/-- Dividing sifted multiples by p embeds them in the shorter sifted interval. -/
+theorem quotient_card {a x z p : ℕ} (hp : 0 < p) :
+    ((sift (through z) a (a+x)).filter (p ∣ ·)).card ≤
+      (sift (through z) (a/p) ((a+x)/p)).card := by
+  refine card_le_card_of_injOn (fun m => m / p) ?_ ?_
+  · intro m hm
+    rw [mem_coe] at hm
+    obtain ⟨hl,hd⟩ := mem_filter.mp hm
+    obtain ⟨hb,hq⟩ := mem_filter.mp hl
+    obtain ⟨hlo,hhi⟩ := mem_Ioc.mp hb
+    have e := Nat.div_mul_cancel hd
+    refine mem_filter.mpr ⟨mem_Ioc.mpr ⟨(Nat.div_lt_iff_lt_mul hp).mpr (by rwa [e]),
+      (Nat.le_div_iff_mul_le hp).mpr (by rwa [e])⟩, ?_⟩
+    intro q hq' hd'
+    exact hq q hq' (e ▸ dvd_mul_of_dvd_left hd' p)
+  · intro m hm m' hm' heq
+    rw [mem_coe] at hm hm'
+    change m / p = m' / p at heq
+    exact (Nat.div_mul_cancel (mem_filter.mp hm).2).symm.trans
+      ((congrArg (· * p) heq).trans (Nat.div_mul_cancel (mem_filter.mp hm').2))
 
 end Legendre.Rough

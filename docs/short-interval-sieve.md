@@ -1,0 +1,76 @@
+# Sieve proof guide
+
+## All indices
+
+[`Legendre.Four.squarefree_P4`](../Legendre/UniformFour.lean) proves that
+every open square window with `n ≥ 1` contains a squarefree integer with
+at most four prime factors, all greater than `n^(1/21)`. It reuses the
+prime certificates through `n = 65,536`. The remaining argument is uniform
+over blocks of binary lengths: [FourSieve](../Legendre/FourSieve.lean)
+counts the repeated factors and imposes a minimum charge on five-factor
+candidates, [FourBudget](../Legendre/FourBudget.lean) bounds the aggregate
+charges, and [FourLadder](../Legendre/FourLadder.lean) combines four
+cutoffs for the cofactor estimates. The checks in `UniformFour` certify
+inequalities for whole ranges of indices, not individual windows.
+
+## Counts in sufficiently large windows
+
+The two quantitative entry points are
+[`Legendre.Richert.short_squarefree_P3_mod`](../Legendre/Richert.lean)
+and [`Legendre.LinearSieve.many_squarefree_four`](../Legendre/Four.lean).
+Both use natural numbers `n, a, x, q, r` with
+
+```text
+n² ≤ a,  a + xq ≤ n² + 2n,  0 < q,  gcd(r,q) = 1.
+```
+
+All counts concern integers in `(a, a + xq]` congruent to `r mod q`.
+The upper endpoint is strictly below `(n + 1)²`. A single threshold for
+`n` works for every admissible choice of the other parameters. No claim is
+made that the project's finite checks reach this threshold.
+
+### Shared inputs
+
+1. [LinearSieve](../Legendre/LinearSieve.lean) proves two-sided counts for
+   every finite set of sieving primes up to `2^k`. Deleting a prime reverses
+   the sign of the discrepancy in the quotient interval. The upper and
+   lower estimates therefore have separate error bounds. The kernel checks
+   the rational coefficients and their recurrence in
+   [LinearProfile](../Legendre/LinearProfile.lean); they are not a table
+   of tested square windows.
+2. [Mertens](../Legendre/Mertens.lean) proves
+   `1 ≤ (139/100) k V(k)` for `k ≥ 10^9`, where
+   `V(k) = ∏_{p ≤ 2^k} (1 − 1/p)` over primes. The proof bounds a weighted
+   sum over smooth integers by a harmonic sum; it does not use a prime
+   number theorem.
+3. [AdaptiveClass](../Legendre/AdaptiveClass.lean) uses one Chinese
+   remainder translation for all divisibility tests. This keeps the same
+   candidates throughout the proof. A prime dividing `q` cannot divide any
+   candidate in the reduced class.
+
+### The P₃ count
+
+For `n^8 ≤ x^11`, [Richert](../Legendre/Richert.lean) chooses a scale
+`k` so that `202k ≤ ⌊log₂ x⌋` and `n < 2^(278k)`, with room for the
+fixed overhead of the sieve. Write `M = x V(40k)`. After the
+[repeated-factor estimate](../Legendre/APLoss.lean), at least `0.997 M`
+squarefree candidates remain. All their prime factors exceed `2^(40k)`.
+
+A factor `p` costs `max(195k − ⌊log₂ p⌋, 0)`. On any candidate with four
+or more factors, their [total cost](../Legendre/WeightedLabels.lean) is
+at least `(4 · 195 − 2 · 278) k = 224k`. The [31 nested bounds](../Legendre/SliceCost.lean)
+on cofactor counts and [summation by parts](../Legendre/WeightedShell.lean)
+give an upper bound `195 · (283/250) k M` for the total cost across all
+candidates. Subtracting the four-or-more-factor count leaves at least
+`M / 87` squarefree P₃s, hence at least `x / (24 ⌊log₂ x⌋)`.
+
+### The P₄ count
+
+For `n^99 ≤ x^100`, [Four](../Legendre/Four.lean) uses the lower estimate
+at step 83 of the signed sieve. This allows a cutoff above `n^(10/21)`.
+It bounds repeated factors by projecting to their cofactors across the
+whole square window, and proves a count of at least `x / (20 ⌊log₂ n⌋)`.
+
+The logarithmic weights are related to [Campbell's work](https://arxiv.org/abs/2603.10356v2).
+The local proofs use no theorem from that paper. These are almost-prime
+results, not a proof of Legendre's conjecture or a claim of priority.
