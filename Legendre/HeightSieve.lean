@@ -11,7 +11,7 @@ size layers that it actually reaches. A common-label count on each layer
 is bounded by a quadratic sieve on the corresponding cofactor slices.
 
 This yields more than `1.01 n` labels, out of `2n`, in every sufficiently
-large square window with a prime factor exceeding `n ⌊log₂ n⌋ / 128`.
+large square window with a prime factor exceeding `n ⌊log₂ n⌋ / 52`.
 The argument is integral throughout except inside the rational sieve.
 -/
 
@@ -117,7 +117,7 @@ private lemma cover_layer (n L q : ℕ) :
 
 private lemma slice_upper {n d k : ℕ} (hk : 10 ≤ k) (hd : 0 < d)
     (h : 4 ^ (k + 1) * d ≤ n) :
-    k * (slice n d).card ≤ 3 * (2 * n / d + 1) := by
+    k * (slice n d).card ≤ 2 * (2 * n / d + 1) := by
   have hp : (2 : ℕ) ^ k ≤ 4 ^ (k + 1) :=
     (Nat.pow_le_pow_left (by decide : 2 ≤ 4) k).trans
       (Nat.pow_le_pow_right (by decide) (by omega))
@@ -131,7 +131,7 @@ private lemma slice_upper {n d k : ℕ} (hk : 10 ≤ k) (hd : 0 < d)
 /-- Bounding the number of large finite places on one height layer,
 uniformly in the prime cutoff `L`. -/
 theorem layer_sieve {n q k : ℕ} (L : ℕ) (hk : 10 ≤ k) (h : 4 ^ (k + 1 + q) ≤ n) :
-    k * (highPlaces n L q).card ≤ (9 * q + 9) * n := by
+    k * (highPlaces n L q).card ≤ (6 * q + 6) * n := by
   rw [Nat.pow_add] at h
   have hsize : 4 ^ q ≤ n := (Nat.le_mul_of_pos_left _ (by positivity : 0 < 4 ^ (k + 1))).trans h
   have hrecip := total_div (2 * n) (2 * q)
@@ -139,7 +139,7 @@ theorem layer_sieve {n q k : ℕ} (L : ℕ) (hk : 10 ≤ k) (h : 4 ^ (k + 1 + q)
   calc
     _ ≤ k * ∑ d ∈ Ioc 0 (4 ^ q : ℕ), (slice n d).card :=
       Nat.mul_le_mul_left _ ((card_le_card (cover_layer n L q)).trans card_biUnion_le)
-    _ ≤ ∑ d ∈ Ioc 0 (4 ^ q : ℕ), 3 * (2 * n / d + 1) := by
+    _ ≤ ∑ d ∈ Ioc 0 (4 ^ q : ℕ), 2 * (2 * n / d + 1) := by
       rw [mul_sum]
       refine sum_le_sum fun d hd => ?_
       obtain ⟨hl,hu⟩ := mem_Ioc.mp hd
@@ -151,7 +151,7 @@ theorem layer_sieve {n q k : ℕ} (L : ℕ) (hk : 10 ≤ k) (h : 4 ^ (k + 1 + q)
 /-- Joint bound for all the nested layers, retaining the triangular saving
 from the average layer depth. -/
 theorem layered_sieve {n t k : ℕ} (L : ℕ) (hk : 10 ≤ k) (h : 4 ^ (k + 1 + t) ≤ n) :
-    2 * k * (∑ q ∈ Ioc 0 t, (highPlaces n L q).card) ≤ (9 * t ^ 2 + 27 * t) * n := by
+    2 * k * (∑ q ∈ Ioc 0 t, (highPlaces n L q).card) ≤ (6 * t ^ 2 + 18 * t) * n := by
   induction t with
   | zero => simp
   | succ t ih =>
@@ -213,33 +213,33 @@ theorem layered_height {n L t : ℕ} (hn : 36 ≤ n) (hL : n ≤ L) (ht : t ≤ 
       rw [prod_pow_eq_pow_sum, price_sum, ← Nat.pow_add]
       simp only [Nat.add_assoc]
 
-private lemma combined {n L t r A B : ℕ} (hn : 0 < n) (ht : 42 ≤ t)
-    (hr : r < 24 * (t + 1)) (htr : t ≤ r + 1) (hL : 128 * L ≤ n * r)
+private lemma combined {n L t r A B : ℕ} (hn : 0 < n) (ht : 64 ≤ t)
+    (hr : r < 16 * (t + 1)) (htr : t ≤ r + 1) (hL : 52 * L ≤ n * r)
     (hprice : n * r ≤ 3 * n + L + (r + 1 - t) * A + B)
-    (hs : 21 * B ≤ (9 * t + 27) * n) :
+    (hs : 27 * B ≤ (12 * t + 36) * n) :
     101 * n < 100 * A := by
   by_contra hb
   have ha := Nat.mul_le_mul_left (r + 1 - t) (le_of_not_gt hb)
   have he := congrArg (fun z => z * n) (Nat.sub_add_cancel htr)
-  have hu := Nat.mul_le_mul_right n (show r + 1 ≤ 24 * (t + 1) by omega)
+  have hu := Nat.mul_le_mul_right n (show r + 1 ≤ 16 * (t + 1) by omega)
   have hv := Nat.mul_le_mul_right n ht
   nlinarith only [hn, hL, hprice, hs, ha, he, hu, hv]
 
 /-- Every sufficiently large window has more than `1.01 n` distinct prime
-factors above `n ⌊log₂ n⌋ / 128`, across its `2n` consecutive integers. -/
+factors above `n ⌊log₂ n⌋ / 52`, across its `2n` consecutive integers. -/
 theorem majority_large_places {n : ℕ} (hn : 2 ^ 1024 ≤ n) :
-    101 * n < 100 * (largePlaces n (n * Nat.log 2 n / 128)).card := by
+    101 * n < 100 * (largePlaces n (n * Nat.log 2 n / 52)).card := by
   let r := Nat.log 2 n
-  let L := n * r / 128
-  let t := r / 24
-  let k := 11 * t - 1
+  let L := n * r / 52
+  let t := r / 16
+  let k := 7 * t - 1
   let B := ∑ q ∈ Ioc 0 t, (highPlaces n L q).card
   have hr : 1024 ≤ r := Nat.le_log_of_pow_le (by decide) hn
   have hn36 : 36 ≤ n := (show 36 ≤ (2 : ℕ) ^ 6 by decide).trans
     ((Nat.pow_le_pow_right (by decide) (by decide : 6 ≤ 1024)).trans hn)
   clear hn
-  have ht : 42 ≤ t := by dsimp [t]; omega
-  have ht' : 24 * t ≤ r := by dsimp [t]; omega
+  have ht : 64 ≤ t := by dsimp [t]; omega
+  have ht' : 16 * t ≤ r := by dsimp [t]; omega
   have htr : t ≤ r + 1 := by omega
   have hL : n ≤ L := by
     have := Nat.mul_le_mul_left n hr
@@ -250,18 +250,20 @@ theorem majority_large_places {n : ℕ} (hn : 2 ^ 1024 ≤ n) :
     rw [show (4 : ℕ) = 2 ^ 2 by decide, ← Nat.pow_mul]
     exact (Nat.pow_le_pow_right (by decide) (by dsimp [k]; omega : 2 * (k + 1 + t) ≤ r)).trans
       (Nat.pow_log_le_self _ (by omega))
-  have hs : 21 * B ≤ (9 * t + 27) * n := by
-    have ht2 : 21 * t ≤ 2 * k := by dsimp [k]; omega
-    have h := (Nat.mul_le_mul_right B ht2).trans (layered_sieve L hk hbound)
+  have hs : 27 * B ≤ (12 * t + 36) * n := by
+    have ht2 : 27 * t ≤ 4 * k := by dsimp [k]; omega
+    have h := Nat.mul_le_mul_right B ht2
+    have hb := layered_sieve L hk hbound
+    change 2*k*B ≤ _ at hb
     apply Nat.le_of_mul_le_mul_left _ (by omega : 0 < t)
-    nlinarith only [h]
+    nlinarith only [h,hb]
   exact combined (by omega) ht (by dsimp [t]; omega) htr (Nat.mul_div_le _ _)
     (layered_height (by omega : 36 ≤ n) hL htr) hs
 
 /-- **Strict majority in each window.** Over 50.5% of the `2n` labels have
-a prime factor larger than `n ⌊log₂ n⌋ / 128`. These need not be prime labels. -/
+a prime factor larger than `n ⌊log₂ n⌋ / 52`. These need not be prime labels. -/
 theorem majority_large_factors {n : ℕ} (hn : 2 ^ 1024 ≤ n) :
-    101 * n < 100 * (largeLabels n (n * Nat.log 2 n / 128)).card := by
+    101 * n < 100 * (largeLabels n (n * Nat.log 2 n / 52)).card := by
   have hr : 1024 ≤ Nat.log 2 n := Nat.le_log_of_pow_le (by decide) hn
   have hprod := Nat.mul_le_mul_left n hr
   have hmaj := majority_large_places hn
@@ -271,14 +273,14 @@ theorem majority_large_factors {n : ℕ} (hn : 2 ^ 1024 ≤ n) :
 
 /-- Starting labels for two large-factor labels at prescribed separation. -/
 def largeFactorPairs (n h : ℕ) :=
-  let S := largeLabels n (n * Nat.log 2 n / 128)
+  let S := largeLabels n (n * Nat.log 2 n / 52)
   S.filter (fun m => m + h ∈ S)
 
 /-- For every prescribed shift at most `n/100`, more than `n/100` pairs
 with that shift have both labels in the large-factor set, in the same window. -/
 theorem many_large_factor_pairs {n h : ℕ} (hn : 2 ^ 1024 ≤ n) (hh : 100 * h ≤ n) :
     n < 100 * (largeFactorPairs n h).card := by
-  let S := largeLabels n (n * Nat.log 2 n / 128)
+  let S := largeLabels n (n * Nat.log 2 n / 52)
   let f (m : ℕ) := m + h
   have hi : Function.Injective f := by
     intro a b hab
@@ -322,7 +324,7 @@ The linear relation uses the two actual labels in the same window. -/
 theorem witnesses_for_pair {n h m : ℕ} (hn : 2 ^ 1024 ≤ n) (hh : 0 < h)
     (hm : m ∈ largeFactorPairs n h) :
     ∃ p q a b : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ p ≠ q ∧
-      n * Nat.log 2 n / 128 < p ∧ n * Nat.log 2 n / 128 < q ∧
+      n * Nat.log 2 n / 52 < p ∧ n * Nat.log 2 n / 52 < q ∧
       n ^ 2 < p * a ∧ p * a = m ∧ p * a + h = q * b ∧ q * b < (n + 1) ^ 2 := by
   obtain ⟨hl,hu⟩ := mem_filter.mp hm
   obtain ⟨hml,p,hp,hpl⟩ := mem_filter.mp hl

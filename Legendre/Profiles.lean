@@ -369,10 +369,10 @@ theorem prime_rich_fourteenth {x : ℕ} (hx : 65536 ≤ x) :
 /-- Indices carrying the stated lower bound in the fourteenth-width block. -/
 def richFourteenth (x : ℕ) : Finset ℕ := richBlock x ((15 * x + 13) / 14) 90
 
-/-- At least `x/34020` indices `x ≤ n < 15x/14` have at least
+/-- At least `x/21420` indices `x ≤ n < 15x/14` have at least
 `x/(90(⌊log₂ x⌋+2))` distinct primes between their consecutive squares. -/
 theorem rich_fourteenth_density {x : ℕ} (hx : 65536 ≤ x) :
-    x < 34020 * (richFourteenth x).card :=
+    x < 21420 * (richFourteenth x).card :=
   rich_density_of_mass (x := x) (y := (15 * x + 13) / 14) (d := 14) (k := 45)
     (by omega) (by omega) (fourteenth_mass hx)
 

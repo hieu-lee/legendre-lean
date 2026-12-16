@@ -196,7 +196,8 @@ theorem recurring_rich_progressions (s : ℕ) (hs : 0 < s) :
   obtain ⟨d,hd,h⟩ := rich_progressions_per_band hs hr
   exact ⟨d,hd,r,le_max_left _ _,h⟩
 
-private lemma rich_many {r k n : ℕ} (hr : 8*k+4 ≤ r) (hn : n ∈ richWindows (2^r)) :
+private lemma rich_many {r k n c : ℕ} (hr : 2*c*k+4 ≤ r)
+    (hn : n ∈ Chebyshev.richBlock (2^r) (2*2^r) c) :
     k < (windowPrimes n).card := by
   have hs : ∀ j : ℕ, 4 ≤ j → j ^ 2 ≤ 2 ^ j := by
     intro j hj
@@ -205,9 +206,9 @@ private lemma rich_many {r k n : ℕ} (hr : 8*k+4 ≤ r) (hn : n ∈ richWindows
     | succ j hj ih =>
       rw [pow_succ (2 : ℕ) j]
       nlinarith
-  have hb : 4*(r+2)*k < 2 ^ r := by
+  have hb : c*(r+2)*k < 2 ^ r := by
     refine lt_of_lt_of_le ?_ (hs r (by omega))
-    nlinarith
+    nlinarith only [Nat.mul_le_mul_right (r+2) hr, Nat.zero_le r, Nat.zero_le (r^2)]
   have hc := (mem_filter.mp hn).2
   rw [Nat.log_pow (by decide : 1 < 2)] at hc
   exact Nat.lt_of_mul_lt_mul_left (hb.trans_le hc)
@@ -230,6 +231,43 @@ theorem fixed_step_many_primes :
   have hnr := (mem_Ico.mp (mem_filter.mp ha).1).1
   have hrk : 8*k+4 ≤ r := (le_max_right _ _).trans hr
   exact ⟨n, ((le_max_left _ _).trans hr).trans_lt (Nat.lt_two_pow_self.trans_le hnr),
-    rich_many hrk ha, rich_many hrk hb, rich_many hrk hc⟩
+    rich_many (c := 4) hrk ha, rich_many (c := 4) hrk hb, rich_many (c := 4) hrk hc⟩
+
+/-- For every step scale, a single spacing from its first four multiples
+recurs with positive proportion in arbitrarily high dyadic bands. -/
+theorem recurring_rich_pairs (s : ℕ) :
+    ∃ d ∈ Ioc 0 4, ∀ N : ℕ, ∃ r : ℕ, N ≤ r ∧
+      2^r < 10000 * (richPairs (2^r) 25 (s*d)).card := by
+  apply fixed_multiplier
+  intro N
+  let r := max N (max 4096 (8000*s))
+  have hr : 8000*s ≤ 2^r :=
+    ((le_max_right _ _).trans (le_max_right _ _)).trans (Nat.lt_two_pow_self.le)
+  have hl : 4096 ≤ Nat.log 2 (2^r) + 2 := by
+    rw [Nat.log_pow (by decide : 1 < 2)]
+    unfold r
+    omega
+  obtain ⟨d,hd,h⟩ := close_pairs_per_band hr hl
+  exact ⟨d,hd,r,le_max_left _ _,h⟩
+
+/-- There is a fixed positive multiple of `s`, at most `4s`, for which
+both square windows contain arbitrarily many primes, arbitrarily far out.
+For `s=1` the fixed gap between their indices is at most four. -/
+theorem bounded_step_many_primes (s : ℕ) (hs : 0 < s) :
+    ∃ d : ℕ, 0 < d ∧ s ∣ d ∧ d ≤ 4*s ∧ ∀ N k : ℕ, ∃ n : ℕ, N < n ∧
+      k < (windowPrimes n).card ∧ k < (windowPrimes (n+d)).card := by
+  obtain ⟨d,hd,h⟩ := recurring_rich_pairs s
+  obtain ⟨hd0,hd4⟩ := mem_Ioc.mp hd
+  refine ⟨s*d, Nat.mul_pos hs hd0, dvd_mul_right _ _,
+    (Nat.mul_le_mul_left s hd4).trans_eq (Nat.mul_comm _ _), ?_⟩
+  intro N k
+  obtain ⟨r, hr, hc⟩ := h (max N (50*k+4))
+  have hn := Nat.pos_of_mul_pos_left (lt_of_le_of_lt (Nat.zero_le _) hc)
+  obtain ⟨n,hmem⟩ := card_pos.mp hn
+  obtain ⟨ha,hb⟩ := mem_filter.mp hmem
+  have hnr := (mem_Ico.mp (mem_filter.mp ha).1).1
+  have hrk : 50*k+4 ≤ r := (le_max_right _ _).trans hr
+  exact ⟨n, ((le_max_left _ _).trans hr).trans_lt (Nat.lt_two_pow_self.trans_le hnr),
+    rich_many (c := 25) hrk ha, rich_many (c := 25) hrk hb⟩
 
 end Legendre.Density

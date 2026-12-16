@@ -29,13 +29,14 @@ build may require network access to fetch Lean and Mathlib.
 - `Legendre/Research.lean` proves that arbitrarily late square intervals
   contain arbitrarily many primes.
 - `Legendre/Density.lean` controls the prime count in each window using
-  a quadratic sieve. `Legendre/BandDensity.lean` combines this with a
+  `Legendre/Selberg.lean`. `Legendre/BandDensity.lean` combines this with a
   lower bound on the total number of primes in a block.
 - `Legendre/Cofactor.lean` gives an exact prime-count identity from
   Möbius inversion, without assuming a prime-distribution estimate.
 - `Legendre/Progressions.lean` proves that one fixed positive step works
   for arbitrarily late triples of square windows containing as many primes
-  as requested in each window. The progression is in the indices.
+  as requested in each window. For pairs a fixed step of at most four
+  suffices. These are gaps in the window indices, not between primes.
 - [State of the art](docs/state-of-the-art.md) reports external work separately
   from what this repository verifies.
 - [OpenAI math source review](docs/openai-math.md) identifies the exact
@@ -77,8 +78,17 @@ upload, while protected-`master` status checks control what can land.
 
 - `BandDensity` proves that at least one in 18 windows in every index
   block `[x, 2x)` contains at least `x / (4(⌊log₂ x⌋ + 2))` primes.
-- `Chebyshev` locates such a window in `[x, 9x/8)` for `x ≥ 4096`.
-  For all positive `x`, at least `x/10800` indices in `[x, 11x/10)`
+  The fraction exceeds 1/11 for `x ≥ 4096`, and **5/28** when
+  `L = ⌊log₂ x⌋ + 2 ≥ 4096`. In that last range, whenever `1 ≤ s ≤ x/500`,
+  one of the spacings `s, 2s, ..., 5s` occurs for more than `x/500`
+  pairs of such windows in the same band. At the threshold of `x/(25L)`
+  primes, more than **20.05%** qualify. For `1 ≤ s ≤ x/8000`, one of
+  `s, 2s, 3s, 4s` then occurs for more than `x/10000` pairs.
+- `HeightSieve` proves that for `n ≥ 2^1024`, more than `1.01n` integers
+  in every open square interval have a prime factor exceeding
+  `n⌊log₂ n⌋/52`. The integers themselves need not be prime.
+- `Chebyshev` locates a prime-rich window in `[x, 9x/8)` for `x ≥ 4096`.
+  For all positive `x`, at least `x/6800` indices in `[x, 11x/10)`
   have a prime in their window.
 - `Profiles` gives a prime-count lower bound for blocks starting at
   `x ≥ 65,536` and places prime-rich windows in the shorter index interval
@@ -107,7 +117,7 @@ is why both theorems are included.
 Write `Pⱼ` for an integer with **at most** `j` prime factors, counted with
 multiplicity. For a reduced class `r mod q` with `q > 0`, consider an
 interval `(a, a + xq]` inside the open square window. It contains exactly
-`x` positions in that class. Both results below are uniform in the starting
+`x` positions in that class. The bounds below are uniform in the starting
 point, modulus and residue once `n` is sufficiently large.
 
 - [Richert](Legendre/Richert.lean) (`short_squarefree_P3_mod`):
@@ -115,6 +125,15 @@ point, modulus and residue once `n` is sufficiently large.
   P₃s whose prime divisors all exceed `n^(1/7)`. In particular, for every
   `q^11 ≤ n^3`, each reduced class in the **full** square window contains
   at least `n / (24 q ⌊log₂(2n)⌋)` such numbers (`residue_squarefree_P3`).
+- [Unbalanced](Legendre/Unbalanced.lean) (`large_factor_P3_mod`):
+  if `n^15 ≤ x^16`, at least `x / (13 ⌊log₂ x⌋)` positions are squarefree
+  P₃s with all prime factors above `n^(1/11)` and **one above `x^(33/34)`**.
+- The second [Unbalanced](Legendre/Unbalanced.lean) bound
+  (`sparse_factor_P3_mod`) requires only `n^11 ≤ x^14`. At least
+  `x / (49 ⌊log₂ x⌋)` positions are squarefree P₃s with all prime factors
+  above `n^(1/8)` and **at most one at or below `x^(4/5)`**.
+  Thus if there are three prime factors then two exceed `x^(4/5)`.
+  Each bound applies with `x = n` to either half of a square window.
 - [Four](Legendre/Four.lean) (`many_squarefree_four`):
   if `n^99 ≤ x^100`, at least `x / (20 ⌊log₂ n⌋)` positions are squarefree
   P₄s whose prime divisors all exceed `n^(10/21)`. This requires more
