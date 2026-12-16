@@ -566,4 +566,140 @@ theorem many_prime_rich_windows (x : ℕ) : x ≤ 64 * (richWindows x).card := b
     omega
   omega
 
+/-- A pointwise upper bound for every window in a dyadic block. -/
+theorem window_upper_in_band {x n : ℕ} (hn : n ∈ Ico x (2 * x)) :
+    (Nat.log 2 x + 2) * (windowPrimes n).card ≤ 44 * x := by
+  by_cases hx : 256 ≤ x
+  · exact (large_band_estimates hx).2 n hn
+  by_cases h0 : x = 0
+  · subst x
+    simp at hn
+  have hr : Nat.log 2 x < 8 :=
+    Nat.log_lt_of_lt_pow h0 (by omega : x < 2 ^ 8)
+  have hc : (windowPrimes n).card ≤ 2 * n := by
+    rw [window_eq]
+    exact (card_filter_le _ _).trans (by rw [Nat.card_Ioc]; omega)
+  have hlt := (mem_Ico.mp hn).2
+  exact (Nat.mul_le_mul (by omega : Nat.log 2 x + 2 ≤ 9)
+    (by omega : (windowPrimes n).card ≤ 4 * x)).trans (by omega)
+
+private lemma reciprocal_squares_sharp (D : ℕ) :
+    (∑ a ∈ Ioc 0 D, 1 / (a : ℚ) ^ 2) ≤ 5/3 := by
+  have large : ∀ M : ℕ, 5 ≤ M →
+      (∑ a ∈ Ioc 0 M, 1 / (a : ℚ) ^ 2) ≤ 5/3 - 1 / (M : ℚ) := by
+    intro M hM
+    induction M, hM using Nat.le_induction with
+    | base => decide +kernel
+    | succ M hM ih =>
+      rw [sum_Ioc_succ_top (Nat.zero_le M)]
+      have hM' : 0 < (M : ℚ) := by exact_mod_cast (show 0 < M by omega)
+      push_cast
+      have hl : 1 / ((M : ℚ) + 1) ^ 2 ≤ 1 / (M : ℚ) - 1 / ((M : ℚ) + 1) := by
+        field_simp
+        linarith
+      linarith
+  calc
+    _ ≤ ∑ a ∈ Ioc 0 (max D 5), 1 / (a : ℚ) ^ 2 := by
+      apply sum_le_sum_of_subset_of_nonneg
+      · intro a ha
+        obtain ⟨hl,hu⟩ := mem_Ioc.mp ha
+        exact mem_Ioc.mpr ⟨hl,hu.trans (le_max_left _ _)⟩
+      · exact fun _ _ _ => div_nonneg zero_le_one (sq_nonneg _)
+    _ ≤ _ := (large _ (le_max_right _ _)).trans
+      (sub_le_self _ (div_nonneg zero_le_one (Nat.cast_nonneg _)))
+
+private lemma reciprocal_pair {m n : ℕ} (hm : 0 < m) (hn : 0 < n) :
+    4 / ((m : ℚ)+n) ≤ 1 / (m : ℚ) + 1 / (n : ℚ) := by
+  have hm' : (0 : ℚ) < m := by exact_mod_cast hm
+  have hn' : (0 : ℚ) < n := by exact_mod_cast hn
+  field_simp
+  nlinarith [sq_nonneg ((m : ℚ) - n)]
+
+private lemma shell_lower {a : ℕ} (ha : 0 < a) :
+    (2 : ℚ)/3 - 1 / (4 * a) ≤ ∑ m ∈ Ioc a (2*a), 1 / (m : ℚ) := by
+  let f (m : ℕ) := 3*a+1-m
+  have hmap : ∀ m ∈ Ioc a (2*a), f m ∈ Ioc a (2*a) := by
+    intro m hm
+    obtain ⟨hl,hu⟩ := mem_Ioc.mp hm
+    apply mem_Ioc.mpr
+    dsimp [f]
+    omega
+  have hinv : ∀ m ∈ Ioc a (2*a), f (f m) = m := by
+    intro m hm
+    obtain ⟨hl,hu⟩ := mem_Ioc.mp hm
+    dsimp [f]
+    omega
+  have he : (∑ m ∈ Ioc a (2*a), 1 / (f m : ℚ)) =
+      ∑ m ∈ Ioc a (2*a), 1 / (m : ℚ) :=
+    sum_nbij' f f hmap hmap hinv hinv (fun _ _ => rfl)
+  have hsum : (∑ _m ∈ Ioc a (2*a), (4 : ℚ) / (3*a+1)) ≤
+      (∑ m ∈ Ioc a (2*a), 1 / (m : ℚ)) + ∑ m ∈ Ioc a (2*a), 1 / (f m : ℚ) := by
+    rw [← sum_add_distrib]
+    apply sum_le_sum
+    intro m hm
+    obtain ⟨hl,hu⟩ := mem_Ioc.mp hm
+    have hc : (m : ℚ) + (f m : ℚ) = 3*a+1 := by
+      exact_mod_cast (show m + f m = 3*a+1 by dsimp [f]; omega)
+    rw [← hc]
+    exact reciprocal_pair (ha.trans hl) (ha.trans (mem_Ioc.mp (hmap m hm)).1)
+  rw [he, sum_const, Nat.card_Ioc, show 2*a-a = a by omega, nsmul_eq_mul] at hsum
+  have ha' : (0 : ℚ) < a := by exact_mod_cast ha
+  have haux : 2 * ((2 : ℚ)/3 - 1/(4*a)) ≤ (a : ℚ) * (4 / (3*a+1)) := by
+    field_simp
+    linarith
+  linarith
+
+private lemma dyadic_harmonic_sharp (k : ℕ) :
+    2 * (k : ℚ) / 3 + 1/2 ≤ ∑ m ∈ Ioc 0 (2 ^ k : ℕ), 1 / (m : ℚ) := by
+  suffices 2 * (k : ℚ) / 3 + 1/2 + 1/(2 * (2 : ℚ)^k) ≤
+      ∑ m ∈ Ioc 0 (2 ^ k : ℕ), 1 / (m : ℚ) from
+    (le_add_of_nonneg_right (show (0 : ℚ) ≤ 1/(2 * (2 : ℚ)^k) from div_nonneg zero_le_one (mul_nonneg (by norm_num) (pow_nonneg (by norm_num) k)))).trans this
+  induction k with
+  | zero => norm_num
+  | succ k ih =>
+    have hsplit : (2 : ℕ)^k ≤ 2*2^k := by omega
+    rw [pow_succ' (2 : ℕ) k, ← sum_Ioc_consecutive _ (Nat.zero_le _) hsplit]
+    have h := shell_lower (show 0 < (2 : ℕ)^k by positivity)
+    push_cast at h ⊢
+    rw [pow_succ' (2 : ℚ) k, ← mul_assoc, show (2 : ℚ) * 2 = 4 by norm_num]
+    have he : 1 / (2 * (2 : ℚ)^k) = 2 * (1 / (4 * (2 : ℚ)^k)) := by ring
+    rw [he] at ih
+    linarith
+
+
+private lemma mass_lower_sharp (k : ℕ) :
+    (4 * (k : ℚ) + 3) / 10 ≤ mass (2 ^ k) := by
+  have hmass : 0 ≤ mass (2 ^ k) := sum_nonneg fun _ _ => div_nonneg (sq_nonneg _) (Nat.cast_nonneg _)
+  have h := (dyadic_harmonic_sharp k).trans ((harmonic_le_mass_times_sq _).trans
+    (mul_le_mul_of_nonneg_left (reciprocal_squares_sharp _) hmass))
+  linarith
+
+/-- Uniform interval bound with the cutoff scale exposed, for use on
+cofactor slices of the common square-window labels. -/
+theorem short_interval_upper {x H k : ℕ} (hk : 10 ≤ k)
+    (hx : 2 ^ k ≤ x) (hH : 4 ^ (k + 1) ≤ H) :
+    k * #{p ∈ Ioc x (x + H) | Nat.Prime p} ≤ 3 * H := by
+  have hm := mass_lower_sharp k
+  have hD : 1 ≤ (2 : ℕ) ^ k := Nat.one_le_pow _ _ (by decide)
+  have hcount := sifted (H := H) hD hx
+  have he : (2 * (2 : ℕ) ^ k) ^ 2 = 4 ^ (k + 1) := by
+    rw [← Nat.pow_succ', ← Nat.pow_mul, Nat.mul_comm, Nat.pow_mul]
+  have hdx : (2 * ((2 ^ k : ℕ) : ℚ)) ^ 2 ≤ (H : ℚ) := by exact_mod_cast he.trans_le hH
+  let M := mass (2 ^ k)
+  have hk' : (10 : ℚ) ≤ k := by exact_mod_cast hk
+  have hm' : (43 : ℚ) / 10 ≤ M := by dsimp [M]; linarith
+  have hm0 : 0 < M := by linarith
+  have hratio : (k : ℚ) * (M + 1) ≤ 3 * M ^ 2 := by
+    change (4 * (k : ℚ) + 3) / 10 ≤ M at hm
+    nlinarith only [mul_le_mul_of_nonneg_right hm (by linarith : 0 ≤ M + 1), hm',
+      sq_nonneg (M - 43/10)]
+  have he' : (#{p ∈ Ioc x (x + H) | Nat.Prime p} : ℚ) * M ^ 2 ≤ (H : ℚ) * (M + 1) := by
+    dsimp only [M]
+    linarith only [hcount, hdx]
+  have hkey : (k : ℚ) * #{p ∈ Ioc x (x + H) | Nat.Prime p} ≤ 3 * (H : ℚ) := by
+    apply le_of_mul_le_mul_right _ (pow_pos hm0 2)
+    nlinarith only [mul_le_mul_of_nonneg_left he' (Nat.cast_nonneg k : (0 : ℚ) ≤ k),
+      mul_le_mul_of_nonneg_left hratio (Nat.cast_nonneg H : (0 : ℚ) ≤ H)]
+  exact_mod_cast hkey
+
 end Legendre.Density

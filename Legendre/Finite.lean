@@ -154,12 +154,15 @@ the `2^h` indices `s+1, …, s+2^h` in order. The base-`b` digits of `z`
 encode offsets minus one, least significant digit first.
 -/
 
+namespace Batch
+
 /-- Product of the integers from `s+1` through `s+2^h`. -/
-private noncomputable def factRange : ℕ → ℕ → ℕ :=
+noncomputable def factRange : ℕ → ℕ → ℕ :=
   Nat.rec (motive := fun _ => ℕ → ℕ) (fun s => Nat.add s 1)
     (fun h next s => Nat.mul (next s) (next (Nat.add s (Nat.pow 2 h))))
 
-private theorem factRange_spec (h s : ℕ) :
+/-- Appending this product to the starting factorial yields the ending factorial. -/
+theorem factRange_spec (h s : ℕ) :
     s.factorial * factRange h s = (s + 2 ^ h).factorial := by
   induction h generalizing s with
   | zero =>
@@ -171,7 +174,7 @@ private theorem factRange_spec (h s : ℕ) :
 
 /-- Product of candidates. In each subtree the digits passed down are
 exactly those governing that subtree's square intervals. -/
-private noncomputable def blockProduct (b : ℕ) : ℕ → ℕ → ℕ → ℕ :=
+noncomputable def blockProduct (b : ℕ) : ℕ → ℕ → ℕ → ℕ :=
   Nat.rec (motive := fun _ => ℕ → ℕ → ℕ)
     (fun s z => Nat.add (Nat.pow (Nat.add s 1) 2) (Nat.add (Nat.mod z b) 1))
     (fun h next s z =>
@@ -179,7 +182,8 @@ private noncomputable def blockProduct (b : ℕ) : ℕ → ℕ → ℕ → ℕ :
       let radix := Nat.pow b half
       Nat.mul (next s (Nat.mod z radix)) (next (Nat.add s half) (Nat.div z radix)))
 
-private theorem blockProduct_sound {b h s z N : ℕ} (hb : 0 < b) (hwide : b ≤ 2 * (s + 1))
+/-- A single coprimality certificate covers every eligible index in the block. -/
+theorem blockProduct_sound {b h s z N : ℕ} (hb : 0 < b) (hwide : b ≤ 2 * (s + 1))
     (hc : Nat.Coprime (blockProduct b h s z) N.factorial) :
     ∀ n : ℕ, s < n → n ≤ s + 2 ^ h → n ≤ N → HoldsWithin n b := by
   induction h generalizing s z with
@@ -207,6 +211,10 @@ private theorem blockProduct_sound {b h s z N : ℕ} (hb : 0 < b) (hwide : b ≤
     by_cases hside : n ≤ s + 2 ^ h
     · exact ih hwide hl n hlo hside hn
     · exact ih (by omega) hr n (by omega) (by omega) hn
+
+end Batch
+
+open Batch
 
 /-- Search only: construct a product of the small primes, then find one
 candidate for each square interval, working downwards to pack the digits.
