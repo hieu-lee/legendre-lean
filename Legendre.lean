@@ -18,6 +18,6 @@ import Legendre.BandDensity
 import Legendre.Profiles
 import Legendre.Grids
 import Legendre.SharpWindow
-import Legendre.Seven
+import Legendre.Four
 import Legendre.Richert
-import Legendre.Five
+import Legendre.UniformFour

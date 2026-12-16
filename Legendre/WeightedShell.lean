@@ -12,7 +12,8 @@ bound for a rational harmonic sum, not in the weights themselves.
 -/
 
 namespace Legendre.WeightedShell
-open Finset FactorShell PrecisionSieve
+open Finset FactorShell
+open LinearSieve (sliceRate)
 
 /-- Integral deficit for one prime in the dyadic Richert weight. -/
 def fee (b p : ℕ) := b - Nat.log 2 p
@@ -81,77 +82,71 @@ theorem budget_bound {l b : ℕ} (hl : 0 < l) (hlb : l ≤ b) {P : Finset ℕ}
     exact h.trans ((add_le_add_left (mul_le_mul_of_nonneg_left ih (by positivity : 0 ≤ (b:ℝ)+1)) _).trans
       (real_step hl' hb'))
 
-/-- Shell endpoints i=0,...,13 correspond to lower cutoffs
-2^((75−5i)k), with common top 2^(80k). Each rational below upper bounds
-log(16/(15−i)); these constants are proved using the first twelve terms of
-the positive exponential series. -/
-private def quote : ℕ → ℚ
-  | 0 => 646/10000
-  | 1 => 1336/10000
-  | 2 => 2077/10000
-  | 3 => 2878/10000
-  | 4 => 3748/10000
-  | 5 => 4701/10000
-  | 6 => 5754/10000
-  | 7 => 6932/10000
-  | 8 => 8267/10000
-  | 9 => 9809/10000
-  | 10 => 11632/10000
-  | 11 => 13864/10000
-  | 12 => 16740/10000
-  | 13 => 20795/10000
-  | _ => 0
+/-- The jth nested shell has lower cutoff 2^((190−5j)k) and common
+top 2^(195k). These rational upper bounds on log(39/(38−j)) are proved
+using the first twelve terms of the positive exponential series. -/
+private def quote (j : ℕ) : ℚ :=
+  (([2599,5266,8006,10823,13722,16707,19784,22959,26238,29628,33137,
+     36774,40548,44470,48552,52808,57253,61905,66784,71914,77320,83036,
+     89099,95553,102452,109863,117867,126568,136099,146635,158414] : List ℕ).getD j 0 : ℚ) / 100000
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
 private theorem quote_test :
-    ∀ j : Fin 14, 0 ≤ quote j ∧
-      16 / ((15-j.val:ℕ) : ℚ) ≤ ∑ t ∈ range 12, quote j ^ t / (Nat.factorial t : ℚ) := by
+    ∀ j : Fin 31, 0 ≤ quote j ∧
+      39 / ((38-j.val:ℕ) : ℚ) ≤ ∑ t ∈ range 12, quote j ^ t / (Nat.factorial t : ℚ) := by
   decide +kernel
 
-private theorem log_quote {j : ℕ} (hj : j ≤ 13) :
-    Real.log (16 / ((15-j:ℕ):ℝ)) ≤ quote j := by
+/-- A rational lower certificate for exp gives an upper bound for log. -/
+theorem exp_quote {v d : ℚ} (hv : 0 < v) (hd : 0 ≤ d)
+    (hh : v ≤ ∑ t ∈ range 12, d^t / (Nat.factorial t : ℚ)) :
+    Real.log v ≤ (d:ℝ) := by
+  have hp : (0:ℝ) < v := by exact_mod_cast hv
+  apply (Real.log_le_iff_le_exp hp).mpr
+  apply le_trans _ (Real.sum_le_exp_of_nonneg (by exact_mod_cast hd : (0:ℝ) ≤ d) 12)
+  exact_mod_cast hh
+
+private theorem log_quote {j : ℕ} (hj : j ≤ 30) :
+    Real.log (39 / ((38-j:ℕ):ℝ)) ≤ quote j := by
   obtain ⟨hl,hu⟩ := quote_test ⟨j,by omega⟩
-  have ht : 0 < ((15-j:ℕ):ℝ) := by exact_mod_cast (show 0 < 15-j by omega)
-  apply (Real.log_le_iff_le_exp (by positivity)).mpr
-  apply le_trans _ (Real.sum_le_exp_of_nonneg (by exact_mod_cast hl : (0:ℝ) ≤ quote j) 12)
-  have hc : ((16/((15-j:ℕ):ℚ):ℚ):ℝ) ≤ ((∑ t ∈ range 12, quote j ^ t / (Nat.factorial t : ℚ) : ℚ) : ℝ) := by exact_mod_cast hu
+  have ht : 0 < ((38-j:ℕ):ℚ) := by exact_mod_cast (show 0 < 38-j by omega)
+  have hc := exp_quote (by positivity) hl hu
   push_cast at hc
   exact hc
 
 /-- The arithmetic cutoff for shell j, in binary units. -/
-def cutoff (k j : ℕ) := (75-5*j)*k
+def cutoff (k j : ℕ) := (190-5*j)*k
 
 private def toll (j : ℕ) :=
-  quote j - 1 + ((15-j:ℕ) : ℚ)/16 + 1/100000
+  quote j - 1 + ((38-j:ℕ) : ℚ)/39 + 1/100000
 
-private theorem component {k j : ℕ} (hk : 100000 ≤ k) (hj : j ≤ 13)
+private theorem component {k j : ℕ} (hk : 100000 ≤ k) (hj : j ≤ 30)
     {P : Finset ℕ} (hp : ∀ p ∈ P, p.Prime ∧ 2 ^ cutoff k j < p) :
-    budget P (80*k) ≤ (80:ℚ)*k*toll j := by
+    budget P (195*k) ≤ (195:ℚ)*k*toll j := by
   let l := cutoff k j
-  let b := 80*k
-  let i := 15-j
-  have hi : 2 ≤ i := by dsimp [i]; omega
-  have hl : 10*k ≤ l := Nat.mul_le_mul_right _ (by omega : 10 ≤ 75-5*j)
-  have hlb : l ≤ b := Nat.mul_le_mul_right _ (by omega : 75-5*j ≤ 80)
+  let b := 195*k
+  let i := 38-j
+  have hi : 8 ≤ i := by dsimp [i]; omega
+  have hl : 40*k ≤ l := Nat.mul_le_mul_right _ (by omega : 40 ≤ 190-5*j)
+  have hlb : l ≤ b := Nat.mul_le_mul_right _ (by omega : 190-5*j ≤ 195)
   have he : l = 5*i*k := by
     dsimp [i,l,cutoff]
-    rw [show 75-5*j=5*(15-j) by omega]
-  have hi' : (2:ℝ) ≤ i := by exact_mod_cast hi
+    rw [show 190-5*j=5*(38-j) by omega]
+  have hi' : (8:ℝ) ≤ i := by exact_mod_cast hi
   have hk' : (100000:ℝ) ≤ k := by exact_mod_cast hk
   have hk0 : 0 < (k:ℝ) := by linarith
   have hi0 : 0 < (i:ℝ) := by linarith
-  have hr : (b:ℝ)/l = 16/(i:ℝ) := by rw [he]; dsimp [b]; push_cast; field_simp; ring
+  have hr : (b:ℝ)/l = 39/(i:ℝ) := by rw [he]; dsimp [b]; push_cast; field_simp; ring
   have h := budget_bound (by omega : 0 < l) hlb hp
   rw [hr] at h
   have hlog := log_quote hj
-  have hx : (b:ℝ) * Real.log (16/(i:ℝ)) ≤ b * (quote j : ℝ) :=
+  have hx : (b:ℝ) * Real.log (39/(i:ℝ)) ≤ b * (quote j : ℝ) :=
     mul_le_mul_of_nonneg_left hlog (Nat.cast_nonneg _)
-  have hy : (budget P (80*k) : ℝ) ≤ 80*(k:ℝ)*(toll j : ℝ) := by
+  have hy : (budget P (195*k) : ℝ) ≤ 195*(k:ℝ)*(toll j : ℝ) := by
     refine h.trans ((sub_le_sub_right hx _).trans ?_)
     rw [he]
-    change ((80*k:ℕ):ℝ) * (quote j:ℝ) - (((5*i*k:ℕ):ℝ)-3) * (16/(i:ℝ)-1) ≤
-      80*(k:ℝ) * (((quote j - 1 + (i:ℚ)/16 + 1/100000 : ℚ):ℝ))
+    change ((195*k:ℕ):ℝ) * (quote j:ℝ) - (((5*i*k:ℕ):ℝ)-3) * (39/(i:ℝ)-1) ≤
+      195*(k:ℝ) * (((quote j - 1 + (i:ℚ)/39 + 1/100000 : ℚ):ℝ))
     push_cast
     field_simp
     nlinarith only [hi',hk',mul_le_mul_of_nonneg_left hk' hi0.le]
@@ -159,16 +154,16 @@ private theorem component {k j : ℕ} (hk : 100000 ≤ k) (hj : j ≤ 13)
 
 private def delta (j : ℕ) : ℚ := sliceRate j - sliceRate (j+1)
 
-private theorem delta_nonneg {j : ℕ} (hj : j < 13) : 0 ≤ delta j := by
-  have hh : ∀ i : Fin 13, 0 ≤ delta i := by decide +kernel
+private theorem delta_nonneg {j : ℕ} (hj : j < 30) : 0 ≤ delta j := by
+  have hh : ∀ i : Fin 30, 0 ≤ delta i := by decide +kernel
   exact hh ⟨j,hj⟩
 
 private def rate (k p j : ℕ) : ℚ :=
   sliceRate j + ∑ i ∈ range j, if 2 ^ cutoff k i < p then delta i else 0
 
 private theorem afford {k p : ℕ} {u : ℚ}
-    (h : ∀ j : ℕ, j ≤ 13 → p ≤ 2 ^ ((80-5*j)*k) → u ≤ sliceRate j)
-    (hp : p ≤ 2 ^ (80*k)) (j : ℕ) (hj : j ≤ 13) :
+    (h : ∀ j : ℕ, j ≤ 30 → p ≤ 2 ^ ((195-5*j)*k) → u ≤ sliceRate j)
+    (hp : p ≤ 2 ^ (195*k)) (j : ℕ) (hj : j ≤ 30) :
     u ≤ rate k p j := by
   induction j with
   | zero => simpa [rate] using h 0 (by decide) hp
@@ -181,7 +176,7 @@ private theorem afford {k p : ℕ} {u : ℚ}
       rw [he]
       exact ih (by omega)
     · apply (h _ hj (by
-        rw [show 80-5*(j+1)=75-5*j by omega]
+        rw [show 195-5*(j+1)=190-5*j by omega]
         exact le_of_not_gt hw)).trans
       exact le_add_of_nonneg_right (sum_nonneg fun i hi => by
         split
@@ -189,9 +184,9 @@ private theorem afford {k p : ℕ} {u : ℚ}
         · exact le_rfl)
 
 private theorem total_rate {P : Finset ℕ} (k : ℕ) :
-    (∑ p ∈ P, rate k p 13 * ((fee (80*k) p : ℚ) / p)) =
-    sliceRate 13*budget P (80*k) +
-      ∑ i ∈ range 13, delta i * budget (P.filter (fun p => 2^cutoff k i < p)) (80*k) := by
+    (∑ p ∈ P, rate k p 30 * ((fee (195*k) p : ℚ) / p)) =
+    sliceRate 30*budget P (195*k) +
+      ∑ i ∈ range 30, delta i * budget (P.filter (fun p => 2^cutoff k i < p)) (195*k) := by
   simp only [rate,add_mul,sum_mul,sum_add_distrib, budget, mul_sum]
   congr 1
   rw [sum_comm]
@@ -201,22 +196,22 @@ private theorem total_rate {P : Finset ℕ} (k : ℕ) :
   exact sum_congr rfl fun p _ => by split <;> simp
 
 private theorem total_toll :
-    sliceRate 13*toll 13 + ∑ i ∈ range 13, delta i * toll i ≤ (31/20:ℚ) := by
+    sliceRate 30*toll 30 + ∑ i ∈ range 30, delta i * toll i ≤ (283/250:ℚ) := by
   decide +kernel
 
 /-- The total dyadic Richert budget with step-dependent precision. -/
 theorem weighted_budget {k : ℕ} (hk : 100000 ≤ k)
-    {P : Finset ℕ} (hp : ∀ p ∈ P, p.Prime ∧ 2^(10*k) < p ∧ p ≤ 2^(80*k))
-    {u : ℕ → ℚ} (h : ∀ p ∈ P, ∀ j : ℕ, j ≤ 13 → p ≤ 2 ^ ((80-5*j)*k) →
+    {P : Finset ℕ} (hp : ∀ p ∈ P, p.Prime ∧ 2^(40*k) < p ∧ p ≤ 2^(195*k))
+    {u : ℕ → ℚ} (h : ∀ p ∈ P, ∀ j : ℕ, j ≤ 30 → p ≤ 2 ^ ((195-5*j)*k) →
       u p ≤ sliceRate j) :
-    (∑ p ∈ P, u p * ((fee (80*k) p : ℚ) / p)) ≤ (80:ℚ)*k*(31/20) := by
+    (∑ p ∈ P, u p * ((fee (195*k) p : ℚ) / p)) ≤ (195:ℚ)*k*(283/250) := by
   calc
-    _ ≤ ∑ p ∈ P, rate k p 13 * ((fee (80*k) p : ℚ) / p) := by
+    _ ≤ ∑ p ∈ P, rate k p 30 * ((fee (195*k) p : ℚ) / p) := by
       exact sum_le_sum fun p hh => mul_le_mul_of_nonneg_right
         (afford (h p hh) (hp p hh).2.2 _ le_rfl) (by positivity)
     _ = _ := total_rate k
-    _ ≤ sliceRate 13*((80:ℚ)*k*toll 13) +
-        ∑ i ∈ range 13, delta i * ((80:ℚ)*k*toll i) := by
+    _ ≤ sliceRate 30*((195:ℚ)*k*toll 30) +
+        ∑ i ∈ range 30, delta i * ((195:ℚ)*k*toll i) := by
       apply add_le_add
       · apply mul_le_mul_of_nonneg_left _ (by decide +kernel)
         exact component hk le_rfl (fun p h => ⟨(hp p h).1,(hp p h).2.1⟩)
@@ -227,7 +222,7 @@ theorem weighted_budget {k : ℕ} (hk : 100000 ≤ k)
         intro p h
         obtain ⟨hP,hcut⟩ := mem_filter.mp h
         exact ⟨(hp p hP).1,hcut⟩
-    _ = (80:ℚ)*k*(sliceRate 13*toll 13 + ∑ i ∈ range 13, delta i * toll i) := by
+    _ = (195:ℚ)*k*(sliceRate 30*toll 30 + ∑ i ∈ range 30, delta i * toll i) := by
       rw [mul_add,mul_sum]
       congr 1
       · ring
@@ -235,4 +230,3 @@ theorem weighted_budget {k : ℕ} (hk : 100000 ≤ k)
     _ ≤ _ := mul_le_mul_of_nonneg_left total_toll (by positivity)
 
 end Legendre.WeightedShell
-

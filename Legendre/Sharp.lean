@@ -227,7 +227,8 @@ private theorem q_bound (k : ℕ) : q k ^ k ≤ 11/4 := by
       exact (q_scale (by omega)).trans ih
   exact (pow_le_pow_right₀ (q_one k) (Nat.le_succ k)).trans (h.trans (by decide +kernel))
 
-private def budget (k : ℕ) :=
+/-- The induction's exact binary width cost at precision zero. -/
+def budget (k : ℕ) :=
   if k ≤ 12 then 5*k-12
   else if k ≤ 14 then 10*k-72
   else if k ≤ 18 then 9*k-58
@@ -431,19 +432,21 @@ private theorem stages {k : ℕ} (hk : 5 ≤ k)
   | base => exact base hS hb
   | succ j hj ih => exact (step hj (fun T => ih (S := T)) hS hb).1
 
+theorem budget_le (k : ℕ) : budget k ≤ 7*k-10 := by
+  unfold budget
+  split_ifs <;> omega
+
 /-- Sieve with a continuous precision scale. The reference length may
 be rational and vary by up to one from the interval length. -/
 theorem sift_estimate {k : ℕ} (hk : 5 ≤ k) (s a b : ℕ) (x : ℚ)
-    (ha : aligned a b x) (hx : 2 ^ (7*k-10+s) ≤ x)
+    (ha : aligned a b x) (hx : 2 ^ (budget k+s) ≤ x)
     (S : Finset ℕ) (hS : ∀ p ∈ S, Nat.Prime p ∧ p ≤ 2 ^ k) :
     (1 + 1/(k:ℚ)) ^ s * error S a b x ≤ (11/4) * x * density S := by
-  have hw : budget k ≤ 7*k-10 := by unfold budget; split_ifs <;> omega
-  exact stages hk (fun p hp => (hS p hp).1) (fun p hp => (hS p hp).2) s a b x ha
-    ((pow_le_pow_right₀ (by norm_num : (1:ℚ) ≤ 2) (Nat.add_le_add_right hw s)).trans hx)
+  exact stages hk (fun p hp => (hS p hp).1) (fun p hp => (hS p hp).2) s a b x ha hx
 
 /-- In units of k binary digits the bound decreases at least geometrically. -/
-theorem sift_geometric {k : ℕ} (hk : 5 ≤ k) (t a b : ℕ) (x : ℚ)
-    (ha : aligned a b x) (hx : 2 ^ (7*k-10+k*t) ≤ x)
+theorem sift_geometric_exact {k : ℕ} (hk : 5 ≤ k) (t a b : ℕ) (x : ℚ)
+    (ha : aligned a b x) (hx : 2 ^ (budget k+k*t) ≤ x)
     (S : Finset ℕ) (hS : ∀ p ∈ S, Nat.Prime p ∧ p ≤ 2 ^ k) :
     ((6:ℚ)/5) ^ (5*t) * error S a b x ≤ (11/4) * x * density S := by
   have h : q 5 ^ 5 ≤ q k ^ k := by
@@ -451,28 +454,24 @@ theorem sift_geometric {k : ℕ} (hk : 5 ≤ k) (t a b : ℕ) (x : ℚ)
     induction k,hk using Nat.le_induction with
     | base => exact le_rfl
     | succ k h ih => exact ih.trans (pow_rise (by omega))
-  refine le_trans ?_ (sift_estimate hk _ _ _ _ ha hx S hS)
+  refine le_trans ?_ (sift_estimate hk (k*t) a b x ha hx S hS)
   rw [pow_mul, pow_mul _ k, show (6:ℚ)/5 = q 5 by decide +kernel]
   exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (pow_pos (q_pos 5) _).le h _) (abs_nonneg _)
-
 
 /-- A dyadic-precision specialization, including the four tiny cutoffs.
 The threshold x ≥ 2^(k(9+s)) is uniform in the interval location. -/
 theorem sift_dyadic {k : ℕ} (hk : 0 < k) (s a x : ℕ) (hx : 2 ^ (k * (9+s)) ≤ x)
     (S : Finset ℕ) (hS : ∀ p ∈ S, Nat.Prime p ∧ p ≤ 2 ^ k) :
     2 ^ s * |((sift S a (a+x)).card : ℚ) - x * density S| ≤ x * density S := by
-  have he : aligned a (a+x) x := by
-    refine ⟨Nat.le_add_right _ _, ?_⟩
-    push_cast
-    ring_nf
-    norm_num
+  have he := aligned_add a x
   have hp : primes S := fun p h => (hS p h).1
   change 2 ^ s * error S a (a+x) x ≤ x * density S
   by_cases hu : 5 ≤ k
-  · have hb : 7*k-10+k*(s+2) ≤ k*(9+s) := by
+  · have hb : budget k+k*(s+2) ≤ k*(9+s) := by
       rw [mul_add k s, mul_add k 9]
+      have := budget_le k
       omega
-    have hh := sift_geometric hu (s+2) _ _ _ he
+    have hh := sift_geometric_exact hu (s+2) _ _ _ he
       (by exact_mod_cast (Nat.pow_le_pow_right (by decide : 0 < 2) hb).trans hx) S hS
     have hq : (2:ℚ) ^ (s+2) ≤ (6/5:ℚ) ^ (5*(s+2)) := by
       rw [pow_mul]
