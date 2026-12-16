@@ -130,9 +130,9 @@ open Legendre.Rough
 def clean (n z : ℕ) : Finset ℕ :=
   (sift (through z) (n^2) (n^2 + 2*n)).filter Squarefree
 
-private def reconstruct (a : Σ _ : ℕ, ℕ) := a.2 * a.1^2
+def reconstruct (a : Σ _ : ℕ, ℕ) := a.2 * a.1^2
 
-private theorem lost_covered (n z : ℕ) :
+theorem lost_covered (n z : ℕ) :
     sift (through z) (n^2) (n^2 + 2*n) ⊆ clean n z ∪ (hits n z n).image reconstruct := by
   intro m hm
   by_cases hs : Squarefree m

@@ -14,3 +14,8 @@ import Legendre.HeightSieve
 import Legendre.Contact
 import Legendre.FactorShell
 import Legendre.Mean24
+import Legendre.BandDensity
+import Legendre.Profiles
+import Legendre.Grids
+import Legendre.SharpWindow
+import Legendre.Seven

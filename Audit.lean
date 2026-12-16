@@ -25,3 +25,15 @@ import Legendre.Million
 #print axioms Legendre.Height.distinct_large_factors
 #print axioms Legendre.Shared.prime_rectangles
 #print axioms Legendre.Repeated.squarefree_almost_prime
+#print axioms Legendre.Density.one_eighteenth_prime_rich
+#print axioms Legendre.Density.band_pointwise_cap
+#print axioms Legendre.Profiles.square_mass
+#print axioms Legendre.Profiles.prime_rich_fourteenth
+#print axioms Legendre.Profiles.rich_fourteenth_density
+#print axioms Legendre.Shared.growing_prime_grids
+#print axioms Legendre.Sharp.sift_estimate
+#print axioms Legendre.Sharp.squarefree_count
+#print axioms Legendre.Sharp.squarefree_almost_prime
+#print axioms Legendre.PrecisionSieve.precision_bound
+#print axioms Legendre.PrecisionSieve.many_squarefree_seven
+#print axioms Legendre.PrecisionSieve.eventual_squarefree_seven

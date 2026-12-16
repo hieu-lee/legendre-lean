@@ -33,7 +33,8 @@ def Q (n : ℕ) := top n / bot n
 radical in `openai/math`, family 383. -/
 def radical (m : ℕ) : ℕ := m.primeFactors.prod id
 
-private def weight (k : ℕ) := k + k / 30 - (k / 2 + k / 3 + k / 5)
+/-- Truncated contribution at the place of power `d` when `k = ⌊30n/d⌋`. -/
+def weight (k : ℕ) := k + k / 30 - (k / 2 + k / 3 + k / 5)
 
 private theorem top_pos (n : ℕ) : 0 < top n :=
   Nat.mul_pos (Nat.factorial_pos _) (Nat.factorial_pos _)
@@ -41,7 +42,7 @@ private theorem top_pos (n : ℕ) : 0 < top n :=
 private theorem bot_pos (n : ℕ) : 0 < bot n :=
   Nat.mul_pos (Nat.mul_pos (Nat.factorial_pos _) (Nat.factorial_pos _)) (Nat.factorial_pos _)
 
-private theorem weight_spec (k : ℕ) :
+theorem weight_spec (k : ℕ) :
     k + k / 30 = k / 2 + k / 3 + k / 5 + weight k ∧ weight k ≤ 1 := by
   have hr : ∀ r : Fin 30, r.val / 2 + r.val / 3 + r.val / 5 ≤ r.val ∧
       r.val ≤ r.val / 2 + r.val / 3 + r.val / 5 + 1 := by decide
@@ -85,12 +86,12 @@ private theorem bot_dvd_top (n : ℕ) : bot n ∣ top n := by
 private theorem Q_mul (n : ℕ) : Q n * bot n = top n :=
   Nat.div_mul_cancel (bot_dvd_top n)
 
-private theorem Q_pos (n : ℕ) : 0 < Q n := by
+theorem Q_pos (n : ℕ) : 0 < Q n := by
   have h := top_pos n
   rw [← Q_mul] at h
   exact Nat.pos_of_mul_pos_right h
 
-private theorem val_Q {p : ℕ} (hp : Nat.Prime p) (n : ℕ) :
+theorem val_Q {p : ℕ} (hp : Nat.Prime p) (n : ℕ) :
     (Q n).factorization p =
       ∑ i ∈ Ico 1 (Nat.log p (30 * n) + 1), weight (30 * n / p ^ i) := by
   have h := val_split hp n
@@ -170,7 +171,7 @@ private theorem log_cube (l : ℕ) (hl : 12 ≤ l) : (l + 2) ^ 3 ≤ 2 ^ l := by
     rw [mul_pow, mul_pow] at h
     omega
 
-private theorem scale_bound (x : ℕ) :
+theorem scale_bound (x : ℕ) :
     (2 * x) ^ 2 ≤ 2 ^ (2 * (Nat.log 2 x + 2)) := by
   let l := Nat.log 2 x
   have h : x < 2 ^ (l + 1) := Nat.lt_pow_succ_log_self (by decide : 1 < 2) x
@@ -311,7 +312,8 @@ private def A (n : ℕ) := (30 * n + 1) * (30 * n + 7) * (30 * n + 11) * (30 * n
 private def B (n : ℕ) := (30 * n + 6) * (30 * n + 10) * (30 * n + 12) * (30 * n + 15) *
     (30 * n + 18) * (30 * n + 20) * (30 * n + 24) * (30 * n + 30)
 
-private def C : ℕ := 1007769600000
+/-- Exponential growth base of the factorial ratio. -/
+def C : ℕ := 1007769600000
 
 set_option maxHeartbeats 2600000 in
 private theorem ratio_step (n : ℕ) : Q (n + 1) * B n = C * Q n * A n := by
@@ -346,7 +348,7 @@ private theorem weighted_B_le_A (n : ℕ) : n ^ 8 * B n ≤ (n + 1) ^ 8 * A n :=
     _ = (n + 1) ^ 8 * (30 * n) ^ 8 := by rw [← mul_pow, ← mul_pow]; congr 1; ring
     _ ≤ _ := Nat.mul_le_mul_left _ ha
 
-private theorem Q_le_C (n : ℕ) : Q n ≤ C ^ n := by
+theorem Q_le_C (n : ℕ) : Q n ≤ C ^ n := by
   induction n with
   | zero => decide
   | succ n ih =>
@@ -354,7 +356,7 @@ private theorem Q_le_C (n : ℕ) : Q n ≤ C ^ n := by
     rw [ratio_step, pow_succ']
     exact Nat.mul_le_mul (Nat.mul_le_mul_left C ih) (A_le_B n)
 
-private theorem C_le_Q {n : ℕ} (hn : 1 ≤ n) : C ^ n ≤ C * (n ^ 8 * Q n) := by
+theorem C_le_Q {n : ℕ} (hn : 1 ≤ n) : C ^ n ≤ C * (n ^ 8 * Q n) := by
   induction n, hn using Nat.le_induction with
   | base =>
     rw [pow_one, one_pow, one_mul]
