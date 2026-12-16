@@ -37,3 +37,6 @@ import Legendre.Million
 #print axioms Legendre.PrecisionSieve.precision_bound
 #print axioms Legendre.PrecisionSieve.many_squarefree_seven
 #print axioms Legendre.PrecisionSieve.eventual_squarefree_seven
+#print axioms Legendre.Richert.short_squarefree_P3
+#print axioms Legendre.Richert.many_squarefree_P3
+#print axioms Legendre.Richert.eventual_squarefree_P3
