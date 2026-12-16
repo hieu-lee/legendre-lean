@@ -29,3 +29,14 @@ Conditional reductions can guide research, but are never proofs of their
 conclusions or progress milestones for the conjecture. Before committing
 a claimed result, run `lake build` and `sh verify.sh`, including an axiom
 audit for the new theorem.
+
+## Current research priority: arithmetic tensor geometry
+
+Start from the exact theorems and Lean proof sources in the pinned
+[OpenAI Math source review](docs/openai-math.md). Study simultaneous
+adelic comparison, the spectral-to-height bridge, and the quantitative
+Jacobsthal sieve. Cross-check candidate transfers against primary arXiv
+and published short-interval literature. Prefer a positive result that
+applies jointly to the same square window across primes, with an explicit
+target estimate and a reproducible Lean proof. Keep draft arguments and
+unproved inputs out of reported milestones.
