@@ -40,9 +40,9 @@ def sift (S : Finset ℕ) (a b : ℕ) : Finset ℕ :=
 /-- The density of the surviving residue classes. -/
 def density (S : Finset ℕ) : ℚ := ∏ p ∈ S, (1 - 1 / (p : ℚ))
 
-private def primes (S : Finset ℕ) := ∀ p ∈ S, Nat.Prime p
+def primes (S : Finset ℕ) := ∀ p ∈ S, Nat.Prime p
 
-private theorem density_pos {S : Finset ℕ} (hS : primes S) : 0 < density S := by
+theorem density_pos {S : Finset ℕ} (hS : primes S) : 0 < density S := by
   refine prod_pos fun p hp => sub_pos.mpr ?_
   have h : (1 : ℚ) < p := by exact_mod_cast (hS p hp).one_lt
   exact ((div_lt_iff₀ (zero_lt_one.trans h)).mpr (by simpa using h))
@@ -56,11 +56,11 @@ private theorem density_le_one {S : Finset ℕ} (hS : primes S) : density S ≤ 
     apply sub_le_self
     exact div_nonneg zero_le_one (Nat.cast_nonneg _)
 
-private theorem density_insert {S : Finset ℕ} {p : ℕ} (hp : p ∉ S) :
+theorem density_insert {S : Finset ℕ} {p : ℕ} (hp : p ∉ S) :
     density (insert p S) = (1 - 1 / (p : ℚ)) * density S := by
   simp only [density, prod_insert hp]
 
-private theorem density_lower {S : Finset ℕ} (hS : primes S) :
+theorem density_lower {S : Finset ℕ} (hS : primes S) :
     1 ≤ 2 ^ S.card * density S := by
   induction S using Finset.induction_on with
   | empty => simp [density]
@@ -74,7 +74,7 @@ private theorem density_lower {S : Finset ℕ} (hS : primes S) :
     have h2 := mul_le_mul (ih hS') h1 (by norm_num) (le_trans zero_le_one (ih hS'))
     linarith
 
-private theorem sift_mono {S T : Finset ℕ} (h : T ⊆ S) (a b : ℕ) :
+theorem sift_mono {S T : Finset ℕ} (h : T ⊆ S) (a b : ℕ) :
     (sift S a b).card ≤ (sift T a b).card := by
   apply card_le_card
   intro m hm
@@ -113,9 +113,9 @@ private theorem sift_insert {S : Finset ℕ} {p : ℕ} (hS : primes S)
 
 /-- A reference width within one of the interval length. This formulation
 allows exact scaling under division by a sieve prime. -/
-private def aligned (a b : ℕ) (x : ℚ) : Prop := a ≤ b ∧ |(b : ℚ) - a - x| ≤ 1
+def aligned (a b : ℕ) (x : ℚ) : Prop := a ≤ b ∧ |(b : ℚ) - a - x| ≤ 1
 
-private theorem aligned_div {a b p : ℕ} {x : ℚ} (h : aligned a b x) (hp : 0 < p) :
+theorem aligned_div {a b p : ℕ} {x : ℚ} (h : aligned a b x) (hp : 0 < p) :
     aligned (a / p) (b / p) (x / p) := by
   refine ⟨Nat.div_le_div_right h.1, ?_⟩
   have h1 : (a / p : ℕ) * (p : ℚ) ≤ a := by exact_mod_cast Nat.div_mul_le_self a p
@@ -127,10 +127,10 @@ private theorem aligned_div {a b p : ℕ} {x : ℚ} (h : aligned a b x) (hp : 0 
   rw [abs_le]
   constructor <;> field_simp <;> linarith
 
-private def error (S : Finset ℕ) (a b : ℕ) (x : ℚ) : ℚ :=
+def error (S : Finset ℕ) (a b : ℕ) (x : ℚ) : ℚ :=
   |((sift S a b).card : ℚ) - x * density S|
 
-private theorem error_insert {S : Finset ℕ} {p : ℕ} (hS : primes S)
+theorem error_insert {S : Finset ℕ} {p : ℕ} (hS : primes S)
     (hpp : Nat.Prime p) (hp : p ∉ S) (a b : ℕ) (x : ℚ) :
     error (insert p S) a b x ≤ error S a b x + error S (a / p) (b / p) (x / p) := by
   unfold error
@@ -142,7 +142,7 @@ private theorem error_insert {S : Finset ℕ} {p : ℕ} (hS : primes S)
   congr 1
   ring
 
-private theorem error_crude {S : Finset ℕ} (hS : primes S)
+theorem error_crude {S : Finset ℕ} (hS : primes S)
     {a b : ℕ} {x : ℚ} (h : aligned a b x) : error S a b x ≤ 2 ^ S.card := by
   induction S using Finset.induction_on generalizing a b x with
   | empty =>
@@ -303,7 +303,7 @@ private theorem top_sum {k : ℕ} (hk : 10 ≤ k)
     rw [← mul_div_assoc, div_le_div_iff₀ (by positivity) (by positivity), one_mul]
     exact_mod_cast h3
 
-private theorem union_bound {S : Finset ℕ} (hS : primes S) :
+theorem union_bound {S : Finset ℕ} (hS : primes S) :
     1 - (∑ p ∈ S, 1 / (p : ℚ)) ≤ density S := by
   induction S using Finset.induction_on with
   | empty => simp [density]
@@ -347,7 +347,7 @@ private theorem through_step (z : ℕ) :
   unfold through
   rw [he, filter_insert]
 
-private theorem density_four {z : ℕ} (hz : 32 ≤ z) :
+theorem density_four {z : ℕ} (hz : 32 ≤ z) :
     4 ≤ (z:ℚ) * density (through z) := by
   induction z, hz using Nat.le_induction with
   | base => decide +kernel

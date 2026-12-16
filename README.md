@@ -78,3 +78,29 @@ upload, while protected-`master` status checks control what can land.
 - `Height`, `WheelCount`, and `Shared` verify positive finite-place,
   sieve-cutoff, and common-offset results inspired by arithmetic tensor
   geometry. They do not import external ATG assumptions.
+
+## Theoretical square-window bounds
+
+- `BandDensity` improves the bound from one in 64 to at least one in 18
+  prime-rich windows in every index block `[x, 2x)`. A prime-rich window
+  contains at least `x / (4(⌊log₂ x⌋ + 2))` primes (rounded up).
+- `Profiles` gives a prime-count lower bound for blocks starting at
+  `x ≥ 65,536` and places prime-rich windows in the shorter index interval
+  `[x, 15x/14)`. This compares nine factorial valuation profiles.
+- `Grids` groups all but a shrinking fraction of primes in `(x², 4x²)`,
+  for `x ≥ 2^128`, into disjoint growing square grids. A grid uses the
+  same offsets across its selected windows. This constrains the positions
+  of primes, not the occupancy of every window.
+
+These are uniform theorems, not extensions to the finite search.
+
+`SharpWindow` strengthens the unconditional squarefree bound to **17**
+prime factors in every open square interval, with least prime factor
+exceeding `n^(1/9)`. It uses a uniform variable-width sieve estimate.
+This is an improvement within this Lean project, not a prime-existence
+theorem or a claim to the best literature bound.
+
+`Seven` proves that every sufficiently large square window has many
+squarefree integers with at most seven prime factors and least prime
+factor greater than `n^(1/4)`. It does not claim that threshold has
+been covered by a finite check.
