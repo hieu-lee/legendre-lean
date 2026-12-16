@@ -64,3 +64,17 @@ The hook tests the exact clean checked-out commit. The GitHub **Kernel proof
 gate** workflow runs the same check for pull requests to `master`. A feature
 branch must exist remotely for GitHub to run CI; the local hook checks before
 upload, while protected-`master` status checks control what can land.
+
+## Additional verified results
+
+- The finite certificate reaches `n = 1,048,576`; the largest first-prime
+  distance on that range is 328. The public theorem is
+  `Legendre.holdsAt_up_to_1048576` in `Legendre/Million.lean`.
+- Every open square interval for `n ≥ 1` contains a squarefree number
+  with at most 33 prime factors and least prime factor exceeding
+  `n^(1/17)` (`Legendre.Repeated.squarefree_almost_prime`). This is
+  a formally checked almost-prime result, not a prime in every window
+  or a claim to the best literature bound.
+- `Height`, `WheelCount`, and `Shared` verify positive finite-place,
+  sieve-cutoff, and common-offset results inspired by arithmetic tensor
+  geometry. They do not import external ATG assumptions.

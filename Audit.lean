@@ -1,4 +1,5 @@
 import Legendre
+import Legendre.Million
 
 #print axioms Legendre.holdsAt_up_to_10000
 #print axioms Legendre.sharp_offset_up_to_10000
@@ -19,3 +20,8 @@ import Legendre
 #print axioms Legendre.Density.rich_progressions_per_band
 #print axioms Legendre.Density.recurring_rich_progressions
 #print axioms Legendre.Density.fixed_step_many_primes
+#print axioms Legendre.holdsAt_up_to_1048576
+#print axioms Legendre.sharp_offset_up_to_1048576
+#print axioms Legendre.Height.distinct_large_factors
+#print axioms Legendre.Shared.prime_rectangles
+#print axioms Legendre.Repeated.squarefree_almost_prime

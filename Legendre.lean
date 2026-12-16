@@ -5,3 +5,12 @@ import Legendre.Research
 import Legendre.Density
 import Legendre.Cofactor
 import Legendre.Progressions
+import Legendre.Chebyshev
+import Legendre.Height
+import Legendre.WheelCount
+import Legendre.Shared
+import Legendre.Repeated
+import Legendre.HeightSieve
+import Legendre.Contact
+import Legendre.FactorShell
+import Legendre.Mean24
