@@ -55,3 +55,12 @@ prior work. When reusing code, pin the source commit, preserve license and
 attribution, and validate the statement and transitive axiom dependencies.
 If a paper result has no suitable formalization, formalize it before using it
 as a proof dependency.
+
+## Theory before enumeration
+
+Do not extend standalone computational verification ranges for Legendre's
+conjecture. A large finite check is permitted only after an unconditional,
+kernel-checked Lean theorem establishes the entire remaining tail and the
+finite check would close the proof. Until then, focus on unconditional
+theoretical advances toward the full conjecture. Small tests for debugging
+a proof are not results or a justification for running a large search.
