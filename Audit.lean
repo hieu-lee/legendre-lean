@@ -156,6 +156,9 @@ import Legendre.Million
 #print axioms Legendre.LinearSieve.Family.root_at
 #print axioms Legendre.Two.early_segment_P2
 #print axioms Legendre.Two.early_squarefree_P2
+#print axioms Legendre.EulerSieve.family_euler
+#print axioms Legendre.EulerSieve.aggregate_profile_euler
+#print axioms Legendre.EulerSieve.fee_le_fine
 #print axioms Legendre.Two.weighted_labels
 #print axioms Legendre.Two.weighted_high
 #print axioms Legendre.Two.short_profile

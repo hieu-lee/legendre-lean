@@ -42,14 +42,41 @@ def precisionFee (neg : Bool) (s : ℕ) : ℚ :=
 
 def precisionAllowance (s : ℕ) : ℚ := 50*(min s 1920 : ℕ) + 49
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 9000000 in
+private def cellOk (s : ℕ) : Prop :=
+  1 ≤ precisionFee true s * 2^(s/164) * 16 ∧
+    ∀ neg : Bool, precisionFee neg s ≤ fine_fee neg s ∧
+      96049 * precisionFee neg (s+1) + 50 * precisionFee (!neg) (s-320) ≤
+        95999 * precisionFee neg s
+
+private instance (s : ℕ) : Decidable (cellOk s) := by unfold cellOk; infer_instance
+
+private theorem cellOk_of {a : ℕ} (h : ∀ i : Fin 160, cellOk (a+i.val)) {s : ℕ}
+    (h₁ : a ≤ s) (h₂ : s < a+160) : cellOk s :=
+  (by omega : a+(s-a) = s) ▸ h ⟨s-a,by omega⟩
+
+-- Four separate kernel checks keep each reduction cache small and run in parallel.
+set_option maxRecDepth 8192 in
+private theorem cells₀ : ∀ i : Fin 160, cellOk (1920+i.val) := by decide +kernel
+set_option maxRecDepth 8192 in
+private theorem cells₁ : ∀ i : Fin 160, cellOk (2080+i.val) := by decide +kernel
+set_option maxRecDepth 8192 in
+private theorem cells₂ : ∀ i : Fin 160, cellOk (2240+i.val) := by decide +kernel
+set_option maxRecDepth 8192 in
+private theorem cells₃ : ∀ i : Fin 160, cellOk (2400+i.val) := by decide +kernel
+
 private theorem cells : ∀ i : Fin 640, let s := 1920+i.val;
     1 ≤ precisionFee true s * 2^(s/164) * 16 ∧
     ∀ neg : Bool, precisionFee neg s ≤ fine_fee neg s ∧
       96049 * precisionFee neg (s+1) + 50 * precisionFee (!neg) (s-320) ≤
         95999 * precisionFee neg s := by
-  decide +kernel
+  intro ⟨i,hi⟩
+  change cellOk (1920+i)
+  rcases (by omega : i < 160 ∨ 160 ≤ i ∧ i < 320 ∨ 320 ≤ i ∧ i < 480 ∨ 480 ≤ i) with
+    h|⟨h₁,h₂⟩|⟨h₁,h₂⟩|h
+  · exact cellOk_of cells₀ (by omega) (by omega)
+  · exact cellOk_of cells₁ (by omega) (by omega)
+  · exact cellOk_of cells₂ (by omega) (by omega)
+  · exact cellOk_of cells₃ (by omega) (by omega)
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 4000000 in

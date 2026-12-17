@@ -29,8 +29,8 @@ authors, not theorems imported or independently checked in this repository.
   give a number with at most two prime factors in every interval
   $(X-X^{9/20}, X]$ for sufficiently large $X$. This is an external result
   on shorter intervals. The [local theorems](short-interval-sieve.md)
-  give at least $n/(400\lfloor\log_2 n\rfloor)$ squarefree P₂s in every
-  full square window for $n\ge 2^{3107}$, with least prime factor above
+  give at least $n/(43\lfloor\log_2 n\rfloor)$ squarefree P₂s in every
+  full square window for $n\ge 2^{2250}$, with least prime factor above
   $n^{2/9}$. For $\lfloor\log_2 n\rfloor\ge 10^{10}$ a stronger count
   also excludes a central divisor band and raises the floor to $n^{1/3}$.
   The separate P₃ and P₄ results handle

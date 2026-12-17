@@ -47,60 +47,97 @@ survivors at any admissible dyadic cutoff, starting at index 32,768.
 
 ## Counts with an explicit cutoff
 
-### A direct P₂ sieve from n = 2^3107
+### A direct P₂ sieve from n = 2^2250
 
-Write `t = ⌊log₂ n⌋`. For **every `t ≥ 3107`**, the theorem
+Write `t = ⌊log₂ n⌋`. For **every `t ≥ 2250`**, the theorem
 [`Legendre.Two.early_segment_P2`](../Legendre/EarlyTwo.lean) gives at least
-`x/(800t)` squarefree P₂s in any `(a,a+x]` with `n² ≤ a`, `a+x ≤ n²+2n`
+`x/(86t)` squarefree P₂s in any `(a,a+x]` with `n² ≤ a`, `a+x ≤ n²+2n`
 and `n ≤ x`. Each prime factor exceeds `n^(2/9)`. The full-window theorem
-`early_squarefree_P2` gives at least `n/(400t)` such integers. The smaller cutoff comes from
-using one sieve threshold for the entire argument and from pricing the
-remainder of each slice at its own largest weight.
+`early_squarefree_P2` gives at least `n/(43t)` such integers. The cutoff
+comes from the [Euler-scale sieve](#the-euler-scale-linear-sieve), which
+needs a much smaller level reserve on every slice.
 
-1. Set `k = ⌊3005t/3107⌋` and `l = ⌈698k/3005⌉`. Remove primes
+1. Set `k = ⌊2150t/2250⌋` and `l = ⌈505k/2150⌉`. Remove primes
    through `2^l` and write `M = x V(l)`, where `V(l) = ∏_{p ≤ 2^l} (1−1/p)`.
    The inequalities `2(t+1) ≤ 9l` and `t V(l) ≥ 2.9` hold throughout.
-2. For primes through `2^16`, the [signed sieve](../Legendre/LinearSieve.lean)
-   charges division by `p` at its bit length `i = ⌊log₂ p⌋+1`. With
-   `Q = 117/115`, each such prime contributes a factor `1 + Q^(9i)/p`
-   to the error estimate. [SmallEuler](../Legendre/SmallEuler.lean)
-   rounds each increment up and bounds the full product by 3220.
-   The Rankin estimate earns `9s/20` exponent units at precision
-   `s/320`. This pays for the signed error with an 88-bit starting reserve.
-   The [precision profile](../Legendre/PrecisionFee.lean) caps the step
-   parameter at 1920. Its error bounds interpolate between 161 knots
-   before switching to a geometric tail at step 2560. Regenerate the
-   knots with `python3 scripts/precision_fees.py`. Lean checks both
-   signs at each step and proves the recurrence throughout the tail.
-   With the [Euler scale](../Legendre/EulerScale.lean), the reserve
-   `⌊186k/3005⌋ + ⌈3s/400⌉` covers the starting cost, rounding and
-   `7800 + k − 3005` precision steps. At the root, `s = 1333`.
-   Removing repeated factors leaves at least `0.985123 M` labels.
+2. The lower count uses the interval form of the
+   [signed sieve](../Legendre/LinearSieve.lean) at precision `s = 1304`,
+   with the Rankin seed and the reserve `⌊178k/2150⌋ + ⌈3s/400⌉`.
+   Removing repeated factors leaves at least `0.981489 M` labels.
 3. Charge a divisor prime `p` the positive part of `k − ⌊log₂ p⌋`.
-   The 300 slices use edge exponents `⌈e_j k/3005⌉` with
-   `e_j = 3005 − ⌊2307j/300⌋`. Rounding up preserves the upper bounds
+   The 300 slices use edge exponents `⌈e_j k/2150⌉` with
+   `e_j = 2150 − ⌊1645j/300⌋`. Rounding up preserves the upper bounds
    on logarithms. Each slice uses the better orientation of the
    [bilinear estimate](../Legendre/Dyadic.lean) with its own sieve
-   precision and its own frequency margin `h_j + ⌊(t−3107)/103⌋`, where
-   `51 ≤ h_j ≤ 67`. Every Richert weight in slice `j` is at most
-   `c_j = 1 − e_{j+1}/3005`, so dividing the weights by `c_j` before the
+   precision and its own frequency margin `h_j + ⌊(t−2250)/75⌋`, where
+   `50 ≤ h_j ≤ 66`. Every Richert weight in slice `j` is at most
+   `c_j = 1 − e_{j+1}/2150`, so dividing the weights by `c_j` before the
    bilinear estimate charges the slice only `c_j` times the remainder.
-   This lets the slices of the largest primes run with smaller margins,
-   which in turn admits a larger top exponent `k`. The bilinear estimate
-   also bounds the harmonic sum `H(2^f)` by `1 + f log 2`, using
-   `log 2 < 0.6931471808`. The total charge is at most `0.91651 k M`.
+   The slices use the Euler-scale aggregate profile
+   `EulerSieve.aggregate_profile_euler` at level
+   `⌊78k/2150⌋ + ⌈3s/400⌉ + ⌊ls/320⌋`. The logarithmic reserve of that
+   sieve stays below `⌊78k/2150⌋ − 2` (`euler_ready`). The bilinear
+   estimate bounds the harmonic sum `H(2^f)` by `1 + f log 2`, using
+   `log 2 < 0.6931471808`. The total charge is at most `0.88466 k M`.
    Run `python3 scripts/early_schedule.py` to regenerate the margins,
    precisions and logarithm bounds. Lean checks the exponential series,
    slice inequalities and combined price using exact rational arithmetic.
 4. Any remaining label with at least three factors pays at least
-   `3k − 2(t+1) ≥ 0.930759 k`. Thus at most `0.984691 M` labels can
-   have three or more factors. The surplus is at least `M/2315`,
+   `3k − 2(t+1) ≥ 0.905072 k`. Thus at most `0.977448 M` labels can
+   have three or more factors. The surplus is at least `M/248`,
    which gives the claimed count.
 
 These certificates bound sieve costs. They enumerate no square windows.
 The comparison with [Iwaniec and Laborde, Theorem 2](https://doi.org/10.5802/aif.848)
 is between different guarantees. Their result treats shorter intervals
 for sufficiently large arguments. Here the threshold and count are explicit.
+
+### The Euler-scale linear sieve
+
+[EulerSieve](../Legendre/EulerSieve.lean) is a linear sieve for any
+`LinearSieve.Family` whose empty-mask remainders below the budget are
+covered by its loss. The theorem `EulerSieve.family_euler` gives
+
+```text
+(1 − E⁻(s))·M·V(P) − loss ≤ count ≤ (1 + E⁺(s))·M·V(P) + loss
+```
+
+for every prime mask `P ⊆ [2, 2^k]` with `k ≥ 17` and every precision
+`s > 0`, provided the budget is at least `2^φ`, where
+`φ = (k + 12/5)·s/320 + (17/5)·(1923/320)·log((k−1)/(68/5))`.
+
+- **One prime at a time.** Each step removes the largest prime `p`. The
+  child `d·p` is charged the Euler scale left after `p` is removed. The
+  precision then rises by the Euler ratio `p/(p−1)`, and every step
+  follows from one integrated delay inequality for the
+  [fee](../Legendre/EulerFee.lean): with `Ψ = w·E` piecewise linear,
+  each unit cell satisfies `Ψ(n) − Ψ(n+1) ≥ (w(n+1) − w(n)) E_opp(n − 320 − 1/128)`.
+  This holds for every prime, including 2, 3 and 5. No Rankin seed,
+  batch truncation or crossing loss is needed.
+- **Fee tables.** `python3 scripts/euler_fee.py` generates 2 × 2881 knots,
+  rounds every increment up and checks every cell in exact arithmetic.
+  The kernel re-checks them with linear walks: the table ends at 2880, the
+  kernel checks every cell through 3200, and the geometric tail beyond is
+  proved symbolically. The weight `w` is the precision
+  up to the cap 1920 and grows by `1921/1920` per unit beyond it. At
+  `s = 1333` the lower fee is `0.014766`, against `0.014874` for the old
+  `fine_fee` and `0.014496` for the exact Rosser–Iwaniec function.
+  `fee_le_fine` proves the new fee is at most `fine_fee` at every integer
+  precision `s ≥ 2`, so statements phrased with `fine_fee` carry over.
+- **Small primes.** [EulerSmall](../Legendre/EulerSmall.lean) checks in the
+  kernel that `17·∏_{p ≤ q ≤ 2^16}(1−1/q) ≥ log₂ p` for every prime
+  `3 ≤ p ≤ 2^16`, and that it is at least `1/3` for `p = 2`. Below `2^16` the scale is renormalized exactly, so those
+  primes cost no reserve.
+- **Large primes.** Above `2^16`, `shell_ratio` bounds `log₂ p` by the
+  scale plus `17/5`. The budget pays `17/5` per unit of precision and keeps
+  the logarithmic term for the growth of the precision past the cap
+  ([EulerWeight](../Legendre/EulerWeight.lean)).
+
+For the EarlyTwo slices this reserve is 78 bits at k = 2150, against
+178 bits for the Rankin-seeded `Ready` reserve that the lower bound
+still uses; both add the same `⌈3s/400⌉`. The remaining cost is
+the elementary Mertens constant `17/5`; a sharper explicit Mertens bound
+would lower it further.
 
 ### Larger counts with a central divisor exclusion
 
