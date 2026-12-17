@@ -200,7 +200,7 @@ private theorem extract {k x i s r d c : ℕ} (hr : 0 < r)
     dsimp only [cost] at h2
     dsimp only [M,S] at h2 h3 ⊢
     linarith only [h2,h3]
-  exact count_of_cost hk hlog hd hcost
+  exact Mertens.count_of_cost (z:=40) (k:=k) (by omega) hlog hd hcost
 
 /-- Binary exponents s (positions), b (window index), and 40+i (cutoff),
 in units of k. We allow fewer than r charged factors, and use M/d to

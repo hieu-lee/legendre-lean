@@ -115,7 +115,16 @@ is why both theorems are included.
 ### Counts in sufficiently large windows
 
 Write `Pⱼ` for an integer with **at most** `j` prime factors, counted with
-multiplicity. For a reduced class `r mod q` with `q > 0`, consider an
+multiplicity.
+
+- [Two](Legendre/Two.lean) (`Legendre.Two.many_squarefree_P2`):
+  every sufficiently large open square window contains at least
+  **`n / (7 ⌊log₂ n⌋)` squarefree P₂s**. Every prime factor is greater
+  than `n^(1/4)`. A qualifying integer can be a prime or a product of two
+  distinct primes. The direct witness is `eventual_squarefree_P2`.
+
+The other bounds also control subintervals and residue classes.
+For a reduced class `r mod q` with `q > 0`, consider an
 interval `(a, a + xq]` inside the open square window. It contains exactly
 `x` positions in that class. The bounds below are uniform in the starting
 point, modulus and residue once `n` is sufficiently large.

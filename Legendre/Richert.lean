@@ -50,17 +50,7 @@ private theorem extract {k : ℕ} (hk : 1000000000 ≤ k) {A : Finset ℕ}
     M ≤ 87 * ((A.filter (fun m => m.primeFactorsList.length ≤ 3)).card : ℚ) := by
   let B := A.filter (fun m => ¬m.primeFactorsList.length ≤ 3)
   have hb : 224*k*B.card ≤ ∑ m ∈ A, loss (40*k) (195*k) m := by
-    calc
-      _ = ∑ _m ∈ B, 224*k := by rw [sum_const,Nat.nsmul_eq_mul,Nat.mul_comm]
-      _ ≤ ∑ m ∈ B, loss (40*k) (195*k) m := by
-        apply sum_le_sum
-        intro m hm
-        obtain ⟨hA,hbad⟩ := mem_filter.mp hm
-        obtain ⟨hs,hav,hmax⟩ := h m hA
-        have := bad_cost (b := 195*k) (r := 4) hs hav hmax (by omega)
-        omega
-      _ ≤ ∑ m ∈ A, loss (40*k) (195*k) m :=
-        sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ => Nat.zero_le _
+    exact excess (by omega) h
   have hb' : (224:ℚ)*k*B.card ≤ ((∑ m ∈ A, loss (40*k) (195*k) m : ℕ) : ℚ) := by exact_mod_cast hb
   have hb'' : (224:ℚ)*B.card ≤ 195*(283/250)*M := by
     apply le_of_mul_le_mul_left _ (by exact_mod_cast (by omega : 0 < k) : 0 < (k:ℚ))
@@ -117,7 +107,7 @@ private theorem extract_count {n k x : ℕ} {A B : Finset ℕ}
       (Nat.pow_le_pow_left hu.le _)
   have hcost : M ≤ 87 * (B.card : ℚ) := hpay.trans
     (mul_le_mul_of_nonneg_left (by exact_mod_cast card_le_card hsub) (by norm_num))
-  exact count_of_cost (d := 87) hk hlog (by decide) (by exact_mod_cast hcost)
+  exact Mertens.count_of_cost (z:=40) (k:=k) (d := 87) (by omega) hlog (by decide) (by exact_mod_cast hcost)
 
 /-- The arithmetic target in one prescribed residue class. -/
 def goodResidue (n a L q r : ℕ) :=
@@ -227,17 +217,5 @@ theorem short_squarefree_P3 :
   have hh := h n hn a x 1 1 (by decide) (by decide) ha (by simpa) hw
   rw [Nat.mul_one] at hh
   exact hh.trans (Nat.mul_le_mul_left _ (card_le_card (filter_subset _ _)))
-
-/-- The strict square-window witness with no auxiliary parameters. -/
-theorem eventual_squarefree_P3 :
-    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∃ m : ℕ, n ^ 2 < m ∧ m < (n + 1) ^ 2 ∧ IsRoughP3 n m := by
-  obtain ⟨N,h⟩ := eventual_squarefree_P3_mod
-  refine ⟨N+1,?_⟩
-  intro n hn
-  obtain ⟨m,hlo,hhi,_,hs,hfew,hfac⟩ := h n (by omega) 1 1 (by decide)
-    (by rw [one_pow]; exact one_le_pow₀ (by omega)) (by decide)
-  have hm : 1 < m := ((show 1 ≤ n by omega).trans
-    (Nat.le_self_pow (by decide : 2 ≠ 0) n)).trans_lt hlo
-  exact ⟨m,hlo,hhi,hs,hfew,hfac _ (Nat.minFac_prime hm.ne') (Nat.minFac_dvd m)⟩
 
 end Legendre.Richert
