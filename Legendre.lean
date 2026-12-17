@@ -31,3 +31,5 @@ import Legendre.AnyMask
 import Legendre.Coprime
 import Legendre.PrimeClusters
 import Legendre.Quarter
+
+import Legendre.PrimeWindows.MultiscaleCofactors
