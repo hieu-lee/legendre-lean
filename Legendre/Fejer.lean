@@ -174,6 +174,14 @@ private theorem residual_deriv (q : ℕ) (t : ℝ) :
     field_simp
   rwa [he] at hd
 
+/-- The derivative of the truncated sine series has no constant term. -/
+theorem wave_deriv (q : ℕ) (t : ℝ) :
+    HasDerivAt (wave q) (kernel q t - 1) t := by
+  rw [show wave q = residual q - (fun x : ℝ => x-1/2) by
+    funext x
+    rw [Pi.sub_apply,residual,add_sub_cancel_left]]
+  exact (residual_deriv q t).sub ((hasDerivAt_id' t).sub_const (1/2))
+
 private theorem residual_sign {q : ℕ} (hq : 0 < q) {t : ℝ} (ht : 0 ≤ t) (hu : t ≤ 1/2) :
     -1/2 ≤ residual q t ∧ residual q t ≤ 0 := by
   have hmono : MonotoneOn (residual q) (Set.Icc (0:ℝ) (1/2)) := by

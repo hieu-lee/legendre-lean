@@ -7,16 +7,17 @@ import Legendre.Distribution
 Start well below the desired sieving threshold. For each new shell, the
 averaged quotient estimate pays for labels lost to that shell. Compare
 this loss with the *new* Euler product before paying for the next one.
-Only 80 local transitions are needed; each is certified over the rationals.
+Two cutoffs trade density for roughness. Both use the same 70-step proof,
+with every transition certified over the rationals.
 -/
 
 open Finset
 namespace Legendre.LinearSieve
 open Legendre.Rough Legendre.Repeated Legendre.Reciprocal
 
-private def mass (n k l : ℕ) := (2:ℚ)*n*density (through (2^(l*k)))
+private def mass (x k l : ℕ) := (x:ℚ)*density (through (2^(l*k)))
 
-private theorem mass_nonneg (n k l : ℕ) : 0 ≤ mass n k l :=
+private theorem mass_nonneg (x k l : ℕ) : 0 ≤ mass x k l :=
   mul_nonneg (by positivity) (density_pos (fun _ h => (mem_filter.mp h).2)).le
 
 /-- The first three terms of the exponential series price the gain in
@@ -59,20 +60,20 @@ private theorem update {a b F r R M N A B : ℚ} (ha : a ≤ 1) (hb : 0 ≤ b)
 
 private def shellCost (l u : ℕ) : ℚ := ((u-l:ℕ):ℚ)/l + 1/1000000
 
-private theorem step {k n l u s v : ℕ} (hk : 1000000 ≤ k) (hn : 0 < n)
-    (ht : Nat.log 2 n ≤ 10001*k) (hl : 1000 ≤ l) (hu : l ≤ u)
-    (hs : 2 ≤ s) (hv : l*s + 80 ≤ 80*v)
-    (hadm : admissible (Nat.log 2 n) k (u*k) (v*k)) (hc : ChildBounds k n l)
+private theorem step {k n l u s v a₀ x r₀ : ℕ} (hk : 1000000 ≤ k)
+    (seg : Segment k n a₀ x r₀) (hl : 1000 ≤ l) (hu : l ≤ u)
+    (hs : 2 ≤ s) (hv : l*s + 320 ≤ 320*v)
+    (hadm : admissible (Nat.log 2 n) (k+r₀) (u*k) (v*k)) (hc : ChildBounds k n l a₀ x)
     {a b : ℚ} (ha : a ≤ 1) (hb : 0 ≤ b)
-    (hstep : b ≤ (a-(1+fee false s)*shellCost l u-1/10000000)*gain (shellCost l u))
-    (hbase : a*mass n k l ≤ (clean n (2^(l*k))).card) :
-    b*mass n k u ≤ (clean n (2^(u*k))).card := by
+    (hstep : b ≤ (a-(1+fine_fee false s)*shellCost l u-1/10000000)*gain (shellCost l u))
+    (hbase : a*mass x k l ≤ (clipped a₀ x (2^(l*k))).card) :
+    b*mass x k u ≤ (clipped a₀ x (2^(u*k))).card := by
   let S := through (2^(l*k))
   let T := through (2^(u*k))
   let P := T \ S
   let r := ∑ p ∈ P, 1/(p:ℚ)
-  let A := clean n (2^(l*k))
-  let B := clean n (2^(u*k))
+  let A := clipped a₀ x (2^(l*k))
+  let B := clipped a₀ x (2^(u*k))
   have hsub : S ⊆ T := by
     intro p hp
     obtain ⟨hi,hp⟩ := mem_filter.mp hp
@@ -97,14 +98,14 @@ private theorem step {k n l u s v : ℕ} (hk : 1000000 ≤ k) (hn : 0 < n)
     have h₄ : (0:ℚ) < l := by linarith
     field_simp
     linarith only [mul_le_mul h₂ h₁ (by norm_num) h₄.le]
-  have hmass : gain r*mass n k u ≤ mass n k l := by
+  have hmass : gain r*mass x k u ≤ mass x k l := by
     have hmul : density P * density S = density T := prod_sdiff hsub
-    have he : mass n k u = density P * mass n k l := by
-      change 2*(n:ℚ)*density T = density P * (2*n*density S)
+    have he : mass x k u = density P * mass x k l := by
+      change (x:ℚ)*density T = density P * (x*density S)
       rw [← hmul,mul_left_comm]
     rw [he,← mul_assoc]
     exact mul_le_of_le_one_left (mass_nonneg _ _ _) (product_upper (fun p h => (hp p h).1))
-  refine update (A:=A.card) ha hb (le_add_of_nonneg_right (fee_nonneg false s))
+  refine update (A:=A.card) ha hb (le_add_of_nonneg_right (fine_fee_nonneg false s))
     (by unfold r; positivity) hu' hstep (mass_nonneg _ _ _) hmass hbase ?_
   have hcover : A ⊆ B ∪ P.biUnion (fun p => A.filter (p ∣ ·)) := by
     intro m hm
@@ -119,74 +120,96 @@ private theorem step {k n l u s v : ℕ} (hk : 1000000 ≤ k) (hn : 0 < n)
   have hc' : (A.card:ℚ) ≤ B.card + ∑ p ∈ P, ((A.filter (p ∣ ·)).card:ℚ) := by
     exact_mod_cast (card_le_card hcover).trans
       ((card_union_le _ _).trans (Nat.add_le_add_left card_biUnion_le _))
-  have hre := divisor_remainder (by omega) hn ht hadm
+  have hre := divisor_remainder (by omega) seg hadm
     (fun p h => ⟨(hp p h).1.one_lt,(hp p h).2.2⟩) (w:=fun _ => 1) (by simp)
   have hcut := hc s v hs hv P (fun _ => 1) (fun p h => ⟨(hp p h).1.pos,zero_le_one⟩) hre
   simp only [one_mul] at hcut
   exact hc'.trans (add_le_add_right hcut _)
 
-private def level (j : ℕ) := 1863 + 1471*j/80
-private def depth (j : ℕ) := (19998-level (j+1))/2
-private def steps (j : ℕ) := 80*(depth j-1)/level j
+/-- The higher target raises the least prime factor at the expense of density. -/
+def cutoff (high : Bool) : ℕ := if high then 4287 else 3334
+
+/-- Certified lower proportions in the two regimes. -/
+def retained (high : Bool) : ℚ := if high then 75130/100000 else 95071/100000
+
+private def level (high : Bool) (j : ℕ) :=
+  if high then 1909 + 2378*j/70 else 1843 + 1491*j/70
+
+private def depth (high : Bool) (j : ℕ) :=
+  min 9998 ((39993-4*level high (j+1))/3)
+
+private def steps (high : Bool) (j : ℕ) :=
+  320*(depth high j-1)/level high j
 
 /-- Lower multipliers in ten-millionths; only the one-step inequalities
 matter. No values of n are tested. -/
-private def floorRate (j : ℕ) : ℚ :=
-  (([9992484,9991658,9990798,9989823,9988880,9987887,9986754,9985658,9984404,
-     9983161,9981855,9980354,9978849,9977148,9975466,9973649,9971593,9969547,
-     9967374,9964914,9962456,9959674,9956887,9953918,9950557,9947182,9943444,
-     9939686,9935675,9931236,9926765,9921818,9916833,9911625,9905736,9899925,
-     9893718,9886854,9880076,9872583,9865016,9857107,9848365,9839725,9830176,
-     9820737,9810871,9799967,9789185,9777913,9765456,9753132,9739513,9726036,
-     9711940,9696379,9681336,9664767,9648440,9631461,9613177,9595210,9575522,
-     9556550,9536900,9515417,9494736,9473358,9450406,9427970,9403895,9380384,
-     9356511,9330524,9305552,9278391,9252301,9225834,9197078,9169468,9139902] : List ℕ).getD j 0 : ℚ)/10000000
+private def floorRate (high : Bool) (j : ℕ) : ℚ :=
+  let rows : List ℕ := if high then
+    [9990160,9988294,9986305,9984284,9982221,9980102,9977910,9975628,9973239,
+     9970726,9968064,9965242,9962224,9959000,9955540,9951811,9947810,9943485,
+     9938753,9933509,9927676,9921198,9914021,9906054,9897238,9887469,9876686,
+     9864772,9851665,9837233,9821417,9804072,9785038,9764251,9741537,9716700,
+     9690591,9661677,9630589,9597429,9562154,9524718,9485236,9443665,9399963,
+     9354084,9306154,9256132,9203976,9149640,9093266,9034621,8973850,8911110,
+     8846161,8779163,8709864,8638429,8564815,8489201,8411321,8331361,8249280,
+     8165037,8078587,7989885,7898883,7805796,7710584,7612932,7513064]
+  else
+    [9994054,9993259,9992460,9991654,9990770,9989944,9989105,9988180,9987305,
+     9986410,9985418,9984467,9983486,9982468,9981335,9980233,9979081,9977796,
+     9976530,9975205,9973721,9972248,9970696,9969065,9967238,9965413,9963487,
+     9961346,9959205,9956938,9954415,9951881,9949151,9946220,9942903,9939518,
+     9935895,9931791,9927611,9923131,9918080,9912925,9907423,9901549,9894960,
+     9888259,9881100,9873114,9865029,9856434,9846845,9837129,9826795,9815865,
+     9803666,9791362,9778341,9763886,9749296,9733943,9716941,9699943,9682151,
+     9663555,9643204,9622968,9601896,9578915,9556232,9532679,9507167]
+  (rows.getD j 0 : ℚ) / 10000000
 
+set_option maxHeartbeats 1600000 in
 private theorem certificate :
-    ∀ j : Fin 80,
-      let l := level j
-      let u := level (j.val+1)
-      let s := steps j
-      let v := depth j
-      1000 ≤ l ∧ l ≤ u ∧ l ≤ 4000 ∧ 2 ≤ s ∧ l*s+80 ≤ 80*v ∧
-      3*v+4*u+7 ≤ 40000 ∧ 2*v+u+2 ≤ 20000 ∧
-      floorRate j ≤ 1 ∧ 0 ≤ floorRate (j.val+1) ∧
-      floorRate (j.val+1) ≤
-        (floorRate j-(1+fee false s)*shellCost l u-1/10000000)*gain (shellCost l u) := by
+    ∀ high : Bool, ∀ j : Fin 70,
+      let l := level high j
+      let u := level high (j.val+1)
+      let s := steps high j
+      let v := depth high j
+      1000 ≤ l ∧ l ≤ u ∧ l ≤ 4500 ∧ 2 ≤ s ∧ l*s+320 ≤ 320*v ∧
+      3*v+4*u+7 ≤ 40000 ∧ v+1 ≤ 10000 ∧
+      floorRate high j ≤ 1 ∧ 0 ≤ floorRate high (j.val+1) ∧
+      floorRate high (j.val+1) ≤
+        (floorRate high j-(1+fine_fee false s)*shellCost l u-1/10000000)*gain (shellCost l u) := by
   decide +kernel
 
-/-- Lifting the lower estimate from the initial mask through 2^(1863k)
-beats direct sieving through 2^(3334k) at the same distribution level. -/
-theorem lifted_base : ∀ k n : ℕ, 1000000 ≤ k →
-    2^(10000*k) ≤ n → n < 2^(10001*k) →
-    (91398/100000:ℚ)*((2:ℚ)*n*density (through (2^(3334*k)))) ≤ (clean n (2^(3334*k))).card ∧
-      ChildBounds k n 3334 := by
-  have h := calibrated
-  intro k n hk hn hu
-  have hn0 := lt_of_lt_of_le (by positivity) hn
-  have ht := Nat.le_log_of_pow_le (by decide : 1 < 2) hn
-  have ht' : Nat.log 2 n ≤ 10001*k := (Nat.log_lt_of_lt_pow hn0.ne' hu).le
-  have hc := h k n (by omega) hn
-  have hh (j : ℕ) (hj : j ≤ 80) :
-      floorRate j * mass n k (level j) ≤ (clean n (2^(level j*k))).card := by
+/-- Uniform lifting from a small initial mask to either final cutoff. -/
+theorem lifted_base (high : Bool) : ∀ k n a₀ x r₀ : ℕ, 1000000 ≤ k → Segment k n a₀ x r₀ →
+    retained high*((x:ℚ)*density (through (2^(cutoff high*k)))) ≤
+      (clipped a₀ x (2^(cutoff high*k))).card ∧ ChildBounds k n (cutoff high) a₀ x := by
+  intro k n a₀ x r₀ hk seg
+  have ht := seg.deep
+  have hc := calibrated k n _ _ _ hk seg
+  have hh (j : ℕ) (hj : j ≤ 70) :
+      floorRate high j * mass x k (level high j) ≤ (clipped a₀ x (2^(level high j*k))).card := by
     induction j with
     | zero =>
-      have he : floorRate 0 ≤ 1-fee true 429-1/10000000 := by decide +kernel
+      let s := if high then 1676 else 1736
+      have he : floorRate high 0 ≤ 1-fine_fee true s-1/10000000 := by
+        unfold s
+        cases high <;> decide +kernel
       exact (mul_le_mul_of_nonneg_right he (mass_nonneg _ _ _)).trans
-        ((hc (level 0) (by decide) (by decide)).1 429 (by decide) (by decide))
+        ((hc (level high 0) (by cases high <;> decide) (by cases high <;> decide)).1 s
+          (by unfold s; cases high <;> decide) (by unfold s; cases high <;> decide))
     | succ j ih =>
-      have he := certificate ⟨j,by omega⟩
+      have he := certificate high ⟨j,by omega⟩
       simp only at he
       obtain ⟨h₁,h₂,h₃,h₄,h₅,h₆,h₇,ha,hb,hstep⟩ := he
-      have hadm : admissible (Nat.log 2 n) k (level (j+1)*k) (depth j*k) := by
+      have hadm : admissible (Nat.log 2 n) (k+r₀) (level high (j+1)*k) (depth high j*k) := by
         have h₈ := Nat.mul_le_mul_right k h₆
         have h₉ := Nat.mul_le_mul_right k h₇
-        simp only [add_mul,mul_assoc] at h₈ h₉
+        simp only [add_mul,mul_assoc,one_mul] at h₈ h₉
         right
         omega
-      exact step (by omega) hn0 ht' h₁ h₂ h₄ h₅ hadm (hc _ h₁ h₃).2 ha hb hstep (ih (by omega))
-  refine ⟨?_,(hc _ (by decide) (by decide)).2⟩
-  have he : (91398/100000:ℚ) ≤ floorRate 80 := by decide +kernel
-  exact (mul_le_mul_of_nonneg_right he (mass_nonneg _ _ _)).trans (hh 80 le_rfl)
+      exact step hk seg h₁ h₂ h₄ h₅ hadm (hc _ h₁ h₃).2 ha hb hstep (ih (by omega))
+  refine ⟨?_,(hc _ (by cases high <;> decide) (by cases high <;> decide)).2⟩
+  have he : retained high ≤ floorRate high 70 := by cases high <;> decide +kernel
+  rw [show cutoff high = level high 70 by cases high <;> decide]
+  exact (mul_le_mul_of_nonneg_right he (mass_nonneg _ _ _)).trans (hh 70 le_rfl)
 
 end Legendre.LinearSieve

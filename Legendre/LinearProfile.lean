@@ -1,237 +1,419 @@
 import Legendre.Rough
 
 /-!
-# A signed majorant for the dimension-one sieve
+# A signed majorant on a fine logarithmic grid
 
-One step is 1/80 of the logarithmic cost of the largest allowed prime.
-Deleting a prime reverses the sign of the discrepancy and costs 80 steps;
-cutting off a shell earns one step. The two profiles below are integer
-upper bounds in units of 10⁻⁷. The coefficient check is local: no prime,
-prime gap, square window or finite range of the conjecture is enumerated.
-Each row stores nine 10-digit coefficients, read from right to left.
-At step 560 both profiles continue by a common geometric ratio 56/57.
+One step buys 1/320 of the logarithmic cost of the largest allowed prime.
+For each sign we store only one knot every twenty steps, in billionths.
+On each cell the charge from the other sign is bounded by the chord
+through its knots; summing that chord gives a quadratic numerator for
+the current sign. Integer coefficient checks certify the resulting local
+inequalities, not any prime gap or finite set of square windows.
 -/
 
 namespace Legendre.LinearSieve
 
+/-- Each row stores nine ten-digit knots, read from right to left. -/
 private def table (neg : Bool) : List ℕ :=
   if neg then
-    List.replicate 18 0010000000_0010000000_0010000000_0010000000_0010000000_0010000000_0010000000_0010000000_0010000000 ++
-    [0008221757_0008401992_0008586554_0008775572_0008969178_0009167510_0009370712_0009578933_0009792328,
-    0006775347_0006921705_0007071423_0007224593_0007381312_0007541680_0007705799_0007873777_0008045725,
-    0005595404_0005715236_0005837717_0005962916_0006090904_0006221755_0006355545_0006492352_0006632258,
-    0004625740_0004724505_0004825387_0004928437_0005033709_0005141259_0005251143_0005363421_0005478154,
-    0003824193_0003906024_0003989564_0004074854_0004161935_0004250850_0004341642_0004434357_0004529040,
-    0003158567_0003226641_0003296110_0003367005_0003439359_0003513204_0003588575_0003665506_0003744033,
-    0002603917_0002660712_0002718656_0002777772_0002838087_0002899626_0002962416_0003026484_0003091858,
-    0002140655_0002188129_0002236555_0002285953_0002336343_0002387746_0002440183_0002493676_0002548246,
-    0001753217_0001792932_0001833442_0001874763_0001916911_0001959903_0002003756_0002048487_0002094114,
-    0001429121_0001462336_0001496219_0001530782_0001566039_0001602004_0001638690_0001676111_0001714282,
-    0001158255_0001185993_0001214295_0001243172_0001272634_0001302693_0001333359_0001364645_0001396562,
-    0000932361_0000955462_0000979041_0001003108_0001027671_0001052739_0001078322_0001104429_0001131070,
-    0000744648_0000763803_0000783366_0000803345_0000823746_0000844577_0000865846_0000887561_0000909730,
-    0000589488_0000605273_0000621408_0000637898_0000654749_0000671968_0000689561_0000707534_0000725894,
-    0000462191_0000475087_0000488283_0000501784_0000515595_0000529721_0000544168_0000558941_0000574046,
-    0000358829_0000369240_0000379909_0000390840_0000402038_0000413508_0000425253_0000437279_0000449590,
-    0000276088_0000284354_0000292843_0000301559_0000310505_0000319686_0000329105_0000338766_0000348673,
-    0000211163_0000217574_0000224179_0000230980_0000237980_0000245183_0000252592_0000260210_0000268041,
-    0000161260_0000166172_0000171231_0000176442_0000181809_0000187337_0000193031_0000198897_0000204939,
-    0000123000_0000126768_0000130648_0000134644_0000138760_0000142999_0000147364_0000151860_0000156491,
-    0000093649_0000096539_0000099516_0000102582_0000105740_0000108992_0000112341_0000115790_0000119342,
-    0000071136_0000073352_0000075635_0000077986_0000080408_0000082902_0000085471_0000088117_0000090842,
-    0000053886_0000055583_0000057331_0000059132_0000060987_0000062898_0000064867_0000066895_0000068984,
-    0000040691_0000041988_0000043324_0000044701_0000046120_0000047582_0000049088_0000050640_0000052239,
-    0000030623_0000031611_0000032630_0000033680_0000034762_0000035877_0000037027_0000038212_0000039433,
-    0000022964_0000023714_0000024488_0000025286_0000026109_0000026957_0000027832_0000028734_0000029664,
-    0000017159_0000017727_0000018313_0000018917_0000019540_0000020183_0000020846_0000021530_0000022236,
-    0000012778_0000013206_0000013647_0000014103_0000014573_0000015058_0000015559_0000016076_0000016609,
-    0000009488_0000009808_0000010139_0000010481_0000010834_0000011198_0000011574_0000011963_0000012364,
-    0000007029_0000007268_0000007515_0000007770_0000008034_0000008306_0000008587_0000008878_0000009178,
-    0000005200_0000005377_0000005560_0000005750_0000005946_0000006149_0000006358_0000006574_0000006798,
-    0000003847_0000003978_0000004113_0000004253_0000004398_0000004548_0000004703_0000004863_0000005029,
-    0000002850_0000002946_0000003046_0000003149_0000003256_0000003366_0000003480_0000003598_0000003720,
-    0000002117_0000002188_0000002261_0000002337_0000002415_0000002496_0000002580_0000002667_0000002757,
-    0000001577_0000001629_0000001683_0000001739_0000001797_0000001857_0000001919_0000001983_0000002049,
-    0000001183_0000001221_0000001260_0000001301_0000001343_0000001387_0000001432_0000001479_0000001527,
-    0000000893_0000000921_0000000950_0000000980_0000001011_0000001043_0000001076_0000001110_0000001146,
-    0000000680_0000000701_0000000722_0000000744_0000000767_0000000791_0000000815_0000000840_0000000866,
-    0000000523_0000000538_0000000554_0000000570_0000000587_0000000604_0000000622_0000000641_0000000660,
-    0000000407_0000000418_0000000430_0000000442_0000000454_0000000467_0000000480_0000000494_0000000508,
-    0000000320_0000000328_0000000337_0000000346_0000000355_0000000365_0000000375_0000000385_0000000396,
-    0000000256_0000000262_0000000268_0000000275_0000000282_0000000289_0000000296_0000000304_0000000312,
-    0000000207_0000000212_0000000217_0000000222_0000000227_0000000232_0000000238_0000000244_0000000250,
-    0000000170_0000000174_0000000178_0000000182_0000000186_0000000190_0000000194_0000000198_0000000202,
-    0000000160_0000000163_0000000166]
+    [1000000000_1000000000_1000000000_1000000000_1000000000_1000000000_1000000000_1000000000_1000000000,
+    0902508267_1007921369_1000000000_1000000000_1000000000_1000000000_1000000000_1000000000_1000000000,
+    0344576320_0383304492_0426262497_0473976382_0527055112_0586207056_0652260553_0726189794_0809147716,
+    0126949578_0142635226_0159972000_0179126697_0200286506_0223662057_0249491022_0278042383_0309621523,
+    0039870984_0045870877_0052611258_0060157294_0068580785_0077960971_0088385454_0099951260_0112766060,
+    0010415636_0012125649_0014108262_0016407206_0019073681_0022167792_0025747783_0029860996_0034552336,
+    0002550334_0002994356_0003511709_0004113881_0004814134_0005627787_0006572559_0007668963_0008940783,
+    0000574698_0000680204_0000804749_0000951530_0001124234_0001327115_0001565075_0001843762_0002169683,
+    0000129339_0000151735_0000178415_0000210193_0000248028_0000293046_0000346561_0000410106_0000485463,
+    0000036379_0000041045_0000046591_0000053187_0000061037_0000070381_0000081507_0000094757_0000110539,
+    0000016527_0000017590_0000018829_0000020278_0000021979_0000023981_0000026344_0000029139_0000032450,
+    0000011357_0000011703_0000012085_0000012509_0000012984_0000013519_0000014125_0000014817_0000015611,
+    0000010000_0000010233_0000010483_0000010751_0000011041]
   else
-    [0349425151_0400918726_0469634233_0565946328_0710656461_0952487489_1438592282_0010000000_0010000000,
-    0158917117_0169487650_0181469470_0195165427_0210971701_0229416752_0251221557_0277396062_0309400078,
-    0100400792_0104820360_0109608532_0114813429_0120491929_0126711755_0133554186_0141117631_0149522394,
-    0071995780_0074408841_0076968236_0079687694_0082582714_0085670864_0088972137_0092509383_0096308842,
-    0055216285_0056733649_0058323303_0059990539_0061741178_0063581640_0065519019_0067561178_0069716853,
-    0044137637_0045179146_0046261515_0047387196_0048558842_0049779327_0051051770_0052379560_0053766389,
-    0036276407_0037035286_0037819469_0038630244_0039468986_0040337168_0041236368_0042168278_0043134716,
-    0030408726_0030986159_0031580334_0032191990_0032821910_0033470924_0034139914_0034829816_0035541627,
-    0025861603_0026315663_0026781368_0027259173_0027749555_0028253017_0028770090_0029301333_0029847337,
-    0022234329_0022600712_0022975519_0023359045_0023751597_0024153498_0024565086_0024986715_0025418757,
-    0019273426_0019575277_0019883417_0020198046_0020519371_0020847607_0021182980_0021525726_0021876090,
-    0016810711_0017063690_0017321489_0017584247_0017852108_0018125222_0018403745_0018687840_0018977675,
-    0014730207_0014945290_0015164147_0015386878_0015613588_0015844383_0016079375_0016318680_0016562417,
-    0012949343_0013134449_0013322565_0013513765_0013708126_0013905727_0014106650_0014310979_0014518801,
-    0011407735_0011568720_0011732145_0011898065_0012066538_0012237623_0012411382_0012587878_0012767176,
-    0010060201_0010201490_0010344784_0010490125_0010637558_0010787128_0010938882_0011092868_0011249135,
-    0008872266_0008997265_0009123931_0009252297_0009382398_0009514269_0009647947_0009783469_0009920874,
-    0007817160_0007928532_0008041305_0008155505_0008271160_0008388298_0008506948_0008627139_0008748901,
-    0006873782_0006973639_0007074685_0007176941_0007280430_0007385173_0007491194_0007598516_0007707163,
-    0006025281_0006115321_0006206379_0006298472_0006391617_0006485833_0006581138_0006677552_0006775093,
-    0005258027_0005339630_0005422110_0005505482_0005589761_0005674961_0005761097_0005848185_0005936241,
-    0004560887_0004635185_0004710245_0004786079_0004862699_0004940117_0005018346_0005097399_0005177288,
-    0003924667_0003992599_0004061197_0004130471_0004200431_0004271087_0004342450_0004414530_0004487339,
-    0003341716_0003404067_0003467003_0003530533_0003594665_0003659408_0003724771_0003790762_0003857391,
-    0002805614_0002863044_0002920991_0002979463_0003038466_0003098008_0003158097_0003218739_0003279943,
-    0002310930_0002363999_0002417528_0002471522_0002525988_0002580932_0002636360_0002692279_0002748695,
-    0001853044_0001902231_0001951828_0002001840_0002052273_0002103131_0002154420_0002206146_0002258314,
-    0001464396_0001503144_0001542927_0001583775_0001625720_0001668793_0001713027_0001758456_0001805116,
-    0001157749_0001188382_0001219819_0001252084_0001285199_0001319188_0001354077_0001389890_0001426654,
-    0000914887_0000939181_0000964106_0000989679_0001015918_0001042840_0001070465_0001098811_0001127899,
-    0000722043_0000741351_0000761157_0000781474_0000802315_0000823694_0000845626_0000868125_0000891207,
-    0000568681_0000584042_0000599798_0000615959_0000632536_0000649539_0000666980_0000684870_0000703220,
-    0000446651_0000458873_0000471410_0000484270_0000497461_0000510991_0000524869_0000539104_0000553705,
-    0000349595_0000359312_0000369280_0000379506_0000389996_0000400757_0000411796_0000423120_0000434736,
-    0000272503_0000280214_0000288126_0000296245_0000304576_0000313124_0000321894_0000330892_0000340124,
-    0000211410_0000217512_0000223776_0000230206_0000236806_0000243580_0000250532_0000257667_0000264989,
-    0000163157_0000167968_0000172909_0000177983_0000183193_0000188543_0000194036_0000199676_0000205466,
-    0000125202_0000128978_0000132858_0000136844_0000140940_0000145148_0000149471_0000153911_0000158472,
-    0000095507_0000098453_0000101482_0000104597_0000107799_0000111091_0000114475_0000117953_0000121528,
-    0000072420_0000074703_0000077052_0000079470_0000081957_0000084516_0000087149_0000089857_0000092642,
-    0000054602_0000056358_0000058166_0000060028_0000061946_0000063921_0000065954_0000068047_0000070202,
-    0000040960_0000042299_0000043679_0000045102_0000046569_0000048081_0000049639_0000051244_0000052898,
-    0000030606_0000031618_0000032662_0000033740_0000034852_0000035999_0000037182_0000038403_0000039662,
-    0000022812_0000023571_0000024355_0000025165_0000026001_0000026864_0000027755_0000028675_0000029625,
-    0000016981_0000017548_0000018133_0000018738_0000019363_0000020009_0000020676_0000021365_0000022077,
-    0000012633_0000013056_0000013493_0000013944_0000014410_0000014891_0000015388_0000015902_0000016433,
-    0000009392_0000009707_0000010032_0000010368_0000010715_0000011074_0000011445_0000011828_0000012224,
-    0000006977_0000007212_0000007454_0000007704_0000007963_0000008230_0000008506_0000008792_0000009087,
-    0000005181_0000005355_0000005535_0000005721_0000005913_0000006112_0000006318_0000006530_0000006750,
-    0000003846_0000003975_0000004109_0000004247_0000004390_0000004538_0000004691_0000004849_0000005012,
-    0000002857_0000002953_0000003052_0000003154_0000003260_0000003370_0000003483_0000003600_0000003721,
-    0000002124_0000002195_0000002268_0000002344_0000002422_0000002503_0000002587_0000002674_0000002764,
-    0000001584_0000001636_0000001690_0000001746_0000001804_0000001864_0000001926_0000001990_0000002056,
-    0000001186_0000001224_0000001264_0000001305_0000001348_0000001392_0000001438_0000001485_0000001534,
-    0000000895_0000000923_0000000952_0000000982_0000001013_0000001045_0000001078_0000001113_0000001149,
-    0000000681_0000000702_0000000723_0000000745_0000000768_0000000792_0000000817_0000000842_0000000868,
-    0000000523_0000000538_0000000554_0000000570_0000000587_0000000605_0000000623_0000000642_0000000661,
-    0000000407_0000000418_0000000430_0000000442_0000000454_0000000467_0000000480_0000000494_0000000508,
-    0000000320_0000000328_0000000337_0000000346_0000000355_0000000365_0000000375_0000000385_0000000396,
-    0000000256_0000000262_0000000268_0000000275_0000000282_0000000289_0000000296_0000000304_0000000312,
-    0000000207_0000000212_0000000217_0000000222_0000000227_0000000232_0000000238_0000000244_0000000250,
-    0000000170_0000000174_0000000178_0000000182_0000000186_0000000190_0000000194_0000000198_0000000202,
-    0000000160_0000000163_0000000166]
+    [1380198297_1483689680_1596589798_1720242820_1856261762_2006599241_2173641813_2360337608_2570371836,
+    0731033632_0785130124_0842716825_0904142767_0969805127_1040157823_1115722023_1197099077_1284986556,
+    0360089018_0393262730_0428095170_0464713934_0503260052_0543889801_0586776821_0632114597_0680119380,
+    0128191212_0146150250_0166646837_0190074346_0215395616_0241817835_0269414401_0298265384_0328458305,
+    0038684639_0044333991_0050753185_0058045626_0066329758_0075741603_0086437807_0098599314_0112435820,
+    0010619011_0012344008_0014322492_0016587785_0019177438_0022133823_0025504820_0029344616_0033714637,
+    0002539166_0002991940_0003522692_0004143282_0004866980_0005708635_0006684875_0007814332_0009117896,
+    0000571794_0000675382_0000797625_0000941806_0001111788_0001312120_0001548163_0001826245_0002153763,
+    0000130092_0000152671_0000179504_0000211365_0000249163_0000293966_0000347028_0000409819_0000484066,
+    0000036309_0000040982_0000046549_0000053183_0000061092_0000070522_0000081762_0000095156_0000111107,
+    0000016525_0000017584_0000018817_0000020258_0000021949_0000023941_0000026293_0000029078_0000032382,
+    0000011359_0000011706_0000012088_0000012513_0000012988_0000013523_0000014129_0000014820_0000015612,
+    0000010000_0000010233_0000010483_0000010752_0000011043]
 
-private def entry (neg : Bool) (s : ℕ) :=
-  (table neg).getD (s/9) 0 / 10^(10 * (s%9)) % 10^10
+private def knot (neg : Bool) (i : ℕ) :=
+  (table neg).getD ((i-16)/9) 0 / 10^(10 * ((i-16)%9)) % 10^10
+
+private def width (s : ℕ) := 50*max s 1 - 1
+
+private def bottom (s : ℕ) :=
+  if 2560 ≤ s then 1000000000 * 320^(s-2560)
+  else 40*width s*1000000000
+
+private def flat (neg : Bool) (i : ℕ) := !neg && i < 48
+private def left (neg : Bool) (i : ℕ) :=
+  if flat neg i then 1000000000 else knot (!neg) (i-16)
+private def right (neg : Bool) (i : ℕ) :=
+  if flat neg i then 1000000000 else knot (!neg) (i-15)
+
+private def cell (neg : Bool) (i m : ℕ) :=
+  40*width (20*(i+1))*knot neg (i+1) +
+    50*(20-m)*((21-m)*left neg i+(19+m)*right neg i)
 
 private def top (neg : Bool) (s : ℕ) :=
-  entry neg (min s 560) * 56^(s-560)
+  if 2560 ≤ s then 10000 * 319^(s-2560)
+  else if neg && s < 640 then bottom s
+  else if s < 320 then 40*(15999*knot false 16 + 50*(320-s)*1000000000)
+  else cell neg (s/20) (s%20)
 
-private def bottom (s : ℕ) := 10000000 * 57^(s-560)
+/-- Relative error charged to the lower (true) or upper (false) count. -/
+def fine_fee (neg : Bool) (s : ℕ) : ℚ := (top neg s : ℚ) / bottom s
 
-/-- Relative error charged to either the lower (true) or upper (false) count. -/
-def fee (neg : Bool) (s : ℕ) : ℚ := (top neg s : ℚ) / bottom s
+/-- The subgrid at 1/80 resolution, also used by the translate sieve. -/
+def fee (neg : Bool) (s : ℕ) : ℚ := fine_fee neg (4*s)
 
-private def d (s : ℕ) : ℕ := 50 * min s 560 + 49
+private def d (s : ℕ) : ℕ := 50 * min s 2560 + 49
 
-private def check (neg : Bool) (s : ℕ) : Bool :=
-  decide (0 < top neg s ∧
-    ((neg = true ∧ bottom s ≤ top neg s) ∨
-     ((82 ≤ s ∨ neg = false) ∧
-      (d s * top neg (s+1) * bottom (s-80) + 50 * top (!neg) (s-80) * bottom (s+1))
-        * bottom s ≤
-      (d s-50) * top neg s * (bottom (s+1) * bottom (s-80)))))
+private def active (neg : Bool) (i : ℕ) : Prop :=
+  16 ≤ i ∧ i < 128 ∧ (neg = false ∨ 32 ≤ i)
 
-set_option maxRecDepth 8192 in
-private theorem checked : (List.range 638).all
-    (fun s => check true (s+2) && check false (s+2)) = true := by decide +kernel
+private theorem data :
+    ∀ i : Fin 112, ∀ neg : Bool, let j := i.val+16
+      (neg = false ∨ 32 ≤ j) →
+      (knot neg (j+1) ≤ knot neg j ∧ right neg j ≤ left neg j ∧
+       cell neg j 0 ≤ 40 * width (20*j) * knot neg j ∧
+       1000000000 ≤ knot neg (j+1) * 2^(20*j/164) * 16 ∧
+       (112 ≤ j → knot neg j ≤ 20000)) := by
+  decide +kernel
 
-private theorem checked_at {s : ℕ} (hs : 2 ≤ s) (hu : s < 640) (neg : Bool) :
-    0 < top neg s ∧
-    ((neg = true ∧ bottom s ≤ top neg s) ∨
-     ((82 ≤ s ∨ neg = false) ∧
-      (d s * top neg (s+1) * bottom (s-80) + 50 * top (!neg) (s-80) * bottom (s+1))
-        * bottom s ≤
-      (d s-50) * top neg s * (bottom (s+1) * bottom (s-80)))) := by
-  have hc := List.all_eq_true.mp checked (s-2) (List.mem_range.mpr (by omega))
-  rw [Nat.sub_add_cancel hs, Bool.and_eq_true] at hc
-  exact of_decide_eq_true (by cases neg; exact hc.2; exact hc.1)
+private theorem nodes {i : ℕ} {neg : Bool} (h : active neg i) :
+    knot neg (i+1) ≤ knot neg i ∧ right neg i ≤ left neg i ∧
+    cell neg i 0 ≤ 40 * width (20*i) * knot neg i ∧
+    1000000000 ≤ knot neg (i+1) * 2^(20*i/164) * 16 ∧
+    (112 ≤ i → knot neg i ≤ 20000) := by
+  have hc := data ⟨i-16,by have := h.2.1; omega⟩ neg
+  dsimp only at hc
+  rw [Nat.sub_add_cancel h.1] at hc
+  exact hc h.2.2
 
-theorem fee_nonneg (neg : Bool) (s : ℕ) : 0 ≤ fee neg s := by
-  exact div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+private theorem denom (j : ℕ) : (0 : ℚ) < bottom j := by
+  have hw : 0 < width j := by unfold width; omega
+  unfold bottom
+  split <;> positivity
 
-theorem fee_seed {s : ℕ} (hs : 2 ≤ s) (neg : Bool) : 1 ≤ fee neg s * (57/56:ℚ)^s * 10000000 := by
-  have hp := (checked_at (s := min s 560) (by omega) (by omega) neg).1
-  have ht : 1 ≤ entry neg (min s 560) := by
-    simpa only [top, min_assoc, min_self, Nat.sub_eq_zero_of_le (min_le_right s 560),
-      pow_zero, mul_one] using hp
-  have he : fee neg s * (57/56:ℚ)^(s-560) * 10000000 = entry neg (min s 560) := by
-    rw [fee, top, bottom, div_pow]
-    push_cast
-    field_simp
-  have hh : (1:ℚ) ≤ entry neg (min s 560) := by exact_mod_cast ht
-  rw [← he] at hh
-  exact hh.trans (mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (by norm_num) (Nat.sub_le _ _))
-      (fee_nonneg neg s)) (by norm_num))
+theorem fine_fee_nonneg (neg : Bool) (s : ℕ) : 0 ≤ fine_fee neg s :=
+  div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
 
-private theorem tail {s : ℕ} (hs : 560 ≤ s) (neg : Bool) :
-    fee neg s = 160/10000000 * (56/57:ℚ)^(s-560) := by
-  have he : entry neg 560 = 160 := by cases neg <;> decide +kernel
-  rw [fee, top, bottom, min_eq_right hs, he, div_pow]
+theorem fee_nonneg (neg : Bool) (s : ℕ) : 0 ≤ fee neg s :=
+  fine_fee_nonneg _ _
+
+private theorem tail {s : ℕ} (hs : 2560 ≤ s) (neg : Bool) :
+    fine_fee neg s = 1/100000 * (319/320:ℚ)^(s-2560) := by
+  rw [fine_fee,top,bottom,if_pos hs,if_pos hs,div_pow]
   push_cast
   ring
 
+private def paid (neg : Bool) (s : ℕ) : ℚ :=
+  40000000000 * (50*(s:ℚ)-1) * fine_fee neg s
+
+private theorem scaled {s : ℕ} (hs : 2 ≤ s) (hu : s < 2560) (neg : Bool) :
+    paid neg s = top neg s := by
+  have hw : (bottom s : ℚ) = 40000000000 * (50*(s:ℚ)-1) := by
+    rw [bottom,if_neg hu.not_ge,width,max_eq_left (by omega)]
+    push_cast [Nat.cast_sub (by omega : 1 ≤ 50*s)]
+    ring
+  rw [paid,fine_fee,←hw,mul_div_cancel₀ _ (denom _).ne']
+
+private theorem low {s : ℕ} (hs : s < 640) : fine_fee true s = 1 := by
+  rw [fine_fee,top,if_neg (by omega : ¬2560 ≤ s),if_pos (by simp [hs])]
+  exact div_self (denom _).ne'
+
+private def weight (i m : ℕ) : ℚ := 50*(20*(i:ℚ)+m)-1
+
+private def form (neg : Bool) (i m : ℕ) : ℚ :=
+  40*weight i 20*knot neg (i+1) +
+    50*(20-(m:ℚ))*((21-(m:ℚ))*left neg i+(19+(m:ℚ))*right neg i)
+
+private theorem cell_cast {i m : ℕ} (hi : 16 ≤ i) (hm : m ≤ 20) (neg : Bool) :
+    (cell neg i m : ℚ) = form neg i m := by
+  rw [cell,width,max_eq_left (by omega)]
+  push_cast [Nat.cast_sub (by omega : 1 ≤ 50*(20*(i+1))),
+    Nat.cast_sub (by omega : m ≤ 20),Nat.cast_sub (by omega : m ≤ 21)]
+  unfold form weight
+  push_cast
+  ring
+
+private theorem paid_cell {neg : Bool} {i m : ℕ} (h : active neg i) (hm : m < 20) :
+    paid neg (20*i+m) = form neg i m := by
+  obtain ⟨hl,hu,hh⟩ := h
+  have hn : ¬(neg && decide (20*i+m < 640)) = true := by
+    rcases hh with rfl|hh
+    · simp
+    · simp [show ¬20*i+m < 640 by omega]
+  rw [scaled (by omega) (by omega),top,if_neg (by omega : ¬2560 ≤ 20*i+m),if_neg hn,
+    if_neg (by omega : ¬20*i+m < 320),show (20*i+m)/20=i by omega,
+    show (20*i+m)%20=m by omega,cell_cast hl hm.le]
+
+private theorem boundary {neg : Bool} {i : ℕ} (h : active neg i) :
+    form neg i 0 ≤ 40 * weight i 0 * knot neg i := by
+  have hh := Nat.cast_le (α:=ℚ) |>.mpr (nodes h).2.2.1
+  have hi := h.1
+  rw [cell_cast hi (by omega),width,max_eq_left (by omega)] at hh
+  push_cast [Nat.cast_sub (by omega : 1 ≤ 50*(20*i))] at hh
+  simpa only [weight,Nat.cast_zero,add_zero] using hh
+
+private theorem paid_node {neg : Bool} {i : ℕ} (hl : 16 ≤ i) (hu : i ≤ 128)
+    (hg : neg = false ∨ 32 ≤ i) :
+    paid neg (20*i) ≤ 40 * weight i 0 * knot neg i := by
+  rcases hu.eq_or_lt with rfl|h
+  · have he : knot neg 128 = 10000 := by cases neg <;> decide +kernel
+    rw [paid,tail (by decide),he,weight]
+    norm_num
+  have hh : active neg i := ⟨hl,h,hg⟩
+  simpa only [add_zero] using (paid_cell hh (m:=0) (by decide)).trans_le (boundary hh)
+
+private theorem next_cell {neg : Bool} {i m : ℕ} (h : active neg i) (hm : m < 20) :
+    paid neg (20*i+m+1) ≤ form neg i (m+1) := by
+  by_cases hh : m+1 < 20
+  · rw [add_assoc,paid_cell h hh]
+  have hi := h.1
+  have hi' := h.2.1
+  have hn := paid_node (neg:=neg) (i:=i+1) (by omega) (by omega)
+    (h.2.2.imp_right fun h => by omega)
+  rw [add_assoc,show m+1=20 by omega,show 20*i+20=20*(i+1) by ring]
+  refine hn.trans_eq ?_
+  unfold form weight
+  push_cast
+  ring
+
+/-- The weighted quadratic stays below the chord through its endpoint
+quotes. The gap splits into the start slack and two nonnegative
+multiples of m(20−m), one from each sign. -/
+private theorem chord {neg : Bool} {i m : ℕ} (h : active neg i) (hm : m < 20) :
+    20000000000 * fine_fee neg (20*i+m) ≤
+      (20-(m:ℚ))*knot neg i + (m:ℚ)*knot neg (i+1) := by
+  have hi := h.1
+  have hp : (0:ℚ) < 2 * weight i m := by
+    unfold weight
+    linarith only [show (16:ℚ) ≤ i by exact_mod_cast hi, Nat.cast_nonneg (α:=ℚ) m]
+  have h₀ : (0:ℚ) ≤ 20 - m := sub_nonneg.mpr (by exact_mod_cast hm.le)
+  have hc := mul_le_mul_of_nonneg_left (boundary h) h₀
+  have h₁ := mul_le_mul_of_nonneg_left (Nat.cast_le (α:=ℚ) |>.mpr (nodes h).1)
+    (mul_nonneg (Nat.cast_nonneg (α:=ℚ) m) h₀)
+  have h₂ := mul_le_mul_of_nonneg_left (Nat.cast_le (α:=ℚ) |>.mpr (nodes h).2.1)
+    (mul_nonneg (Nat.cast_nonneg (α:=ℚ) m) h₀)
+  have he := paid_cell h hm
+  apply le_of_mul_le_mul_left _ hp
+  unfold paid form weight at he
+  unfold form weight at hc
+  unfold weight
+  push_cast at he hc
+  linarith only [hc,h₁,h₂,he]
+
+/-- One step down the quadratic pays precisely for the other sign's
+chord, including the boundary between two cells. -/
+private theorem parent {neg : Bool} {i m : ℕ} (h : active neg i) (hm : m < 20) :
+    paid neg (20*i+m+1) + 2000000000000 * fine_fee (!neg) (20*i+m-320) ≤
+      paid neg (20*i+m) := by
+  have hu : 20000000000 * fine_fee (!neg) (20*i+m-320) ≤
+      (20-(m:ℚ))*left neg i + (m:ℚ)*right neg i := by
+    by_cases hz : flat neg i
+    · have h₁ : neg = false ∧ i < 48 := by simpa [flat] using hz
+      rw [left,right,if_pos hz,if_pos hz,h₁.1,Bool.not_false,low (by have := h₁.2;omega)]
+      push_cast
+      linarith
+    have hh : active (!neg) (i-16) := by
+      unfold flat at hz
+      obtain ⟨h₁,h₂,h₃⟩ := h
+      unfold active
+      cases neg <;> simp at hz h₃ ⊢ <;> omega
+    rw [left,right,if_neg hz,if_neg hz,show 20*i+m-320=20*(i-16)+m by have := h.1;omega,
+      show i-15=i-16+1 by have := h.1;omega]
+    exact chord hh hm
+  have hn := next_cell h hm
+  rw [paid_cell h hm]
+  unfold form at hn ⊢
+  push_cast at hn
+  linarith only [hu,hn]
+
+private theorem small_paid {s : ℕ} (hl : 2 ≤ s) (hu : s < 320) :
+    paid false s = 40*(15999*(knot false 16:ℚ) + 50*(320-(s:ℚ))*1000000000) := by
+  rw [scaled hl (by omega),top,if_neg (by omega : ¬2560 ≤ s),if_neg (by simp),if_pos hu]
+  push_cast [Nat.cast_sub hu.le]
+  rfl
+
+private theorem small_next {s : ℕ} (hl : 2 ≤ s) (hu : s < 320) :
+    paid false (s+1) + 2000000000000 * fine_fee true (s-320) ≤ paid false s := by
+  rw [small_paid hl hu,low (by omega)]
+  by_cases h : s+1 < 320
+  · rw [small_paid (by omega) h,Nat.cast_add,Nat.cast_one]
+    linarith
+  have hh := paid_node (neg:=false) (i:=16) (by decide) (by decide) (by simp)
+  have he : s=319 := by omega
+  subst s
+  change paid false 320 + _ ≤ _
+  norm_num [weight] at hh ⊢
+  linarith only [hh]
+
+private theorem ordinary {s : ℕ} (hs : 2 ≤ s) (hu : s < 2560) (neg : Bool)
+    (hh : neg = false ∨ 640 ≤ s) :
+    paid neg (s+1) + 2000000000000 * fine_fee (!neg) (s-320) ≤ paid neg s := by
+  by_cases hl : 320 ≤ s
+  · let i := s/20
+    let m := s%20
+    have h : active neg i :=
+      ⟨by unfold i; omega,by unfold i; omega,hh.imp_right fun h => by unfold i;omega⟩
+    simpa only [show 20*i+m=s by unfold i m;omega] using parent h (m:=m) (by unfold m;omega)
+  have hz : neg = false := hh.resolve_right (by omega)
+  subst neg
+  exact small_next hs (by omega)
+
+private theorem knot_lower {neg : Bool} {i m : ℕ} (h : active neg i) (hm : m < 20) :
+    (knot neg (i+1):ℚ) ≤ 1000000000 * fine_fee neg (20*i+m) := by
+  have he := paid_cell h hm
+  have hpos : (0:ℚ) < 40*weight i m := by
+    unfold weight
+    linarith only [show (16:ℚ) ≤ i by exact_mod_cast h.1,Nat.cast_nonneg (α:=ℚ) m]
+  have hw : weight i m ≤ weight i 20 := by
+    unfold weight
+    push_cast
+    linarith only [show (m:ℚ) ≤ 20 by exact_mod_cast hm.le]
+  have hk := mul_le_mul_of_nonneg_right hw (Nat.cast_nonneg (α:=ℚ) (knot neg (i+1)))
+  have hh : (40:ℚ)*weight i 20*knot neg (i+1) ≤ form neg i m := by
+    have hm' : (m:ℚ) ≤ 20 := by exact_mod_cast hm.le
+    have hm₁ : (0:ℚ) ≤ 20-m := by linarith
+    have hm₂ : (0:ℚ) ≤ 21-m := by linarith
+    exact le_add_of_nonneg_right (by positivity)
+  apply le_of_mul_le_mul_left _ hpos
+  unfold weight at hk hh ⊢
+  unfold paid at he
+  push_cast at he
+  linarith only [he,hh,hk]
+
+private theorem seed_helper {s : ℕ} {a e : ℕ} (ha : 1000000000 ≤ a * 2^e * 16)
+    (he : e ≤ s/164) {x : ℚ} (hx : (a:ℚ) ≤ 1000000000*x) :
+    1 ≤ x*(117/115:ℚ)^(s/4)*16 := by
+  have hb : (2:ℚ)^e ≤ (117/115:ℚ)^(s/4) := by
+    refine le_trans (pow_le_pow_left₀ (by norm_num)
+      (by decide +kernel : (2:ℚ) ≤ (117/115)^41) _) ?_
+    rw [←pow_mul]
+    exact pow_le_pow_right₀ (by norm_num) (by omega)
+  have h₀ : (1000000000:ℚ) ≤ a*2^e*16 := by exact_mod_cast ha
+  have hh := mul_le_mul hx hb (by positivity) (le_trans (Nat.cast_nonneg _) hx)
+  linarith only [h₀,hh]
+
+private theorem seed_cell {neg : Bool} {s : ℕ} (hs : 2 ≤ s) (hu : s < 2560) :
+    1 ≤ fine_fee neg s * (117/115:ℚ)^(s/4) * 16 := by
+  by_cases ho : neg = true ∧ s < 640
+  · rw [ho.1,low ho.2,one_mul]
+    exact le_trans (one_le_pow₀ (by norm_num)) (le_mul_of_one_le_right (by positivity) (by norm_num))
+  by_cases hl : 320 ≤ s
+  · let i := s/20
+    let m := s%20
+    have h : active neg i := by
+      unfold active i
+      cases neg <;> simp at ho ⊢ <;> omega
+    have hv := knot_lower h (m:=m) (by unfold m; omega)
+    rw [show 20*i+m=s by unfold i m;omega] at hv
+    exact seed_helper (nodes h).2.2.2.1 (by unfold i; omega) hv
+  have hn : neg = false := by cases neg <;> simp at ho ⊢; omega
+  subst neg
+  refine seed_helper (a:=1000000000) (e:=0) (by decide) (by omega) ?_
+  have hval : 1 ≤ fine_fee false s := by
+    have hk : (1000000000:ℚ) ≤ knot false 16 := by decide +kernel
+    have he := small_paid hs (by omega : s < 320)
+    unfold paid at he
+    have hs' : (2:ℚ) ≤ s := by exact_mod_cast hs
+    have hu' : (s:ℚ) < 320 := by exact_mod_cast (show s<320 by omega)
+    apply le_of_mul_le_mul_left _ (show (0:ℚ) < 50*s-1 by linarith)
+    linarith only [hk,he,hu']
+  push_cast
+  linarith
+
+theorem fee_seed {s : ℕ} (hs : 2 ≤ s) (neg : Bool) :
+    1 ≤ fine_fee neg s * (117/115:ℚ)^(s/4) * 16 := by
+  by_cases hu : s < 2560
+  · exact seed_cell hs hu
+  let a := s/4-640
+  have hh : 1 ≤ (319/320:ℚ)^(4*a)*(117/115:ℚ)^a := by
+    rw [pow_mul,←mul_pow]
+    exact one_le_pow₀ (by norm_num)
+  have hc : (1:ℚ) ≤ 1/100000*(319/320)^3*(117/115)^640*16 := by decide +kernel
+  have he := hc.trans (le_mul_of_one_le_right (by positivity) hh)
+  rw [tail (by omega),show s/4=640+a by unfold a;omega,pow_add]
+  have hw : (319/320:ℚ)^(3+4*a) ≤ (319/320:ℚ)^(s-2560) :=
+    pow_le_pow_of_le_one (by norm_num) (by norm_num) (by unfold a; omega)
+  rw [pow_add] at hw
+  refine he.trans (le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hw
+      (by norm_num : (0:ℚ) ≤ 1/100000)) (by positivity)) (by norm_num)))
+  generalize (117/115:ℚ)^640 = z
+  ring
+
 /-- Deleting the shell that earns one precision step loses at most
-50 / (50 min(s,560) + 49) of the entering density. -/
+50 / (50 min(s,2560) + 49) of the entering density. -/
 def allowance (s : ℕ) : ℚ := d s
 
+private theorem near_tail {s : ℕ} (hl : 2240 ≤ s) (hu : s < 2560) (neg : Bool) :
+    fine_fee neg s ≤ 1/50000 := by
+  let i := s/20
+  let m := s%20
+  have h : active neg i := by unfold active i; omega
+  have hm : m < 20 := by unfold m; omega
+  have hh := chord h hm
+  rw [show 20*i+m=s by unfold i m;omega] at hh
+  have h₁ : (knot neg i:ℚ) ≤ 20000 := by exact_mod_cast (nodes h).2.2.2.2 (by unfold i;omega)
+  have h₂ : (knot neg (i+1):ℚ) ≤ 20000 := (Nat.cast_le.mpr (nodes h).1).trans h₁
+  linarith only [hh,mul_le_mul_of_nonneg_left h₁
+    (sub_nonneg.mpr (by exact_mod_cast hm.le) : (0:ℚ) ≤ 20-m),
+    mul_le_mul_of_nonneg_left h₂ (Nat.cast_nonneg (α:=ℚ) m)]
+
+private theorem tail_payment {s : ℕ} (hs : 2560 ≤ s) (neg : Bool) :
+    fine_fee (!neg) (s-320) ≤ 6 * fine_fee neg s := by
+  by_cases hu : s < 2880
+  · have hh := near_tail (s:=s-320) (by omega) (by omega) (!neg)
+    rw [tail hs]
+    refine hh.trans (le_trans (by decide +kernel :
+      (1/50000:ℚ) ≤ 6*(1/100000*(319/320)^320)) ?_)
+    exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
+      (pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)) (by norm_num)) (by norm_num)
+  rw [tail (by omega),tail hs,show s-2560 = s-320-2560+320 by omega,pow_add]
+  have hp := le_mul_of_one_le_right
+    (by positivity : 0 ≤ (1/100000:ℚ)*(319/320)^(s-320-2560))
+    (by decide +kernel : (1:ℚ) ≤ 6*(319/320)^320)
+  refine hp.trans_eq ?_
+  generalize (319/320:ℚ)^320 = z
+  ring
+
 theorem fee_rule {s : ℕ} (hs : 2 ≤ s) (neg : Bool) :
-    (neg = true ∧ 1 ≤ fee neg s) ∨
-    ((82 ≤ s ∨ neg = false) ∧
-      allowance s * fee neg (s+1) + 50 * fee (!neg) (s-80) ≤
-        (allowance s - 50) * fee neg s) := by
-  by_cases hu : s < 640
-  · have hb (j : ℕ) : (0 : ℚ) < bottom j := by unfold bottom; positivity
-    rcases (checked_at hs hu neg).2 with ⟨hn,h⟩ | ⟨hn,h⟩
-    · left
-      refine ⟨hn, ?_⟩
-      rw [fee,le_div_iff₀ (hb _),one_mul]
-      exact_mod_cast h
-    · right
-      refine ⟨hn, ?_⟩
-      have hd : 50 ≤ d s := by unfold d; omega
-      unfold fee allowance
-      rw [← mul_div_assoc, ← mul_div_assoc, ← mul_div_assoc,
-        div_add_div _ _ (hb _).ne' (hb _).ne', div_le_div_iff₀ (mul_pos (hb _) (hb _)) (hb _)]
-      rw [← Nat.cast_ofNat (R := ℚ) (n := 50), ← Nat.cast_sub hd]
-      rw [mul_comm ((bottom (s+1)):ℚ) _]
-      have hm := Nat.cast_le (α := ℚ) |>.mpr h
-      push_cast only [Nat.cast_mul,Nat.cast_add] at hm
-      exact hm
-  · right
-    refine ⟨Or.inl (by omega), ?_⟩
-    have hu : allowance s = 28049 := by
-      rw [allowance,d,min_eq_right (by omega : 560 ≤ s)]
+    (neg = true ∧ 1 ≤ fine_fee neg s) ∨
+    ((322 ≤ s ∨ neg = false) ∧
+      allowance s * fine_fee neg (s+1) + 50 * fine_fee (!neg) (s-320) ≤
+        (allowance s - 50) * fine_fee neg s) := by
+  by_cases ht : neg = true ∧ s < 640
+  · exact Or.inl ⟨ht.1,by rw [ht.1,low ht.2]⟩
+  have h : neg = false ∨ 640 ≤ s := by cases neg <;> simp at ht ⊢; exact ht
+  right
+  refine ⟨h.symm.imp_left (fun _ => by omega),?_⟩
+  by_cases hu : s < 2560
+  · have hh := ordinary hs hu neg h
+    unfold paid at hh
+    rw [allowance,d,min_eq_left hu.le]
+    push_cast at hh ⊢
+    linarith only [hh]
+  · have ha : allowance s = 128049 := by
+      rw [allowance,d,min_eq_right (by omega : 2560 ≤ s)]
       norm_num
-    have hnext : fee neg (s+1) = fee neg s * (56/57) := by
-      rw [tail (by omega),tail (by omega),show s+1-560 = s-560+1 by omega,pow_succ,mul_assoc]
-    have hdown : fee (!neg) (s-80) ≤ 5 * fee neg s := by
-      rw [tail (by omega),tail (by omega),show s-560 = s-80-560+80 by omega,pow_add]
-      have hp := pow_nonneg (by norm_num : (0:ℚ) ≤ 56/57) (s-80-560)
-      norm_num
-      linarith only [hp]
-    rw [hu,hnext]
-    linarith only [hdown, fee_nonneg neg s]
+    have hnext : fine_fee neg (s+1) = fine_fee neg s * (319/320) := by
+      rw [tail (by omega),tail (by omega),show s+1-2560 = s-2560+1 by omega,pow_succ,mul_assoc]
+    rw [ha,hnext]
+    linarith only [tail_payment (by omega : 2560 ≤ s) neg, fine_fee_nonneg neg s]
 
 theorem allowance_eq (s : ℕ) :
-    allowance s = 50 * (min s 560 : ℕ) + 49 := by
+    allowance s = 50 * (min s 2560 : ℕ) + 49 := by
   rw [allowance,d]
   push_cast
   rfl

@@ -64,74 +64,88 @@ separately guarantees triples using a bounded multiple of the requested
 spacing in every sufficiently large band. The spacings concern indices,
 not differences of prime witnesses.
 
-## Consecutive runs in selected bands
+## Consecutive runs on almost all dyadic scales
 
-[PrimeRuns](../Legendre/PrimeRuns.lean), `power_runs`, states that for any
-$d,N\in\mathbb N$ there are $j,K>N$ with $(j+2)^d\le K^{4d+1}$ such that,
-writing $x=2^j$, more than $x/4$ indices $n\in[x,2x)$ satisfy
+Write $W_n$ for the number of primes in $(n^2,(n+1)^2)$. Call a
+dyadic exponent $j$ **good for length** $K$ when, putting $x=2^j$,
+more than $x/4$ indices $n\in[x,2x)$ satisfy
 
-$$n+K\le2x,\qquad
+$$n+K\le 2x,\qquad
   W_{n+i}\ge\frac{x}{3(j+2)}\quad (0\le i<K).$$
 
-The same $K$ works at every counted start in the selected band. Starts
-can overlap. The exponent $d/(4d+1)$ can be chosen arbitrarily close
-to $1/4$ from below. Neither $j$ nor $K$ is selected in advance.
+[PrimeRuns](../Legendre/PrimeRuns.lean), `almost_all_bands`, proves
+that for **every** $t$ with $L=\lfloor\log_2 t\rfloor\ge4096$
+there is one $K\ge L$ such that
+
+$$K\ge\frac{t}{2^{201}L^{12}},\qquad
+  \#\{j\in[t,2t):j\text{ is not good for }K\}\le\frac{t}{L}.$$
+
+This counts **exponents** $j$ equally, not in proportion to the
+$2^j$ windows in a band. The starts can overlap, and an individual
+window or band need not be covered by the theorem.
+
+In particular, `power_runs d N` produces $j,K>N$ with
+$(j+2)^d\le K^{d+1}$ and $j$ good for $K$. Thus the exponent $d/(d+1)$
+of the logarithm can be chosen arbitrarily close to one.
 The corollary `consecutive_many_primes M N k` gives a start $n>N$ with
 more than $k$ primes in **each** of the next $M$ windows, starting at $n$.
 
 ### Why consecutive indices become possible
 
-Put $a_n=\sum_{n^2<p<(n+1)^2}1/p$, with $p$ prime. The crucial extra
-quantity is total movement $\sum_n |a_n-a_{n+1}|$. A sufficiently small
-value means most prime-rich windows do not lose too much prime mass
-in the following rows. The proof estimates this quantity by testing
-primes against signed weights chosen *after* observing the row masses.
+Put $a_n=\sum_{n^2<p<(n+1)^2}1/p$, with $p$ prime. For each
+potential start $n$, pick a row $b(n)$ of least reciprocal prime
+mass among $n,\ldots,n+K-1$. The loss
+$\Delta_K(n)=a_n-a_{b(n)}$ controls **every** forward drop from $n$
+in the run. The proof estimates these losses in aggregate:
 
-1. [Oscillation](../Legendre/Oscillation.lean) lifts a sequence $w_n$
-   with $|w_n|\le B$ and partial sums bounded by $B$ to
-   $g(m)=w_{\lfloor\sqrt m\rfloor}$. Complete square rows have widths
-   $2n+1$, so $g$ has partial sums bounded by $B(6\lfloor\sqrt m\rfloor+1)$.
-   For multipliers $p,r$ at scales $P^2,R^2$ with $P\le R$, average
-   $g(rq)$ over the preceding $r$ labels and sum by parts against
-   $g(pq)$. If $V$ has prefix discrepancy at most $E$ from density
-   $\rho$ and $0\le\rho\le E$, the resulting bound is
+1. [PrimeVariation](../Legendre/PrimeVariation.lean) moves $1/K$
+   units of mass from each start to $b(n)$. The signed row mask $w$
+   records the difference between outgoing and incoming mass.
+   At most $K$ starts can cross any cut, so its prefix sums have
+   absolute value at most one. On a prefix of $M$ rows, at most
+   $M$ starts can contribute at all, so
+   $K\sum_{i<M}|w_i|\le2M$. Finally
+   $\sum_i w_i a_i=K^{-1}\sum_n\Delta_K(n)$.
 
-   $$\left|\sum_{q=1}^{4T^2}V(q)g(pq)g(rq)\right|
-     \le 341B^2\rho T^2P/R+31B^2ERT.$$
+2. [Oscillation](../Legendre/Oscillation.lean) lifts a sparse,
+   balanced mask to $g(m)=w_{\lfloor\sqrt m\rfloor}$. For multipliers
+   $p,r$ at scales $P^2,R^2$ with $P\le R$, average $g(rq)$ over
+   the preceding $r$ labels and sum by parts against $g(pq)$.
+   The variation of the latter is controlled by the absolute mask
+   mass on a prefix. For bounds $B$ on mask values and absolute
+   prefix sums, $K\sum_{i<M}|w_i|\le BM$, $K\le T$, and a weight
+   $V$ of prefix discrepancy at most $E$ from density
+   $0\le\rho\le E$, the resulting estimate is
 
-2. [CofactorEnergy](../Legendre/CofactorEnergy.lean) uses a Selberg
+   $$K\left|\sum_{q=1}^{4T^2}V(q)g(pq)g(rq)\right|
+     \le 372B^2\rho T^2P/R+31B^2KERT.$$
+
+3. [CofactorEnergy](../Legendre/CofactorEnergy.lean) uses a Selberg
    square for $V$. The first term saves a factor on separated prime
    scales; the second is absorbed by leaving a gap between the prime
-   and cofactor scales. [PrimeStrips](../Legendre/PrimeStrips.lean)
-   rounds a varying upper limit on the prime factor to one of a finite
-   set of prefixes. With roughness cutoff $2^{L^4}$, the sieve for the
-   cofactor uses cutoff $2^{L^3}$. Its second moment controls the
-   retained prefixes, while the discarded strip has reciprocal prime
-   mass at most $9/L$.
+   and cofactor scales. [Maximal](../Legendre/Maximal.lean) bounds
+   all variable prefixes of the prime support simultaneously: induction
+   on the depth of a binary interval tree costs only $(H+1)^2$
+   when there are at most $2^H$ binary exponents.
 
-3. [PrimeMask](../Legendre/PrimeMask.lean) splits every rough composite
+4. [PrimeStrips](../Legendre/PrimeStrips.lean) sets the roughness
+   cutoff to $2^k$, $k=2^r$. For $4^j<q\le4^{j+1}$, the prime support
+   ending at $2^{2j-6u-4r}$ can use a sieve at level $2^u$.
+   Taking differences at successively doubled $u$ controls the full
+   sum up to a discarded reciprocal mass of at most $(29+4r)/k$.
+   [PrimeMask](../Legendre/PrimeMask.lean) splits every rough composite
    uniquely as $m=pq$ with $p$ its smallest prime factor and $q>1$.
-   This gives the triangular restriction $p\le \operatorname{minFac}(q)$
-   used in step 2. Subtract this signed composite sum from the whole
-   rough sum, which [Sharp](../Legendre/Sharp.lean) approximates in
-   each row. This controls the signed **prime** sum without presuming
-   cancellation of the prime indicator.
+   This gives the varying upper limit $p\le\operatorname{minFac}(q)$.
+   Subtracting these signed terms from the rough sum estimated via
+   [Sharp](../Legendre/Sharp.lean) controls the signed **prime** sum.
 
-4. [PrimeVariation](../Legendre/PrimeVariation.lean) takes the discrete
-   derivative of the signs of $a_n-a_{n+1}$, with zero boundary values.
-   Its partial sums telescope and stay bounded by two. The signed prime
-   sum is therefore the total movement itself. The proof first controls
-   a broad strip of scales and then selects a dyadic band with small
-   normalized movement. In particular it obtains
-
-   $$10^8K(j+2)\sum_{n=x}^{2x-2}|a_n-a_{n+1}|\le 3.$$
-
-5. [BandDensity](../Legendre/BandDensity.lean) supplies more than
-   $0.2509x$ starts with $W_n\ge12x/(35(j+2))$. For each potential
-   start, add the movement over its next $K$ steps. Each difference
-   contributes to at most $K$ such sums. Removing starts that spend
-   too much or approach the right endpoint leaves more than $x/4$
-   starts meeting the displayed run guarantee.
+5. [PrimeScales](../Legendre/PrimeScales.lean) calibrates the parameters
+   and bounds the sum of $\Delta_K(n)$ over the dyadic bands in question
+   by $1/(3\cdot10^8L)$, discarding the last $K$ starts in each band.
+   [BandDensity](../Legendre/BandDensity.lean) supplies more than
+   $0.2509x$ starts with $W_n\ge12x/(35(j+2))$. A count of starts
+   with excessive loss, followed by a count of exceptional exponents,
+   gives the stated result.
 
 This is a finite Lean proof, not a priority claim. In the analytic
 literature, [Bazzanella, Theorem 1 (2000)](https://doi.org/10.1007/s000130050469)

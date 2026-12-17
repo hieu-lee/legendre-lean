@@ -14,126 +14,131 @@ open Finset
 namespace Legendre.LinearSieve
 open Legendre.Rough
 
-private def clock (H k s : ℕ) := H + k*s/80
+private def clock (H k s : ℕ) := H + k*s/320
 
-/-- A bounded additive reserve. A descent to a smaller prime cutoff releases
-at least 22 bits on the middle scales, paying the cost of rounding the
-new cutoff up by three. Clipping each ramp caps the total at 480000. -/
-private def reserve (k : ℕ) := 2 * (min k 48000 + min (k/6) 48000 +
-  min (k/36) 48000 + min (k/216) 48000 + min (k/1296) 48000)
-private def start (H k : ℕ) := H - 480000 + reserve k
+/- The logarithmic reserve is clipped both below the bootstrap scale and
+above the point where no rounding credit is needed. A transition loses
+at least one binary digit of (k−6148)^1776 and releases twenty bits.
+The offset is the largest possible rounding cost in clock numerators. -/
+private def digits : ℕ := 1776
+private def scale (k : ℕ) := min k 800000000 - 6148
+private def reserve (k : ℕ) := 20*(Nat.log 2 (scale k ^ digits) - 19500)
+private def start (H k : ℕ) := H - 661000 + reserve k
 
 private theorem reserve_mono {l k : ℕ} (h : l ≤ k) : reserve l ≤ reserve k := by
-  unfold reserve
-  gcongr
+  have hh : scale l ≤ scale k := by unfold scale; omega
+  exact Nat.mul_le_mul_left _ (Nat.sub_le_sub_right
+    (Nat.log_mono_right (Nat.pow_le_pow_left hh digits)) _)
 
-private theorem released {l k : ℕ} (hk : 8192 < k) (hc : k ≤ 60000000)
-    (hl : l < k) (hg : k ≤ 561*(k-l+3)) : reserve l + 22 ≤ reserve k := by
-  have ramp (d : ℕ) (hd : 0 < d) (h₁ : 8000*d ≤ k) (h₂ : k ≤ 48000*d) :
-      min (l/d) 48000 + 11 ≤ min (k/d) 48000 := by
-    have hh : l/d + 11 ≤ k/d := by
-      rw [Nat.le_div_iff_mul_le hd, add_mul]
-      have := Nat.div_mul_le_self l d
-      omega
-    have he : k/d ≤ 48000 := (Nat.div_le_div_right h₂).trans_eq
-      (Nat.mul_div_cancel _ hd)
-    omega
-  have mono (d : ℕ) : min (l/d) 48000 ≤ min (k/d) 48000 :=
-    min_le_min_right _ (Nat.div_le_div_right hl.le)
-  have h₁ := mono 1
-  simp only [Nat.div_one] at h₁
-  have h₂ := mono 6
-  have h₃ := mono 36
-  have h₄ := mono 216
-  have h₅ := mono 1296
+private theorem reserve_upper (k : ℕ) : reserve k ≤ 661000 := by
+  have hu : scale k ^ digits < 2 ^ 52526 := lt_of_le_of_lt
+    (Nat.pow_le_pow_left (by unfold scale; omega : scale k ≤ 800000000) _)
+    (by decide +kernel)
+  by_cases he : scale k ^ digits = 0
+  · rw [reserve, he, Nat.log_zero_right]; omega
+  have := Nat.log_lt_of_lt_pow he hu
   unfold reserve
-  by_cases a : k ≤ 48000
-  · have := ramp 1 (by decide) (by omega) (by omega)
-    simp only [Nat.div_one] at this
-    omega
-  by_cases b : k ≤ 288000
-  · have := ramp 6 (by decide) (by omega) (by omega)
-    omega
-  by_cases c : k ≤ 1728000
-  · have := ramp 36 (by decide) (by omega) (by omega)
-    omega
-  by_cases e : k ≤ 10368000
-  · have := ramp 216 (by decide) (by omega) (by omega)
-    omega
-  have := ramp 1296 (by decide) (by omega) (by omega)
+  omega
+
+private theorem released {l k : ℕ} (hk : 8192 < k) (hc : k ≤ 800000000)
+    (hl : l < k) (hg : k ≤ 2561*(k-l)+6148) :
+    reserve l + 20 ≤ reserve k := by
+  have h₀ : 19501 ≤ Nat.log 2 (scale k ^ digits) :=
+    Nat.le_log_of_pow_le (by decide) (le_trans (by decide +kernel : 2^19501 ≤ 2045^digits)
+      (Nat.pow_le_pow_left (by unfold scale; omega) _))
+  have hs : 2561*scale l ≤ 2560*scale k := by unfold scale; omega
+  have h₂ : 2*scale l^digits ≤ scale k^digits := by
+    apply Nat.le_of_mul_le_mul_left _ (show 0 < 2560^digits by positivity)
+    rw [←Nat.mul_assoc,←mul_pow]
+    refine le_trans (Nat.mul_le_mul_right _
+      (by decide +kernel : 2560^digits*2 ≤ 2561^digits)) ?_
+    rw [←mul_pow]
+    exact Nat.pow_le_pow_left hs _
+  unfold reserve
+  by_cases h : scale l ^ digits = 0
+  · rw [h,Nat.log_zero_right]; omega
+  have he : Nat.log 2 (scale l^digits)+1 ≤ Nat.log 2 (scale k^digits) := by
+    apply Nat.le_log_of_pow_le (by decide)
+    rw [pow_succ']
+    exact (Nat.mul_le_mul_left _ (Nat.pow_log_le_self _ h)).trans h₂
   omega
 
 private def cut (k s : ℕ) :=
-  min s 560 * k / (min s 560 + 1) + if k ≤ 60000000 then 3 else 0
+  let m := min s 2560
+  if k ≤ 800000000 then (5*m*k+12*m+17)/(5*(m+1)) else m*k/(m+1)
 
 private theorem cut_bounds {k s : ℕ} (hk : 8192 < k) (hs : 2 ≤ s) :
     40 ≤ cut k s ∧ cut k s < k ∧
     (∀ H, clock (start H (cut k s)) (cut k s) (s+1) ≤ clock (start H k) k s) ∧
-    (50 * min s 560 + 49 - 50) * (k-1) ≤ (50 * min s 560 + 49) * (cut k s - 3) := by
-  let m := min s 560
-  let y := m*k/(m+1)
+    5*(50 * min s 2560 + 49 - 50) * (k-1) ≤
+      (50 * min s 2560 + 49) * (5*cut k s-12) := by
+  let m := min s 2560
   let l := cut k s
   have hm : 2 ≤ m := by unfold m; omega
-  have hm' : m ≤ 560 := min_le_right _ _
-  have low : (m+1)*y ≤ m*k := Nat.mul_div_le _ _
-  have high : m*k < (m+1)*y+(m+1) := by
-    rw [mul_comm (m+1)]
-    exact Nat.lt_div_mul_add (by omega)
-  have hy : y < k := by
+  have hm' : m ≤ 2560 := min_le_right _ _
+  have hdef : l = if k ≤ 800000000 then (5*m*k+12*m+17)/(5*(m+1)) else m*k/(m+1) := rfl
+  have hlow : (m+1)*l ≤ m*k + if k ≤ 800000000 then 6148 else 0 := by
+    rw [hdef]
+    split
+    · nlinarith only [hm',Nat.mul_div_le (5*m*k+12*m+17) (5*(m+1))]
+    · exact Nat.mul_div_le _ _
+  have hhigh : m*k < (m+1)*l+(m+1) := by
+    rw [hdef]
+    split
+    · have h := Nat.lt_div_mul_add (a:=5*m*k+12*m+17) (show 0<5*(m+1) by positivity)
+      nlinarith only [hm,h]
+    · rw [mul_comm (m+1)]
+      exact Nat.lt_div_mul_add (by omega)
+  have hl : l < k := by
     by_contra! h
-    have := (Nat.mul_le_mul_left (m+1) h).trans low
-    nlinarith
-  have hgap : k ≤ 561*(k-y) := by
-    have hid : m*(k-y)+m*y = m*k := by rw [← Nat.mul_add,Nat.sub_add_cancel hy.le]
-    have := Nat.mul_le_mul_right (k-y) hm'
-    nlinarith
-  have hpos : 40 ≤ y := by
-    have hid : m*(k-y)+m*y = m*k := by rw [← Nat.mul_add,Nat.sub_add_cancel hy.le]
-    have := Nat.mul_le_mul_right (k-y) hm
-    nlinarith
-  have hdef : l = y + if k ≤ 60000000 then 3 else 0 := rfl
-  have hl : l < k := by split at hdef <;> omega
-  refine ⟨le_trans hpos (Nat.le_add_right _ _),hl,?_,?_⟩
+    have := Nat.mul_le_mul_left (m+1) h
+    split at hlow <;> nlinarith
+  have hid : m*(k-l)+m*l = m*k := by rw [←Nat.mul_add,Nat.sub_add_cancel hl.le]
+  have hpos : 40 ≤ l := by
+    nlinarith only [hhigh,hm',hk,hid,Nat.mul_le_mul_right (k-l) hm,
+      Nat.sub_add_cancel hl.le]
+  have hgap := Nat.mul_le_mul_right (k-l) hm'
+  refine ⟨hpos,hl,?_,?_⟩
   · intro H
     have h : s*(k-l)+s*l = s*k := by rw [← Nat.mul_add,Nat.sub_add_cancel hl.le]
-    have h' : m*(k-l)+m*l = m*k := by rw [← Nat.mul_add,Nat.sub_add_cancel hl.le]
     have hu := Nat.mul_le_mul_right (k-l) (show m ≤ s from min_le_left _ _)
     change clock (start H l) l (s+1) ≤ clock (start H k) k s
     unfold clock start
-    by_cases hc : k ≤ 60000000
-    · rw [if_pos hc] at hdef
-      have hcredit := released hk hc hl (by omega)
-      have hd : l*(s+1) ≤ k*s + 3*561 := by
-        have hg := congrArg (fun q => m*q) hdef
-        dsimp only at hg
-        nlinarith only [h,h',hu,low,hdef,hg,hm']
+    by_cases hc : k ≤ 800000000
+    · rw [if_pos hc] at hlow
+      have hcredit := released hk hc hl (by
+        nlinarith only [hlow,hgap,hid,Nat.sub_add_cancel hl.le])
+      have hd : l*(s+1) ≤ k*s + 6148 := by nlinarith only [h,hid,hu,hlow]
       omega
-    · rw [if_neg hc, add_zero] at hdef
-      have hd : l*(s+1) ≤ k*s := by rw [← hdef] at low; nlinarith only [h,h',hu,low]
+    · rw [if_neg hc,add_zero] at hlow
+      have hd : l*(s+1) ≤ k*s := by nlinarith only [h,hid,hu,hlow]
       exact Nat.add_le_add (Nat.add_le_add_left (reserve_mono hl.le) _)
         (Nat.div_le_div_right hd)
-  · change (50*m+49-50)*(k-1) ≤ (50*m+49)*(l-3)
-    rw [Nat.sub_mul,Nat.mul_sub,Nat.mul_sub,Nat.mul_sub]
-    have hs : (50*m+49)*k + (50*m+49)*3 + 50 ≤
-        (50*m+49)*l + 50*k + (50*m+49)*1 := by
-      by_cases hc : k ≤ 60000000
-      · rw [if_pos hc] at hdef
-        have hg : y+1 ≤ k := by omega
-        rw [hdef]
-        nlinarith only [high,hg]
-      · rw [if_neg hc,add_zero] at hdef
-        have hg : 100000 + y ≤ k := by omega
-        rw [hdef]
-        nlinarith only [high,hg,hm']
-    omega
+  · change 5*(50*m+49-50)*(k-1) ≤ (50*m+49)*(5*l-12)
+    have h₁ := Nat.sub_add_cancel (show 50 ≤ 50*m+49 by omega)
+    have h₂ := Nat.sub_add_cancel (show 1 ≤ k by omega)
+    have h₃ := Nat.sub_add_cancel (show 12 ≤ 5*l by omega)
+    by_cases hc : k ≤ 800000000
+    · rw [if_pos hc] at hdef
+      have ht := Nat.lt_div_mul_add (a:=5*m*k+12*m+17) (show 0<5*(m+1) by positivity)
+      rw [←hdef] at ht
+      nlinarith only [h₁,h₂,h₃,ht,hl,congrArg (fun z => z*(k-1)) h₁,
+        congrArg (fun z => m*z) h₂,congrArg (fun z => m*z) h₃]
+    · rw [if_neg hc,add_zero] at hlow
+      have hg : 310000 + l ≤ k := by
+        have h₄ : k ≤ 2561*(k-l) := by
+          nlinarith only [hlow,hgap,hid,Nat.sub_add_cancel hl.le]
+        omega
+      nlinarith only [h₁,h₂,h₃,hhigh,hg,hm',congrArg (fun z => z*(k-1)) h₁,
+        congrArg (fun z => m*z) h₂,congrArg (fun z => m*z) h₃]
 
-private theorem descend {H k s p : ℕ} {x : ℚ} (hs : 80 ≤ s)
+private theorem descend {H k s p : ℕ} {x : ℚ} (hs : 320 ≤ s)
     (hp : p.Prime) (hb : p ≤ 2 ^ k) (hx : 2 ^ clock H k s ≤ x) :
-    2 ^ clock H k (s-80) ≤ x / p := by
+    2 ^ clock H k (s-320) ≤ x / p := by
   have hpq : (0 : ℚ) < p := by exact_mod_cast hp.pos
   have hbp : (p : ℚ) ≤ 2 ^ k := by exact_mod_cast hb
-  have he : clock H k (s-80) + k = clock H k s := by
-    have : k*(s-80) + k*80 = k*s := by rw [← Nat.mul_add, Nat.sub_add_cancel (by omega)]
+  have he : clock H k (s-320) + k = clock H k s := by
+    have : k*(s-320) + k*320 = k*s := by rw [← Nat.mul_add, Nat.sub_add_cancel (by omega)]
     unfold clock
     omega
   rw [le_div_iff₀ hpq]
@@ -151,13 +156,13 @@ private theorem compare {k s : ℕ} (hk : 8192 < k) (hs : 2 ≤ s)
   have hd : 0 < allowance s := lt_trans (by norm_num) (allowance_gt hs)
   have he := Level.shell_ratio hu.le (S:=T)
     (fun p h => ⟨hT p h,lt_of_not_ge (mem_filter.mp h).2,hb p (mem_filter.mp h).1⟩)
-  have hc : (allowance s - 50) * ((k:ℚ)-1) ≤ allowance s * ((cut k s:ℚ)-3) := by
+  have hc : (allowance s - 50) * ((k:ℚ)-1) ≤ allowance s * ((cut k s:ℚ)-12/5) := by
     have hh := Nat.cast_le (α:=ℚ) |>.mpr hcost
-    rw [Nat.cast_mul,Nat.cast_sub (by omega : 50 ≤ 50*min s 560+49),
-      Nat.cast_sub (by omega : 1 ≤ k),Nat.cast_mul,Nat.cast_sub (by omega : 3 ≤ cut k s)] at hh
+    rw [Nat.cast_mul,Nat.cast_mul,Nat.cast_sub (by omega : 50 ≤ 50*min s 2560+49),
+      Nat.cast_sub (by omega : 1 ≤ k),Nat.cast_mul,Nat.cast_sub (by omega : 12 ≤ 5*cut k s)] at hh
     rw [allowance_eq]
     push_cast at hh ⊢
-    exact hh
+    linarith only [hh]
   have hw : allowance s - 50 ≤ allowance s * density T := by
     apply le_of_mul_le_mul_right _ (show (0:ℚ) < k-1 by
       have hh : (8192:ℚ) < k := by exact_mod_cast hk
@@ -202,13 +207,13 @@ private theorem trivial_lower (F : Family) (d : ℕ) (P : Finset ℕ) :
 
 private def Accurate (F : Family) (H k : ℕ) (P : Finset ℕ) : Prop :=
   ∀ (neg : Bool) (s d : ℕ), 2 ≤ s → 0 < d → 2 ^ clock (start H k) k s ≤ F.budget/d →
-    delta F neg d P ≤ fee neg s * (F.mass/d * density P)
+    delta F neg d P ≤ fine_fee neg s * (F.mass/d * density P)
 
 private def Shell (F : Family) (H k : ℕ) (P : Finset ℕ) : Prop :=
-  ∀ (neg : Bool) (s d : ℕ), 2 ≤ s → (82 ≤ s ∨ neg = false) →
+  ∀ (neg : Bool) (s d : ℕ), 2 ≤ s → (322 ≤ s ∨ neg = false) →
     0 < d → 2 ^ clock (start H k) k s ≤ F.budget/d →
-    delta F neg d P ≤ (fee neg (s+1) + fee (!neg) (s-80)) *
-      (F.mass/d * density (trunk P k s)) - fee (!neg) (s-80) * (F.mass/d * density P)
+    delta F neg d P ≤ (fine_fee neg (s+1) + fine_fee (!neg) (s-320)) *
+      (F.mass/d * density (trunk P k s)) - fine_fee (!neg) (s-320) * (F.mass/d * density P)
 
 private theorem settle {d u v w M N : ℚ}
     (hd : 50 < d) (hu : 0 ≤ u) (hv : 0 ≤ v) (hm : 0 ≤ M)
@@ -248,13 +253,13 @@ private theorem advance (F : Family) {H k : ℕ} (hk : 8192 < k)
       obtain ⟨hacc,hdeep⟩ := sub T (erase_ssubset hp) hT hTb
       have h₁ := hdeep neg s d hs hok hd hx
       have h₂ : delta F (!neg) (d*p) T ≤
-          fee (!neg) (s-80) * (F.mass/(d*p : ℕ) * density T) := by
-        by_cases h : 82 ≤ s
+          fine_fee (!neg) (s-320) * (F.mass/(d*p : ℕ) * density T) := by
+        by_cases h : 322 ≤ s
         · refine hacc _ _ _ (by omega) (Nat.mul_pos hd hpp.pos) ?_
           rw [Nat.cast_mul,div_mul_eq_div_div]
           exact descend (by omega) hpp (hb p hp) hx
-        · have hz : fee true (s-80) = 1 := by
-            rcases (show s-80 = 0 ∨ s-80 = 1 by omega) with hz | hz <;>
+        · have hz : fine_fee true (s-320) = 1 := by
+            rcases (show s-320 = 0 ∨ s-320 = 1 by omega) with hz | hz <;>
               rw [hz] <;> decide +kernel
           rw [hok.resolve_left h, Bool.not_false,hz,one_mul]
           exact trivial_lower _ _ _
@@ -273,59 +278,60 @@ private theorem advance (F : Family) {H k : ℕ} (hk : 8192 < k)
     rcases fee_rule hs neg with ⟨rfl,hfree⟩ | ⟨hok,hrule⟩
     · exact (trivial_lower _ _ _).trans (le_mul_of_one_le_left hm hfree)
     · refine (shell neg s d hs hok hd hx).trans ?_
-      refine settle (allowance_gt hs) (fee_nonneg _ _) (fee_nonneg _ _) hm ?_ hrule
+      refine settle (allowance_gt hs) (fine_fee_nonneg _ _) (fine_fee_nonneg _ _) hm ?_ hrule
       linarith only [mul_le_mul_of_nonneg_left (compare hk hs hP hb) hpos]
 
 /-- Only the empty prime mask needs an arithmetic estimate: at a remaining
-distribution budget of 2^⌊u/2⌋ it suffices to gain (57/56)^u/2 over the mass. -/
+distribution budget of 2^⌊u/2⌋ it suffices to gain (117/115)^u/2 over the mass. -/
 def Family.Start (F : Family) : Prop :=
   ∀ (u d : ℕ), 0 < d → (2:ℚ)^(u/2) ≤ F.budget/d →
-    (57/56:ℚ)^u * (|F.count d ∅ - F.mass/d| - F.loss d ∅) ≤ 2*(F.mass/d)
+    (117/115:ℚ)^u * (|F.count d ∅ - F.mass/d| - F.loss d ∅) ≤ 2*(F.mass/d)
 
 private theorem scale_step {r x : ℚ} (hr : 0 ≤ r) (hr' : r ≤ 1) (hx : 0 ≤ x) :
-    (1-r)^5 * (5*x + 5*(5*(x*r))) ≤ 5*x := by
-  have h : (1-r)^5 * (1+5*r) ≤ 1 := by
+    (1-r)^4 * (4*x + 4*(4*(x*r))) ≤ 4*x := by
+  have h : (1-r)^4 * (1+4*r) ≤ 1 := by
     calc
-      _ ≤ (1-r)^5 * (1+r)^5 := by
+      _ ≤ (1-r)^4 * (1+r)^4 := by
         apply mul_le_mul_of_nonneg_left _ (pow_nonneg (sub_nonneg.mpr hr') _)
-        linarith only [sq_nonneg r, pow_nonneg hr 3, pow_nonneg hr 4, pow_nonneg hr 5]
-      _ = ((1-r)*(1+r))^5 := (mul_pow _ _ _).symm
+        linarith only [sq_nonneg r, pow_nonneg hr 3, pow_nonneg hr 4]
+      _ = ((1-r)*(1+r))^4 := (mul_pow _ _ _).symm
       _ ≤ 1 := pow_le_one₀ (by have := sub_nonneg.mpr hr'; positivity)
         (by linarith only [sq_nonneg r])
   linarith only [mul_le_mul_of_nonneg_right h hx]
 
 private theorem scale_low (F : Family) (d : ℕ) {P : Finset ℕ}
     (hP : primes P) {u : ℕ} (hu : u < 80) :
-    (57/56:ℚ)^u * delta F true d P * density P ^ 5 ≤ 5 * (F.mass/d) := by
+    (117/115:ℚ)^u * delta F true d P * density P ^ 4 ≤ 4 * (F.mass/d) := by
   have hm := div_nonneg F.mass_nonneg (Nat.cast_nonneg d)
   have he : density P ≤ 1 := by
     simpa only [density, prod_empty] using density_subset hP (empty_subset _)
   have hD := (density_pos hP).le
-  have hq : (57/56:ℚ)^u ≤ 5 :=
+  have hq : (117/115:ℚ)^u ≤ 4 :=
     (pow_le_pow_right₀ (by norm_num) hu.le).trans (by decide +kernel)
   have h := (trivial_lower F d P).trans (mul_le_of_le_one_right hm he)
   calc
-    _ ≤ (5 * (F.mass/d)) * density P ^ 5 :=
+    _ ≤ (4 * (F.mass/d)) * density P ^ 4 :=
       mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h (by positivity)
         |>.trans (mul_le_mul_of_nonneg_right hq hm)) (by positivity)
     _ ≤ _ := mul_le_of_le_one_right (by positivity) (pow_le_one₀ hD he)
 
-/-- Absolute-error bootstrap. Paying five powers of the Euler product
-absorbs a factor of (57/56)^80 on a cofactor edge. The estimate is valid
+/-- Absolute-error bootstrap. Paying four powers of the Euler product
+absorbs a factor of (117/115)^80 on a cofactor edge. The estimate is valid
 at *every* cutoff, not just for a fixed tabulated set of small primes. -/
 private theorem bootstrap (F : Family) (hstart : F.Start) {k : ℕ} (hk : 40 ≤ k)
     {P : Finset ℕ} (hP : primes P) (hb : ∀ p ∈ P, p ≤ 2^k)
-    (neg : Bool) (u d : ℕ) (hd : 0 < d) (hx : 2 ^ clock 0 k u ≤ F.budget/d) :
-    (57/56:ℚ)^u * delta F neg d P * density P ^ 5 ≤ 5 * (F.mass/d) := by
+    (neg : Bool) (u d : ℕ) (hd : 0 < d) (hx : 2 ^ clock 0 k (4*u) ≤ F.budget/d) :
+    (117/115:ℚ)^u * delta F neg d P * density P ^ 4 ≤ 4 * (F.mass/d) := by
   induction P using Finset.induction_on generalizing neg u d with
   | empty =>
-    have hu : u/2 ≤ clock 0 k u := by
+    have hu : u/2 ≤ clock 0 k (4*u) := by
       unfold clock
+      rw [show k*(4*u)=4*(k*u) by ring]
       have := Nat.mul_le_mul_right u hk
       omega
     have h := hstart u d hd ((pow_le_pow_right₀ (by norm_num) hu).trans hx)
     simp only [delta, density, prod_empty, one_pow, mul_one]
-    refine le_trans ?_ (h.trans (mul_le_mul_of_nonneg_right (by norm_num : (2:ℚ) ≤ 5)
+    refine le_trans ?_ (h.trans (mul_le_mul_of_nonneg_right (by norm_num : (2:ℚ) ≤ 4)
       (div_nonneg F.mass_nonneg (Nat.cast_nonneg d))))
     apply mul_le_mul_of_nonneg_left _ (by positivity)
     apply sub_le_sub_right
@@ -342,18 +348,19 @@ private theorem bootstrap (F : Family) (hstart : F.Start) {k : ℕ} (hk : 40 ≤
     · rw [hsmall.2]
       exact scale_low F d hP hsmall.1
     have h₁ := ih ht hy neg u d hd hx
-    have h₂ : (57/56:ℚ)^u * delta F (!neg) (d*p) P * density P ^ 5 ≤
-        5 * (5 * (F.mass / (d*p:ℕ))) := by
+    have h₂ : (117/115:ℚ)^u * delta F (!neg) (d*p) P * density P ^ 4 ≤
+        4 * (4 * (F.mass / (d*p:ℕ))) := by
       have hm := div_nonneg F.mass_nonneg (Nat.cast_nonneg (d*p))
       by_cases h : 80 ≤ u
-      · have he : 2 ^ clock 0 k (u-80) ≤ F.budget/(d*p:ℕ) := by
+      · have he : 2 ^ clock 0 k (4*(u-80)) ≤ F.budget/(d*p:ℕ) := by
           rw [Nat.cast_mul, div_mul_eq_div_div]
-          exact descend h hp hpp hx
+          rw [show 4*(u-80)=4*u-320 by omega]
+          exact descend (by omega) hp hpp hx
         have hv := ih ht hy (!neg) (u-80) (d*p) (Nat.mul_pos hd hp.pos) he
-        have hq : (57/56:ℚ)^80 ≤ 5 := by decide +kernel
-        rw [show (57/56:ℚ)^u = (57/56:ℚ)^80 * (57/56:ℚ)^(u-80) by
+        have hq : (117/115:ℚ)^80 ≤ 4 := by decide +kernel
+        rw [show (117/115:ℚ)^u = (117/115:ℚ)^80 * (117/115:ℚ)^(u-80) by
           rw [← pow_add, Nat.add_sub_of_le h], mul_assoc, mul_assoc,
-          ← mul_assoc ((57/56:ℚ)^(u-80))]
+          ← mul_assoc ((117/115:ℚ)^(u-80))]
         exact (mul_le_mul_of_nonneg_left hv (by positivity)).trans
           (mul_le_mul_of_nonneg_right hq (by positivity))
       · have he : (!neg) = true := by
@@ -371,13 +378,13 @@ private theorem bootstrap (F : Family) (hstart : F.Start) {k : ℕ} (hk : 40 ≤
     rw [Nat.cast_mul, div_mul_eq_div_div, div_eq_mul_one_div (F.mass/d) (p:ℚ)] at h₂
     have hh := delta_insert F ht hp hnot neg d
     calc
-      _ ≤ (57/56:ℚ)^u * (delta F neg d P + delta F (!neg) (d*p) P) *
-          density (insert p P) ^ 5 := by
+      _ ≤ (117/115:ℚ)^u * (delta F neg d P + delta F (!neg) (d*p) P) *
+          density (insert p P) ^ 4 := by
         have := (density_pos hP).le
         exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hh (by positivity))
           (by positivity)
-      _ = (1-1/(p:ℚ))^5 * ((57/56:ℚ)^u * delta F neg d P * density P ^ 5 +
-          (57/56:ℚ)^u * delta F (!neg) (d*p) P * density P ^ 5) := by
+      _ = (1-1/(p:ℚ))^4 * ((117/115:ℚ)^u * delta F neg d P * density P ^ 4 +
+          (117/115:ℚ)^u * delta F (!neg) (d*p) P * density P ^ 4) := by
         rw [density_insert hnot,mul_pow]; ring
       _ ≤ _ := (mul_le_mul_of_nonneg_left (add_le_add h₁ h₂) (by positivity)).trans
         (scale_step (div_nonneg zero_le_one hpq.le) hr (div_nonneg F.mass_nonneg (Nat.cast_nonneg d)))
@@ -396,50 +403,53 @@ private theorem small_scale {k : ℕ} (hk : 40 ≤ k) (hc : k ≤ 8192)
   linarith only [he, hfour, mul_le_mul_of_nonneg_right
     (show (k:ℚ)-1 ≤ 8192 by linarith only [hq]) (density_pos ht).le]
 
-private theorem combine_fee {a b c d : ℚ} (h : a*b*(5*10000000) ≤ a*b*(c*d))
-    (h' : 1 ≤ a*b*10000000) : 5 ≤ a*(b*c)*d := by linarith only [h,h']
+private theorem combine_fee {a b c d : ℚ} (h : a*b*(4*16) ≤ a*b*(c*d))
+    (h' : 1 ≤ a*b*16) : 4 ≤ a*(b*c)*d := by linarith only [h,h']
 
-private theorem absorb {a b c d e : ℚ} (h : a*b*c^5 ≤ 5*d)
-    (h' : 5*d ≤ e*a*c^6*d) : a*c^5*b ≤ a*c^5*(e*(d*c)) := by linarith only [h,h']
+private theorem absorb {a b c d e : ℚ} (h : a*b*c^4 ≤ 4*d)
+    (h' : 4*d ≤ e*a*c^5*d) : a*c^4*b ≤ a*c^4*(e*(d*c)) := by linarith only [h,h']
 
 private theorem sufficient {D : ℚ} (hD : 1/32768 ≤ D) {s : ℕ} (hs : 2 ≤ s)
-    (neg : Bool) : 5 ≤ fee neg s * (57/56:ℚ)^(s+4800) * D^6 := by
+    (neg : Bool) : 4 ≤ fine_fee neg s * (117/115:ℚ)^(s/4+3280) * D^5 := by
   have hd : 0 ≤ D := (by norm_num : (0:ℚ) ≤ 1/32768).trans hD
-  have hq : (2:ℚ)^120 ≤ (57/56:ℚ)^4800 := by
-    rw [show (4800:ℕ) = 40 * 120 by rfl, pow_mul]
-    exact pow_le_pow_left₀ (by norm_num) (by decide +kernel) _
-  have hh : (5:ℚ)*10000000 ≤ (57/56:ℚ)^4800 * D^6 := by
-    exact le_trans (by decide +kernel : (5:ℚ)*10000000 ≤ 2^120 * (1/32768)^6)
-      (mul_le_mul hq (pow_le_pow_left₀ (by norm_num) hD 6) (by positivity) (by positivity))
+  have hq : (2:ℚ)^81 ≤ (117/115:ℚ)^3280 := by
+    rw [show (3280:ℕ) = 80 * 41 by rfl, pow_mul,
+      show (81:ℕ) = 80+1 by rfl,pow_succ]
+    exact le_trans (by decide +kernel : (2:ℚ)^80*2 ≤ (397/100)^41)
+      (pow_le_pow_left₀ (by norm_num) (by decide +kernel) _)
+  have hh : (4:ℚ)*16 ≤ (117/115:ℚ)^3280 * D^5 := by
+    exact le_trans (by decide +kernel : (4:ℚ)*16 ≤ 2^81 * (1/32768)^5)
+      (mul_le_mul hq (pow_le_pow_left₀ (by norm_num) hD 5) (by positivity) (by positivity))
   rw [pow_add]
   have h1 := mul_le_mul_of_nonneg_left hh
-    (mul_nonneg (fee_nonneg neg s) (by positivity : 0 ≤ (57/56:ℚ)^s))
+    (mul_nonneg (fine_fee_nonneg neg s) (by positivity : 0 ≤ (117/115:ℚ)^(s/4)))
   exact combine_fee h1 (fee_seed hs neg)
 
 private theorem initial (F : Family) (hstart : F.Start)
     {H k : ℕ} (hH : 1000000 ≤ H) (hk : 40 ≤ k) (hc : k ≤ 8192)
     {P : Finset ℕ} (hP : primes P) (hb : ∀ p ∈ P, p ≤ 2 ^ k) : Accurate F H k P := by
   intro neg s d hs hd he
-  have hw : clock 0 k (s+4800) ≤ clock (start H k) k s := by
+  have hw : clock 0 k (4*(s/4+3280)) ≤ clock (start H k) k s := by
     unfold clock start
-    rw [mul_add]
+    have hh := Nat.mul_le_mul_left k (by omega : 4*(s/4+3280) ≤ s+13120)
+    rw [mul_add k s 13120] at hh
     omega
-  have h := bootstrap F hstart hk hP hb neg (s+4800) d hd
+  have h := bootstrap F hstart hk hP hb neg (s/4+3280) d hd
     ((pow_le_pow_right₀ (by norm_num : (1:ℚ) ≤ 2) hw).trans he)
   have hD := density_pos hP
   have hm := div_nonneg F.mass_nonneg (Nat.cast_nonneg d)
   have hv := mul_le_mul_of_nonneg_right (sufficient (small_scale hk hc hP hb) hs neg) hm
   refine le_of_mul_le_mul_left ?_
-    (by positivity : 0 < (57/56:ℚ)^(s+4800) * density P ^ 5)
+    (by positivity : 0 < (117/115:ℚ)^(s/4+3280) * density P ^ 4)
   exact absorb h hv
 
 /-- The signed sieve with a general remainder. Only the empty-mask
 estimate depends on the arithmetic family. -/
 theorem Family.root (F : Family) {H : ℕ} (hH : 1000000 ≤ H) (hstart : F.Start)
-    {k s : ℕ} (hk : 40 ≤ k) (hs : 2 ≤ s) (hx : 2 ^ (H + k*s/80) ≤ F.budget)
+    {k s : ℕ} (hk : 40 ≤ k) (hs : 2 ≤ s) (hx : 2 ^ (H + k*s/320) ≤ F.budget)
     {P : Finset ℕ} (hP : primes P) (hb : ∀ p ∈ P, p ≤ 2 ^ k) :
-    (1-fee true s)*(F.mass*density P) - F.loss 1 P ≤ F.count 1 P ∧
-    F.count 1 P ≤ (1+fee false s)*(F.mass*density P) + F.loss 1 P := by
+    (1-fine_fee true s)*(F.mass*density P) - F.loss 1 P ≤ F.count 1 P ∧
+    F.count 1 P ≤ (1+fine_fee false s)*(F.mass*density P) + F.loss 1 P := by
   have all (l : ℕ) (hl : 40 ≤ l) (T : Finset ℕ) (ht : primes T)
       (hu : ∀ p ∈ T, p ≤ 2^l) : Accurate F H l T := by
     induction l using Nat.strong_induction_on generalizing T with
@@ -450,7 +460,7 @@ theorem Family.root (F : Family) {H : ℕ} (hH : 1000000 ≤ H) (hstart : F.Star
   have h : 2 ^ clock (start H k) k s ≤ F.budget / (↑(1:ℕ):ℚ) := by
     rw [Nat.cast_one,div_one]
     refine le_trans (pow_le_pow_right₀ (by norm_num : (1:ℚ) ≤ 2) ?_) hx
-    have hc : reserve k ≤ 480000 := by unfold reserve; omega
+    have hc := reserve_upper k
     unfold clock start
     omega
   have hlo := all k hk P hP hb true s 1 hs (by decide) h
@@ -472,12 +482,12 @@ private def interval (a b : ℕ) (x : ℚ) (hx : 0 ≤ x) : Family where
   separate _ _ _ _ _ _ := by simp
 
 /-- Two-sided bounds for every prime mask, homogeneous under division.
-The ratio of logarithmic width to logarithmic prime cutoff is s/80. -/
-theorem profile (H : ℕ) (hH : 1000000 ≤ H) : ∀ k : ℕ, 40 ≤ k →
+The ratio of logarithmic width to logarithmic prime cutoff is s/320. -/
+theorem fine_profile (H : ℕ) (hH : 1000000 ≤ H) : ∀ k : ℕ, 40 ≤ k →
     ∀ (s a b : ℕ) (x : ℚ), 2 ≤ s → aligned a b x →
-    2 ^ (H + k*s/80) ≤ x → ∀ P : Finset ℕ, (∀ p ∈ P, p.Prime ∧ p ≤ 2 ^ k) →
-    (1-fee true s)*(x*density P) ≤ (sift P a b).card ∧
-    ((sift P a b).card : ℚ) ≤ (1+fee false s)*(x*density P) := by
+    2 ^ (H + k*s/320) ≤ x → ∀ P : Finset ℕ, (∀ p ∈ P, p.Prime ∧ p ≤ 2 ^ k) →
+    (1-fine_fee true s)*(x*density P) ≤ (sift P a b).card ∧
+    ((sift P a b).card : ℚ) ≤ (1+fine_fee false s)*(x*density P) := by
   intro k hk s a b x hs ha hx P hp
   have hx' : 0 ≤ x := (pow_nonneg (by norm_num : (0:ℚ) ≤ 2) _).trans hx
   let F := interval a b x hx'
@@ -485,11 +495,11 @@ theorem profile (H : ℕ) (hH : 1000000 ≤ H) : ∀ k : ℕ, 40 ≤ k →
     intro u d hd hy
     have hc := error_crude (S := ∅) (by simp [primes]) (aligned_div ha hd)
     simp only [error, density, prod_empty, mul_one, card_empty, pow_zero] at hc
-    change (57/56:ℚ)^u * (|((sift ∅ (a/d) (b/d)).card:ℚ) - x/d| - 0) ≤ 2*(x/d)
+    change (117/115:ℚ)^u * (|((sift ∅ (a/d) (b/d)).card:ℚ) - x/d| - 0) ≤ 2*(x/d)
     rw [sub_zero]
     refine (mul_le_of_le_one_right (by positivity) hc).trans ?_
     calc
-      _ ≤ (57/56:ℚ)^(1+2*(u/2)) := pow_le_pow_right₀ (by norm_num) (by omega)
+      _ ≤ (117/115:ℚ)^(1+2*(u/2)) := pow_le_pow_right₀ (by norm_num) (by omega)
       _ ≤ 2 * (2:ℚ)^(u/2) := by
         rw [pow_add,pow_one,pow_mul]
         exact mul_le_mul (by norm_num) (pow_le_pow_left₀ (by norm_num) (by norm_num) _)
@@ -498,5 +508,16 @@ theorem profile (H : ℕ) (hH : 1000000 ≤ H) : ∀ k : ℕ, 40 ≤ k →
   have he := F.root hH start hk hs hx (P := P) (fun p h => (hp p h).1)
     (fun p h => (hp p h).2)
   simpa only [F,interval,Nat.div_one,sub_zero,add_zero] using he
+
+/-- Two-sided bounds for every prime mask, homogeneous under division.
+The ratio of logarithmic width to logarithmic prime cutoff is s/80. -/
+theorem profile (H : ℕ) (hH : 1000000 ≤ H) : ∀ k : ℕ, 40 ≤ k →
+    ∀ (s a b : ℕ) (x : ℚ), 2 ≤ s → aligned a b x →
+    2 ^ (H + k*s/80) ≤ x → ∀ P : Finset ℕ, (∀ p ∈ P, p.Prime ∧ p ≤ 2 ^ k) →
+    (1-fee true s)*(x*density P) ≤ (sift P a b).card ∧
+    ((sift P a b).card : ℚ) ≤ (1+fee false s)*(x*density P) := by
+  intro k hk s a b x hs ha hx
+  refine fine_profile H hH k hk (4*s) a b x (by omega) ha ?_
+  rwa [show H+k*(4*s)/320=H+k*s/80 by rw [show k*(4*s)=4*(k*s) by ring]; omega]
 
 end Legendre.LinearSieve

@@ -165,29 +165,69 @@ private lemma smooth_bound {w : ℕ → ℚ} {K : ℚ} (hw : Balanced w K) {r R 
     _ = 31*K*T*(R:ℚ)^2 := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left hr1 (by positivity)
 
-private lemma main_bound {w : ℕ → ℚ} {K : ℚ} (hw : Balanced w K) {p r P R T N : ℕ}
+/-- A balanced mask with total absolute weight at most K/D per row
+on every prefix. The transport construction will take K = 2. -/
+structure Sparse (w : ℕ → ℚ) (K : ℚ) (D : ℕ) : Prop extends Balanced w K where
+  sparse : ∀ N : ℕ, (D:ℚ) * (∑ i ∈ range N, |w i|) ≤ K * N
+
+private def envelope (w : ℕ → ℚ) (D N : ℕ) : ℚ :=
+  (D:ℚ) * ((∑ i ∈ range N, |w i|) + ∑ i ∈ range (N+1), |w i|)
+
+private lemma envelope_nonneg (w : ℕ → ℚ) (D N : ℕ) : 0 ≤ envelope w D N :=
+  mul_nonneg (Nat.cast_nonneg _) (add_nonneg (sum_nonneg fun _ _ => abs_nonneg _)
+    (sum_nonneg fun _ _ => abs_nonneg _))
+
+private lemma envelope_bound {w : ℕ → ℚ} {K : ℚ} {D : ℕ} (hw : Sparse w K D) (N : ℕ) :
+    envelope w D N ≤ K*(2*N+1) := by
+  unfold envelope
+  rw [mul_add]
+  exact (add_le_add (hw.sparse N) (hw.sparse (N+1))).trans_eq (by push_cast; ring)
+
+private lemma envelope_delta {a b : ℕ} (w : ℕ → ℚ) (D : ℕ) (h : a ≤ b) :
+    |(D:ℚ)*label w b - D*label w a| ≤ envelope w D b.sqrt - envelope w D a.sqrt := by
+  rcases (Nat.sqrt_le_sqrt h).eq_or_lt with he|hl
+  · simp [label,he]
+  have h₁ : ∑ i ∈ range (a.sqrt+1), |w i| ≤ ∑ i ∈ range b.sqrt, |w i| :=
+    sum_le_sum_of_subset_of_nonneg (range_mono hl) fun _ _ _ => abs_nonneg _
+  unfold envelope label
+  rw [← mul_sub,abs_mul,abs_of_nonneg (Nat.cast_nonneg (α:=ℚ) D),← mul_sub]
+  refine mul_le_mul_of_nonneg_left ((abs_sub _ _).trans ?_) (Nat.cast_nonneg _)
+  rw [sum_range_succ] at h₁
+  rw [sum_range_succ _ b.sqrt,sum_range_succ _ a.sqrt]
+  linarith only [h₁]
+
+private lemma main_bound {w : ℕ → ℚ} {K : ℚ} {D : ℕ} (hw : Sparse w K D)
+    {p r P R T N : ℕ} (hD : D ≤ T)
     (hP : 0 < P) (hR : 0 < R) (hT : 0 < T) (hp : p ≤ 4*P^2)
     (hr : R^2 ≤ r) (hr' : r ≤ 4*R^2) (hN : N ≤ 4*T^2) :
-    |∑ q ∈ range N, smooth w r q * label w (p*(q+1))| ≤
-      341*K^2*T^2*(P:ℚ)/R := by
-  let v (q : ℕ) := 2*K*((p*(q+1)).sqrt:ℚ)
+    (D:ℚ) * |∑ q ∈ range N, smooth w r q * label w (p*(q+1))| ≤
+      372*K^2*T^2*(P:ℚ)/R := by
+  let v (q : ℕ) := envelope w D (p*(q+1)).sqrt
   have hk := hw.nonneg
-  have hv (q : ℕ) (_ : q < N) : |label w (p*(q+1+1)) - label w (p*(q+1))| ≤
-      v (q+1) - v q := by
-    unfold v
-    rw [← mul_sub]
-    exact variation hw (Nat.mul_le_mul_left _ (Nat.le_succ _))
-  refine (abel (smooth w r) (fun q => label w (p*(q+1))) v
-    (by positivity) (fun i hi => smooth_bound hw hR hT hr hr' (hi.trans hN))
-    (hw.bounded _) hv).trans ?_
+  have hv (q : ℕ) (_ : q < N) : |(D:ℚ)*label w (p*(q+1+1)) - D*label w (p*(q+1))| ≤
+      v (q+1) - v q := envelope_delta w D (Nat.mul_le_mul_left _ (Nat.le_succ _))
+  have hend : |(D:ℚ)*label w (p*(N+1))| ≤ D*K := by
+    rw [abs_mul,abs_of_nonneg (Nat.cast_nonneg (α:=ℚ) D)]
+    exact mul_le_mul_of_nonneg_left (hw.bounded _) (Nat.cast_nonneg _)
+  have he : (D:ℚ) * |∑ q ∈ range N, smooth w r q * label w (p*(q+1))| =
+      |∑ q ∈ range N, smooth w r q * (D*label w (p*(q+1)))| := by
+    conv_lhs => rw [← abs_of_nonneg (Nat.cast_nonneg (α:=ℚ) D),← abs_mul,mul_sum]
+    exact congrArg abs (sum_congr rfl fun _ _ => by ring)
+  rw [he]
+  refine (abel (smooth w r) (fun q => D*label w (p*(q+1))) v
+    (by positivity) (fun i hi => smooth_bound hw.toBalanced hR hT hr hr' (hi.trans hN))
+    hend hv).trans ?_
   have hpt : (1:ℚ) ≤ (P:ℚ)*T := by exact_mod_cast Nat.mul_pos hP hT
-  have hcap : K + (v N - v 0) ≤ 11*K*P*T := by
+  have hdt : (D:ℚ) ≤ (P:ℚ)*T := by
+    exact_mod_cast hD.trans (Nat.le_mul_of_pos_left _ hP)
+  have hcap : (D:ℚ)*K + (v N - v 0) ≤ 12*K*P*T := by
     have hl := sqrt_cap hT hp (show N+1 ≤ 4*T^2+1 by omega)
-    have hpos : 0 ≤ v 0 := by unfold v; positivity
-    unfold v at *
-    linarith only [mul_le_mul_of_nonneg_left hpt hk, mul_le_mul_of_nonneg_left hl hk,hpos]
+    have hpos : 0 ≤ v 0 := envelope_nonneg _ _ _
+    have hv' : v N ≤ K*(2*((p*(N+1)).sqrt:ℚ)+1) := envelope_bound hw _
+    linarith only [mul_le_mul_of_nonneg_left hpt hk, mul_le_mul_of_nonneg_left hl hk,
+      mul_le_mul_of_nonneg_left hdt hk,hpos,hv']
   calc
-    _ ≤ 31*K*T/R * (11*K*P*T) := mul_le_mul_of_nonneg_left hcap (by positivity)
+    _ ≤ 31*K*T/R * (12*K*P*T) := mul_le_mul_of_nonneg_left hcap (by positivity)
     _ = _ := by ring
 
 private lemma one_rounding {w : ℕ → ℚ} {K : ℚ} (hw : Balanced w K) {p r R T N : ℕ}
@@ -208,16 +248,21 @@ private lemma one_rounding {w : ℕ → ℚ} {K : ℚ} (hw : Balanced w K) {p r 
       exact (sub_le_self _ (Nat.cast_nonneg _)).trans (sqrt_cap hT hr' (by omega))
     _ = _ := by ring
 
-private lemma plain_bound {w : ℕ → ℚ} {K : ℚ} (hw : Balanced w K) {p r P R T N : ℕ}
-    (hP : 0 < P) (hR : 0 < R) (hT : 0 < T) (hp : p ≤ 4*P^2)
+private lemma plain_bound {w : ℕ → ℚ} {K : ℚ} {D : ℕ} (hw : Sparse w K D) {p r P R T N : ℕ}
+    (hD : D ≤ T) (hP : 0 < P) (hR : 0 < R) (hT : 0 < T) (hp : p ≤ 4*P^2)
     (hr : R^2 ≤ r) (hr' : r ≤ 4*R^2) (hN : N ≤ 4*T^2) :
-    |∑ q ∈ range N, label w (r*(q+1)) * label w (p*(q+1))| ≤
-      341*K^2*T^2*(P:ℚ)/R + 10*K^2*R*T := by
-  have H := main_bound hw hP hR hT hp hr hr' hN
-  have J := one_rounding (p := p) hw hT (lt_of_lt_of_le (by positivity) hr) hr' hN
-  have h := (abs_add_le _ _).trans (add_le_add H J)
-  simp_rw [sub_mul, sum_sub_distrib] at h
-  rwa [add_sub_cancel] at h
+    (D:ℚ)*|∑ q ∈ range N, label w (r*(q+1)) * label w (p*(q+1))| ≤
+      372*K^2*T^2*(P:ℚ)/R + 10*K^2*D*R*T := by
+  have H := main_bound hw hD hP hR hT hp hr hr' hN
+  have J := one_rounding (p := p) hw.toBalanced hT (lt_of_lt_of_le (by positivity) hr) hr' hN
+  have h := abs_add_le (∑ q ∈ range N, smooth w r q * label w (p*(q+1)))
+    (∑ q ∈ range N, (label w (r*(q+1))-smooth w r q)*label w (p*(q+1)))
+  simp_rw [sub_mul,sum_sub_distrib,add_sub_cancel] at h
+  simp_rw [sub_mul,sum_sub_distrib] at J
+  refine (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg D)).trans ?_
+  rw [mul_add]
+  refine add_le_add H ?_
+  exact (mul_le_mul_of_nonneg_left J (Nat.cast_nonneg D)).trans_eq (by ring)
 
 private lemma pair_change {w : ℕ → ℚ} {K : ℚ} (hw : Balanced w K) (p r q : ℕ) :
     |label w (r*(q+1+1))*label w (p*(q+1+1)) -
@@ -266,25 +311,31 @@ private lemma weighted_loss {w : ℕ → ℚ} {K : ℚ} (hw : Balanced w K)
 /-- A finite large-scale correlation estimate for square masks. The two
 multipliers have scales P² and R²; the sampling variable runs to 4T².
 The signed weight V may be any sequence with discrepancy E from density ρ. -/
-theorem correlation {w : ℕ → ℚ} {K : ℚ} (hw : Balanced w K)
+theorem correlation {w : ℕ → ℚ} {K : ℚ} {D : ℕ} (hw : Sparse w K D)
     {V : ℕ → ℚ} {ρ E : ℚ} (hρ : 0 ≤ ρ) (hE : ρ ≤ E)
     (hV : ∀ i, |∑ q ∈ range i, (V (q+1)-ρ)| ≤ E) {p r P R T : ℕ}
-    (hP : 0 < P) (hPR : P ≤ R) (hT : 0 < T) (hp : p ≤ 4*P^2)
+    (hD : D ≤ T) (hP : 0 < P) (hPR : P ≤ R) (hT : 0 < T) (hp : p ≤ 4*P^2)
     (hr : R^2 ≤ r) (hr' : r ≤ 4*R^2) :
-    |∑ q ∈ range (4*T^2), V (q+1) * (label w (r*(q+1))*label w (p*(q+1)))| ≤
-      341*K^2*ρ*T^2*(P:ℚ)/R + 31*K^2*E*R*T := by
+    (D:ℚ)*|∑ q ∈ range (4*T^2), V (q+1) * (label w (r*(q+1))*label w (p*(q+1)))| ≤
+      372*K^2*ρ*T^2*(P:ℚ)/R + 31*K^2*D*E*R*T := by
   have hR := hP.trans_le hPR
-  have h := weighted_loss hw (hρ.trans hE) hV hR hT
+  have h := weighted_loss hw.toBalanced (hρ.trans hE) hV hR hT
     (hp.trans (Nat.mul_le_mul_left 4 (Nat.pow_le_pow_left hPR 2))) hr' le_rfl
-  have j := plain_bound hw hP hR hT hp hr hr' le_rfl
+  have j := plain_bound hw hD hP hR hT hp hr hr' le_rfl
   simp_rw [sub_mul,sum_sub_distrib,← mul_sum] at h
   have hh := mul_le_mul_of_nonneg_left j hρ
-  rw [← abs_of_nonneg hρ,← abs_mul] at hh
-  have hl := (abs_add_le _ _).trans (add_le_add h hh)
-  rw [sub_add_cancel,abs_of_nonneg hρ] at hl
-  refine hl.trans ?_
+  rw [mul_left_comm ρ] at hh
+  conv_lhs at hh => rw [← abs_of_nonneg hρ,← abs_mul]
+  have ht := abs_add_le
+    ((∑ q ∈ range (4*T^2), V (q+1)*(label w (r*(q+1))*label w (p*(q+1)))) -
+      ρ*∑ q ∈ range (4*T^2), label w (r*(q+1))*label w (p*(q+1)))
+    (ρ*∑ q ∈ range (4*T^2), label w (r*(q+1))*label w (p*(q+1)))
+  rw [sub_add_cancel] at ht
+  refine (mul_le_mul_of_nonneg_left ht (Nat.cast_nonneg D)).trans ?_
+  rw [mul_add]
+  refine (add_le_add (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg D)) hh).trans ?_
   simp only [div_eq_mul_inv]
   linarith only [mul_le_mul_of_nonneg_right hE
-    (show (0:ℚ) ≤ K^2*R*T by positivity)]
+    (show (0:ℚ) ≤ K^2*D*R*T by positivity)]
 
 end Legendre.Oscillation

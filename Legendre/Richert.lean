@@ -80,7 +80,7 @@ private theorem extract_count {n k x : ℕ} {A B : Finset ℕ}
     (hc : ∀ j p : ℕ, j ≤ 30 → p.Prime → p ≤ 2^((195-5*j)*k) →
       ((A.filter (p ∣ ·)).card : ℚ) ≤
         sliceRate j*(x * density (through (2^(40*k))))/p) :
-    x ≤ 20 * Nat.log 2 x * B.card := by
+    x ≤ 18 * Nat.log 2 x * B.card := by
   let S := through (2^(40*k))
   let M := (x:ℚ) * density S
   have hd : 0 < density S := density_pos (fun _ hp => (mem_filter.mp hp).2)
@@ -119,7 +119,7 @@ the physical length of the subinterval is x*q. -/
 theorem short_squarefree_P3_mod :
     ∀ n : ℕ, 10^10 ≤ Nat.log 2 n → ∀ a x q r : ℕ, 0 < q → Nat.Coprime r q →
       n^2 ≤ a → a+x*q ≤ n^2+2*n → n^13 ≤ x^18 →
-      x ≤ 20 * Nat.log 2 x * (goodResidue n a (x*q) q r).card := by
+      x ≤ 18 * Nat.log 2 x * (goodResidue n a (x*q) q r).card := by
   have h := adaptive_class_cost 1000000 (by decide)
   intro n hn a x q r hq hcop ha hx hw
   obtain ⟨k,_,hk,hl,hlog,hwide,hr,_⟩ := choose_scale (s := 202) (b := 280) (by decide) (by decide)
@@ -146,10 +146,10 @@ theorem short_squarefree_P3_mod :
     exact hu'
 
 /-- All reduced residues modulo any q with q^18 ≤ n^5 occur in the same
-square window, each on at least n/(20 q ⌊log₂(2n)⌋) rough squarefree P₃s. -/
+square window, each on at least n/(18 q ⌊log₂(2n)⌋) rough squarefree P₃s. -/
 theorem residue_squarefree_P3 :
     ∀ n : ℕ, 10^10 ≤ Nat.log 2 n → ∀ q r : ℕ, 0 < q → q^18 ≤ n^5 → Nat.Coprime r q →
-      n ≤ 20*q*Nat.log 2 (2*n) * (goodResidue n (n^2) (2*n) q r).card := by
+      n ≤ 18*q*Nat.log 2 (2*n) * (goodResidue n (n^2) (2*n) q r).card := by
   have h := short_squarefree_P3_mod
   intro n hn q r hq hsmall hcop
   let x := 2*n/q
@@ -178,7 +178,7 @@ theorem residue_squarefree_P3 :
       hhi.trans (Nat.add_le_add_left hxu _)⟩,hgood⟩,hmod⟩
   calc
     _ ≤ x*q := hxl
-    _ ≤ (20*Nat.log 2 (2*n)*(goodResidue n (n^2) (2*n) q r).card)*q :=
+    _ ≤ (18*Nat.log 2 (2*n)*(goodResidue n (n^2) (2*n) q r).card)*q :=
       Nat.mul_le_mul_right _ (hc.trans (Nat.mul_le_mul
         (Nat.mul_le_mul_left _ (Nat.log_mono_right hx)) (card_le_card hsub)))
     _ = _ := by ring
@@ -204,11 +204,11 @@ theorem eventual_squarefree_P3_mod :
 
 /-- Uniform quantitative P₃ result. In every sufficiently large square window,
 *every* translated subinterval (a,a+x] of length x satisfying x^18 ≥ n^13
-contains at least x/(20 ⌊log₂ x⌋) squarefree numbers with at most three
+contains at least x/(18 ⌊log₂ x⌋) squarefree numbers with at most three
 prime factors, all of which are strictly larger than n^(1/7). -/
 theorem short_squarefree_P3 :
     ∀ n : ℕ, 10^10 ≤ Nat.log 2 n → ∀ a x : ℕ, n^2 ≤ a → a+x ≤ n^2+2*n →
-      n^13 ≤ x^18 → x ≤ 20 * Nat.log 2 x * (good n a x).card := by
+      n^13 ≤ x^18 → x ≤ 18 * Nat.log 2 x * (good n a x).card := by
   have h := short_squarefree_P3_mod
   intro n hn a x ha hx hw
   have hh := h n hn a x 1 1 (by decide) (by decide) ha (by simpa) hw
