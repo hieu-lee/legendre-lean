@@ -2,16 +2,41 @@
 
 ## All indices
 
-[`Legendre.Four.squarefree_P4`](../Legendre/UniformFour.lean) proves that
+[`Legendre.Triple.squarefree_P3`](../Legendre/UniformThree.lean) proves that
 every open square window with `n ≥ 1` contains a squarefree integer with
-at most four prime factors, all greater than `n^(1/21)`. It reuses the
-prime certificates through `n = 65,536`. The remaining argument is uniform
-over blocks of binary lengths: [FourSieve](../Legendre/FourSieve.lean)
-counts the repeated factors and imposes a minimum charge on five-factor
-candidates, [FourBudget](../Legendre/FourBudget.lean) bounds the aggregate
-charges, and [FourLadder](../Legendre/FourLadder.lean) combines four
-cutoffs for the cofactor estimates. The checks in `UniformFour` certify
-inequalities for whole ranges of indices, not individual windows.
+at most **three** prime factors, all greater than `n^(1/10)`. A product of
+two or three distinct primes is allowed. The small cases reuse the
+existing prime certificates through `n = 65,536`.
+
+For larger indices, discard multiples of primes up to `2^k` and remove
+labels divisible by a repeated prime. [TripleSieve](../Legendre/TripleSieve.lean)
+bounds the latter loss by counting odd bases and projecting large square
+divisors onto their cofactors. A surviving prime divisor `p` incurs
+the cost `max(0, b − ⌊log₂ p⌋)`. Four or more distinct factors would
+force the charge to be at least `4b − 2(e + 1)` when `n < 2^(e+1)`.
+
+[SignedSieve](../Legendre/SignedSieve.lean) controls both the original
+interval and its cofactor intervals. At each prime the local scale
+changes in proportion to the Euler product. The signed error estimates
+in [SignedProfile](../Legendre/SignedProfile.lean) compare the upper
+error of one interval with the lower error of its child and conversely.
+There are two ways to aggregate these bounds:
+
+- For `16 ≤ ⌊log₂ n⌋ < 240`, [TripleBlocks](../Legendre/TripleBlocks.lean)
+  checks 44 inequalities on **ranges of binary lengths**, not individual
+  windows. [TripleChild](../Legendre/TripleChild.lean) chooses the cheaper
+  available upper bound from a small wheel and the signed estimate.
+  [TripleAbel](../Legendre/TripleAbel.lean) charges each increase of the
+  running maximum to all remaining prime shells together.
+- For `t = ⌊log₂ n⌋ ≥ 240`, set `l = ⌈(t+1)/10⌉`, `k = l+1`, and `b = t`.
+  [TripleCharge](../Legendre/TripleCharge.lean) uses a two-piece linear
+  majorant. [TripleBudget](../Legendre/TripleBudget.lean) pays the two
+  resulting shell sums using the logarithmic mass bound with endpoint
+  error `7/5`; no finite upper limit on `t` is needed.
+
+Both comparisons put the average charge below the four-factor threshold.
+The separate [SharpWindow](../Legendre/SharpWindow.lean) conclusion retains
+the stronger least-factor guarantee `n^(1/9)` with a larger factor count.
 
 ## Counts in sufficiently large windows
 
@@ -19,9 +44,9 @@ inequalities for whole ranges of indices, not individual windows.
 
 [`Legendre.Two.many_squarefree_P2`](../Legendre/Two.lean) states that there
 is a threshold `N` such that, for every `n ≥ N`, at least
-`n / (7 ⌊log₂ n⌋)` integers in `(n², (n+1)²)` are squarefree, have at most
+`n / (6 ⌊log₂ n⌋)` integers in `(n², (n+1)²)` are squarefree, have at most
 two prime factors counted with multiplicity, and have least prime factor
-`p` satisfying `p⁴ > n`. The two-factor case is allowed. No assertion is
+`p` satisfying `p⁷ > n²`. The two-factor case is allowed. No assertion is
 made that the threshold meets the finite certificates.
 
 The extra input compared with the translated sieve is a bound for
@@ -52,15 +77,39 @@ cofactor-divisor level exceeding the length of one quotient interval.
    error through the signed sieve. At each split, the two children use
    disjoint sets of divisor labels. Thus an error is not paid twice.
 4. Choose `k = ⌊t/10000⌋` so that, for large `n`, the window is below
-   `2^(20002k)`. Write `M = 2n V(2501k)`, with `V` as below.
-   [P2Base](../Legendre/P2Base.lean) leaves at least `0.971 M` squarefree
-   labels after excluding all primes up through `2^(2501k)`.
-   [P2Weights](../Legendre/P2Weights.lean) and [ShellSplit](../Legendre/ShellSplit.lean)
-   sum 32 rational bounds. Charging each remaining prime divisor
-   `max(9640k − ⌊log₂ p⌋, 0)` costs in total at most `(7/8)·9640k M`.
+   `2^(20002k)`. Write `M = 2n V(2858k)`, with `V` as below.
+   [P2Base](../Legendre/P2Base.lean) bounds the count after sieving and
+   the cost of excluding further primes, for a range of cutoffs.
+   [Buchstab](../Legendre/Buchstab.lean) starts at `2^(2050k)` and raises
+   the cutoff in 24 steps to `2^(2858k)`. For each newly excluded set of
+   primes with reciprocal sum `r`, the old Euler product is at least
+   `1+r` times the new one. Comparing the counts at this new scale leaves
+   at least `0.963 M` squarefree candidates.
+5. [P2Weights](../Legendre/P2Weights.lean) and [ShellSplit](../Legendre/ShellSplit.lean)
+   sum 48 rational bounds. Charging each remaining prime divisor
+   `max(9560k − ⌊log₂ p⌋, 0)` costs in total at most `(337/400)·9560k M`.
    Every candidate with three or more prime factors costs at least
-   `(3·9640 − 20002)k = 8918k`. Subtraction leaves at least `M/40`,
-   enough for the asserted count by the Euler-product estimate.
+   `(3·9560 − 20002)k = 8678k`.
+6. [Separation](../Legendre/Separation.lean) removes all candidates with
+   an integer divisor in `(n/C, Cn]`, where `C = 2^⌊t / 42500⌋`. This costs
+   at most `M/1000`. A central divisor forces a factorization
+   `n² < dq ≤ n² + 2n` with `n/C < d ≤ n`. The two factors inherit the
+   candidate's roughness. [PairSieve](../Legendre/PairSieve.lean) bounds
+   their joint count using the product of two squared Selberg scores.
+   A [fourfold lcm estimate](../Legendre/LcmMoment.lean) controls the
+   accumulated divisor errors, and [HyperbolaStrip](../Legendre/HyperbolaStrip.lean)
+   estimates the joint divisibility counts by bounding both endpoint
+   errors. The resulting [dyadic bounds](../Legendre/HyperbolaCount.lean)
+   sum over the [central band](../Legendre/Band.lean). The radius satisfies
+   `C^42501 > n` for sufficiently large `n`.
+7. One may simultaneously exclude a finite set `P` of primes up to
+   `n^(3/4)`. Write `L = ∑_{p∈P} ⌊log₂ p⌋/p`. The bound from
+   [Two](../Legendre/Two.lean) is `n(t−80L)/(6t²)` remaining squarefree
+   P₂s. The proof charges each occurrence of a forbidden factor `p` an
+   additional `(8/9)⌊log₂ p⌋`, so a candidate with such a factor pays
+   at least `8678k` including its original charge. Taking `P` empty
+   recovers the full count. Choosing all primes in `(2^l, 2^u]` with
+   `0 ≤ l ≤ u`, `4u ≤ 3t`, and `162(u−l) ≤ t` leaves at least `n/(12t)`.
 
 For historical context on double sums of remainder terms see
 [Iwaniec and Laborde (1981), §§1–3](https://doi.org/10.5802/aif.848).
@@ -93,7 +142,10 @@ made that the project's finite checks reach this threshold.
    lower estimates therefore have separate error bounds. The kernel checks
    the rational coefficients and their recurrence in
    [LinearProfile](../Legendre/LinearProfile.lean); they are not a table
-   of tested square windows.
+   of tested square windows. The [Euler-product comparison](../Legendre/LogRatio.lean)
+   uses a single simultaneous [factorial charge](../Legendre/FactorShell.lean)
+   across the primes in each shell. Averaging forty truncated primorials
+   bounds the rounding cost by `7/5`.
 2. [Mertens](../Legendre/Mertens.lean) proves
    `1 ≤ (139/100) k V(k)` for `k ≥ 10^9`, where
    `V(k) = ∏_{p ≤ 2^k} (1 − 1/p)` over primes. The proof bounds a weighted

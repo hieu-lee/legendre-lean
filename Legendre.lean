@@ -21,5 +21,5 @@ import Legendre.SharpWindow
 import Legendre.Four
 import Legendre.Richert
 import Legendre.Unbalanced
-import Legendre.UniformFour
+import Legendre.UniformThree
 import Legendre.Two

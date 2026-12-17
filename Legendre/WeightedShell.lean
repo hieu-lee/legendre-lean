@@ -24,7 +24,7 @@ def budget (P : Finset ℕ) (b : ℕ) : ℚ :=
 
 private theorem step {l b : ℕ} (hlb : l ≤ b) {P : Finset ℕ}
     (hp : ∀ p ∈ P, p.Prime ∧ 2 ^ l < p) :
-    (b:ℚ) * budget P (b+1) ≤ (b+1:ℚ) * budget P b + ((b:ℚ)-l+3) := by
+    (b:ℚ) * budget P (b+1) ≤ (b+1:ℚ) * budget P b + ((b:ℚ)-l+12/5) := by
   have h : (b:ℚ) * budget P (b+1) = (b+1:ℚ) * budget P b +
       ∑ p ∈ P.filter (fun p => Nat.log 2 p ≤ b), (Nat.log 2 p : ℚ) / p := by
     unfold budget
@@ -40,7 +40,7 @@ private theorem step {l b : ℕ} (hlb : l ≤ b) {P : Finset ℕ}
       simp
   rw [h]
   apply add_le_add_right
-  have he : (b:ℚ)-l+3 = ((b+1:ℕ):ℚ)-l+2 := by push_cast; ring
+  have he : (b:ℚ)-l+12/5 = ((b+1:ℕ):ℚ)-l+7/5 := by push_cast; ring
   rw [he]
   refine log_mass (by omega : l ≤ b+1) ?_
   intro p h
@@ -49,8 +49,8 @@ private theorem step {l b : ℕ} (hlb : l ≤ b) {P : Finset ℕ}
     (Nat.pow_le_pow_right (by decide) (Nat.succ_le_succ hb))⟩
 
 private theorem real_step {l b : ℝ} (hl : 0 < l) (hb : 0 < b) :
-    (b+1) * (b * Real.log (b/l) - (l-3) * (b/l-1)) + (b-l+3) ≤
-    b * ((b+1) * Real.log ((b+1)/l) - (l-3) * ((b+1)/l-1)) := by
+    (b+1) * (b * Real.log (b/l) - (l-12/5) * (b/l-1)) + (b-l+12/5) ≤
+    b * ((b+1) * Real.log ((b+1)/l) - (l-12/5) * ((b+1)/l-1)) := by
   have h := Real.one_sub_inv_le_log_of_pos (by positivity : 0 < (b+1)/b)
   rw [Real.log_div (by positivity) hb.ne',inv_div] at h
   rw [Real.log_div hb.ne' hl.ne',Real.log_div (by positivity) hl.ne']
@@ -64,7 +64,7 @@ private theorem real_step {l b : ℝ} (hl : 0 < l) (hb : 0 < b) :
 /-- Summation by parts with only one endpoint rounding constant. -/
 theorem budget_bound {l b : ℕ} (hl : 0 < l) (hlb : l ≤ b) {P : Finset ℕ}
     (hp : ∀ p ∈ P, p.Prime ∧ 2 ^ l < p) :
-    (budget P b : ℝ) ≤ b * Real.log ((b:ℝ)/l) - ((l:ℝ)-3) * ((b:ℝ)/l-1) := by
+    (budget P b : ℝ) ≤ b * Real.log ((b:ℝ)/l) - ((l:ℝ)-12/5) * ((b:ℝ)/l-1) := by
   have hl' : 0 < (l:ℝ) := by exact_mod_cast hl
   induction b,hlb using Nat.le_induction with
   | base =>
@@ -74,8 +74,10 @@ theorem budget_bound {l b : ℕ} (hl : 0 < l) (hlb : l ≤ b) {P : Finset ℕ}
       simp only [fee,Nat.sub_eq_zero_of_le hs,Nat.cast_zero,zero_div]
     simp [hz,hl'.ne']
   | succ b hb ih =>
-    have h : (b:ℝ) * (budget P (b+1) : ℝ) ≤ (b+1:ℝ) * (budget P b : ℝ) + ((b:ℝ)-l+3) := by
-      exact_mod_cast step hb hp
+    have h : (b:ℝ) * (budget P (b+1) : ℝ) ≤ (b+1:ℝ) * (budget P b : ℝ) + ((b:ℝ)-l+12/5) := by
+      have hu := (Rat.cast_le (K:=ℝ)).mpr (step hb hp)
+      push_cast at hu
+      exact hu
     have hb' : 0 < (b:ℝ) := by exact_mod_cast hl.trans_le hb
     rw [Nat.cast_add_one]
     apply le_of_mul_le_mul_left _ hb'

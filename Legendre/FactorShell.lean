@@ -104,12 +104,12 @@ private theorem floor_log_mass {l k : ℕ} (hlk : l ≤ k) {P : Finset ℕ}
     (pow_pos (Nat.factorial_pos _) _)
   exact (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp (low.trans h)
 
-private theorem round_log_mass {k : ℕ} {P : Finset ℕ}
-    (hp : ∀ p ∈ P, p.Prime ∧ p ≤ 2 ^ k) :
-    (∑ p ∈ P, Nat.log 2 p) ≤ 2 * 2 ^ k := by
-  have hc : P ⊆ (range (2^k + 1)).filter Nat.Prime :=
+private theorem round_log_mass {N : ℕ} {P : Finset ℕ}
+    (hp : ∀ p ∈ P, p.Prime ∧ p ≤ N) :
+    (∑ p ∈ P, Nat.log 2 p) ≤ 2 * N := by
+  have hc : P ⊆ (range (N + 1)).filter Nat.Prime :=
     fun p h => mem_filter.mpr ⟨mem_range.mpr (Nat.lt_succ_iff.mpr (hp p h).2), (hp p h).1⟩
-  have hd : (∏ p ∈ P, p) ∣ primorial (2^k) :=
+  have hd : (∏ p ∈ P, p) ∣ primorial (N) :=
     prod_dvd_prod_of_subset P _ id hc
   have hlo : (2 : ℕ) ^ (∑ p ∈ P, Nat.log 2 p) ≤ ∏ p ∈ P, p := by
     rw [← prod_pow_eq_pow_sum]
@@ -119,28 +119,88 @@ private theorem round_log_mass {k : ℕ} {P : Finset ℕ}
   rw [show (4 : ℕ) = 2^2 by decide, ← pow_mul] at he
   exact (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp he
 
-/-- A logarithmic Mertens upper bound on any prime subset. -/
+private def grid (N p : ℕ) := (range 40).filter (fun i => (40+i)*p ≤ 40*N)
+
+private theorem round_piece {p N : ℕ} (hp : 0 < p) (hb : p ≤ N) :
+    (N:ℚ)/p ≤ (↑(N/p:ℕ):ℚ) + ((grid N p).card:ℚ)/40 := by
+  let c := (grid N p).card
+  have hh : 40*N ≤ (40*(N/p)+c)*p := by
+    by_cases h : 40 ≤ c
+    · have h1 := Nat.lt_div_mul_add (a:=N) hp
+      nlinarith [Nat.mul_le_mul_right p h]
+    · have he : 40*N < (40+c)*p := by
+        by_contra! hle
+        have hs : range (c+1) ⊆ grid N p := by
+          intro i hi
+          have hi' := mem_range.mp hi
+          exact mem_filter.mpr ⟨mem_range.mpr (by omega),
+            (Nat.mul_le_mul_right p (show 40+i ≤ 40+c by omega)).trans hle⟩
+        have hc := card_le_card hs
+        rw [card_range] at hc
+        exact (Nat.not_succ_le_self c) hc
+      have hh := Nat.div_pos hb hp
+      exact he.le.trans (Nat.mul_le_mul_right p (by omega))
+  have hq : (40:ℚ)*N ≤ (40* (↑(N/p:ℕ):ℚ) + (↑c:ℚ))*p := by exact_mod_cast hh
+  rw [div_le_iff₀ (by exact_mod_cast hp : 0 < (p:ℚ))]
+  unfold c at hq
+  linarith only [hq]
+
+private theorem grid_charge {P : Finset ℕ} (hp : ∀ p ∈ P, p.Prime) (N : ℕ) :
+    (∑ p ∈ P, (Nat.log 2 p:ℚ) * ((grid N p).card:ℚ) / 40) ≤ 7/5 * (N:ℚ) := by
+  let H (i : ℕ) := P.filter (fun p => (40+i)*p ≤ 40*N)
+  have he (p : ℕ) : (Nat.log 2 p:ℚ) * ((grid N p).card:ℚ) / 40 =
+      ∑ i ∈ range 40, if (40+i)*p ≤ 40*N then (Nat.log 2 p:ℚ)/40 else 0 := by
+    rw [← sum_filter,sum_const,nsmul_eq_mul]
+    unfold grid
+    ring
+  simp only [he]
+  rw [sum_comm]
+  have hu (i : ℕ) :
+      (∑ p ∈ P, if (40+i)*p ≤ 40*N then (Nat.log 2 p:ℚ)/40 else 0) ≤
+        (2:ℚ)/(40+i) * N := by
+    have hi : ∀ p ∈ H i, p.Prime ∧ p ≤ (40*N)/(40+i) := by
+      intro p h
+      obtain ⟨h0,h1⟩ := mem_filter.mp h
+      exact ⟨hp p h0,(Nat.le_div_iff_mul_le (by omega)).mpr (by rwa [mul_comm])⟩
+    have hs := Nat.mul_le_mul_right (40+i) (round_log_mass hi)
+    have ht : (∑ p ∈ H i, Nat.log 2 p) * (40+i) ≤ 2*(40*N) := by
+      rw [mul_assoc] at hs
+      exact hs.trans (Nat.mul_le_mul_left 2 (Nat.div_mul_le_self _ _))
+    have hq := Nat.cast_le (α:=ℚ) |>.mpr ht
+    push_cast at hq
+    rw [← sum_filter,div_mul_eq_mul_div,le_div_iff₀ (by positivity)]
+    simp only [div_eq_mul_inv,← sum_mul]
+    unfold H at hq
+    linarith only [hq]
+  refine (sum_le_sum (fun i _ => hu i)).trans ?_
+  rw [← sum_mul]
+  have hg : (∑ i ∈ range 40, (2:ℚ)/(40+i)) ≤ 7/5 := by decide +kernel
+  exact mul_le_mul_of_nonneg_right hg (Nat.cast_nonneg _)
+
+/-- A logarithmic Mertens upper bound on any prime subset.
+Averaging forty truncated primorials charges only 7/5 for rounding. -/
 theorem log_mass {l k : ℕ} (hlk : l ≤ k) {P : Finset ℕ}
     (hp : ∀ p ∈ P, p.Prime ∧ 2 ^ l < p ∧ p ≤ 2 ^ k) :
-    (∑ p ∈ P, (Nat.log 2 p : ℚ) / p) ≤ (k : ℚ) - l + 2 := by
-  have hc : (∑ p ∈ P, Nat.log 2 p * (2 ^ k / p + 1)) ≤ (k-l+2) * 2 ^ k := by
-    simp only [mul_add,mul_one,sum_add_distrib,add_mul]
-    exact Nat.add_le_add (floor_log_mass hlk (fun p h => ⟨(hp p h).1,(hp p h).2.1⟩))
-      (round_log_mass (fun p h => ⟨(hp p h).1,(hp p h).2.2⟩))
-  apply le_of_mul_le_mul_right _ (by positivity : 0 < (2:ℚ)^k)
+    (∑ p ∈ P, (Nat.log 2 p : ℚ) / p) ≤ (k : ℚ) - l + 7/5 := by
+  let N := (2:ℕ)^k
+  have hx : (0:ℚ) < N := by exact_mod_cast (Nat.pow_pos (by decide : 0 < 2) (n:=k))
+  have hf : (∑ p ∈ P, Nat.log 2 p * (N/p)) ≤ (k-l)*N :=
+    floor_log_mass hlk (fun p h => ⟨(hp p h).1,(hp p h).2.1⟩)
+  have hq := Nat.cast_le (α:=ℚ) |>.mpr hf
+  push_cast [Nat.cast_sub hlk] at hq
+  have hg := grid_charge (P:=P) (fun p h => (hp p h).1) N
+  apply le_of_mul_le_mul_right _ hx
   rw [sum_mul]
-  calc
-    _ ≤ ((∑ p ∈ P, Nat.log 2 p * (2 ^ k / p + 1) : ℕ) : ℚ) := by
-      rw [Nat.cast_sum]
-      refine sum_le_sum fun p h => ?_
-      rw [Nat.cast_mul,div_mul_eq_mul_div, mul_div_assoc]
-      apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg _)
-      rw [div_le_iff₀ (by exact_mod_cast (hp p h).1.pos : 0 < (p:ℚ)),mul_comm]
-      exact_mod_cast (Nat.lt_mul_div_succ (2^k) (hp p h).1.pos).le
-    _ ≤ _ := by
-      have hh := Nat.cast_le (α := ℚ) |>.mpr hc
-      push_cast [Nat.cast_sub hlk] at hh ⊢
-      exact hh
+  have h1 (p : ℕ) (h : p ∈ P) :
+      ((Nat.log 2 p : ℚ)/p)*N ≤ (Nat.log 2 p : ℚ)* (↑(N/p:ℕ):ℚ) +
+        (Nat.log 2 p:ℚ)* ((grid N p).card:ℚ) / 40 := by
+    have hh := mul_le_mul_of_nonneg_left (round_piece (N:=N) (hp p h).1.pos (hp p h).2.2)
+      (Nat.cast_nonneg (α:=ℚ) (Nat.log 2 p))
+    simp only [div_eq_mul_inv] at hh ⊢
+    linarith only [hh]
+  refine (sum_le_sum h1).trans ?_
+  rw [sum_add_distrib]
+  linarith only [hq,hg]
 
 /-- Reciprocal mass of any prime subfamily in a dyadic shell. -/
 theorem reciprocal {l k : ℕ} (hl : 0 < l) (hlk : l ≤ k) {P : Finset ℕ}
@@ -148,7 +208,7 @@ theorem reciprocal {l k : ℕ} (hl : 0 < l) (hlk : l ≤ k) {P : Finset ℕ}
     (∑ p ∈ P, 1 / (p : ℚ)) ≤ ((k - l + 2 : ℕ) : ℚ) / l := by
   rw [le_div_iff₀ (by exact_mod_cast hl : 0 < (l:ℚ)), sum_mul]
   push_cast [Nat.cast_sub hlk]
-  apply le_trans _ (log_mass hlk hp)
+  refine le_trans ?_ ((log_mass hlk hp).trans (by linarith))
   apply sum_le_sum
   intro p h
   rw [div_mul_eq_mul_div,one_mul]
@@ -157,4 +217,3 @@ theorem reciprocal {l k : ℕ} (hl : 0 < l) (hlk : l ≤ k) {P : Finset ℕ}
     (Nat.cast_nonneg _)
 
 end Legendre.FactorShell
-

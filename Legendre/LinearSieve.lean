@@ -1,5 +1,5 @@
 import Legendre.LinearProfile
-import Legendre.FactorShell
+import Legendre.LogRatio
 
 /-!
 # Signed linear sieve on every translate
@@ -19,7 +19,7 @@ private def cut (k s : ℕ) := min s 240 * k / (min s 240 + 1)
 
 private theorem cut_bounds {k s : ℕ} (hk : 10000000 < k) (hs : 2 ≤ s) :
     40 ≤ cut k s ∧ cut k s < k ∧ cut k s * (s+1) ≤ k*s ∧
-    (50 * min s 240 - 1) * (k - cut k s + 2) ≤ 50 * cut k s := by
+    (50 * min s 240 + 49 - 50) * (k-1) ≤ (50 * min s 240 + 49) * (cut k s - 3) := by
   let m := min s 240
   let l := cut k s
   have hm : 2 ≤ m := by unfold m; omega
@@ -33,7 +33,7 @@ private theorem cut_bounds {k s : ℕ} (hk : 10000000 < k) (hs : 2 ≤ s) :
     have := (Nat.mul_le_mul_left (m+1) h).trans low
     nlinarith
   have hid : m*(k-l)+m*l = m*k := by rw [← Nat.mul_add,Nat.sub_add_cancel hl.le]
-  have hgap : 36000 ≤ k-l := by
+  have hgap : 40000 ≤ k-l := by
     have := Nat.mul_le_mul_right (k-l) hm'
     nlinarith
   have hpos : 40 ≤ l := by
@@ -44,11 +44,13 @@ private theorem cut_bounds {k s : ℕ} (hk : 10000000 < k) (hs : 2 ≤ s) :
     have h : s*(k-l)+s*l = s*k := by rw [← Nat.mul_add,Nat.sub_add_cancel hl.le]
     change l*(s+1) ≤ _
     nlinarith
-  · change (50*m-1)*(k-l+2) ≤ 50*l
-    rw [Nat.sub_mul,one_mul]
-    have h : 50*m*(k-l+2) = 50*(m*(k-l)) + 100*m := by ring
-    rw [h,Nat.sub_le_iff_le_add]
-    nlinarith
+  · change (50*m+49-50)*(k-1) ≤ (50*m+49)*(l-3)
+    rw [Nat.sub_mul,Nat.mul_sub,Nat.mul_sub,Nat.mul_sub]
+    have hs : (50*m+49)*k + (50*m+49)*3 + 50 ≤
+        (50*m+49)*l + 50*k + (50*m+49)*1 := by
+      have hg : 40000 + l ≤ k := by omega
+      nlinarith only [high,hg,hm']
+    omega
 
 private theorem descend {H k s p : ℕ} {x : ℚ} (hs : 42 ≤ s)
     (hp : p.Prime) (hb : p ≤ 2 ^ k) (hx : 2 ^ clock H k s ≤ x) :
@@ -72,20 +74,20 @@ private theorem compare {k s : ℕ} (hk : 10000000 < k) (hs : 2 ≤ s)
   have hT : primes T := fun p h => hP p (mem_filter.mp h).1
   obtain ⟨hl,hu,_,hcost⟩ := cut_bounds hk hs
   have hd : 0 < allowance s := lt_trans (by norm_num) (allowance_gt hs)
-  have hmass := FactorShell.reciprocal (l := cut k s) (k := k) (by omega) hu.le (P := T)
-    (fun p h => ⟨hT p h, lt_of_not_ge (mem_filter.mp h).2, hb p (mem_filter.mp h).1⟩)
-  have he : (∑ p ∈ T, (1:ℚ) / p) ≤ 50 / allowance s := by
-    refine hmass.trans ?_
-    have hpos : (0 : ℚ) < cut k s := by exact_mod_cast (show 0 < cut k s by omega)
-    rw [div_le_div_iff₀ hpos hd, mul_comm, allowance_eq hs]
-    have h' := Nat.cast_le (α := ℚ) |>.mpr hcost
-    rw [Nat.cast_mul,Nat.cast_sub (by omega : 1 ≤ 50 * min s 240),Nat.cast_mul,
-      Nat.cast_one,Nat.cast_mul] at h'
-    exact h'
-  have hden : 1 - 50 / allowance s ≤ density T := by linarith only [union_bound hT, he]
+  have he := Level.shell_ratio hu.le (S:=T)
+    (fun p h => ⟨hT p h,lt_of_not_ge (mem_filter.mp h).2,hb p (mem_filter.mp h).1⟩)
+  have hc : (allowance s - 50) * ((k:ℚ)-1) ≤ allowance s * ((cut k s:ℚ)-3) := by
+    have hh := Nat.cast_le (α:=ℚ) |>.mpr hcost
+    rw [Nat.cast_mul,Nat.cast_sub (by omega : 50 ≤ 50*min s 240+49),
+      Nat.cast_sub (by omega : 1 ≤ k),Nat.cast_mul,Nat.cast_sub (by omega : 3 ≤ cut k s)] at hh
+    rw [allowance_eq]
+    push_cast at hh ⊢
+    exact hh
   have hw : allowance s - 50 ≤ allowance s * density T := by
-    have hr := mul_le_mul_of_nonneg_left hden hd.le
-    rwa [mul_sub, mul_one, mul_div_cancel₀ _ (ne_of_gt hd)] at hr
+    apply le_of_mul_le_mul_right _ (show (0:ℚ) < k-1 by
+      have hh : (10000000:ℚ) < k := by exact_mod_cast hk
+      linarith)
+    linarith only [hc,mul_le_mul_of_nonneg_left he hd.le,hd]
   have hp : primes (trunk P k s) := fun p h => hP p (mem_filter.mp h).1
   have hh : density (trunk P k s) * density T = density P :=
     prod_filter_mul_prod_filter_not P (· ≤ 2 ^ cut k s) _

@@ -13,7 +13,7 @@ open Finset
 namespace Legendre.LinearSieve
 open Legendre.Rough
 
-private theorem floor_count (a p d : ℕ) :
+theorem floor_count (a p d : ℕ) :
     (↑(a / (p*d)) : ℝ) = (a:ℝ)/(p*d:ℝ) - Int.fract ((a:ℝ)/(p*d:ℝ)) := by
   rw [Int.self_sub_fract, ← Nat.cast_mul, Int.floor_div_natCast, Int.floor_natCast,
     ← Int.natCast_ediv, Int.cast_natCast]
