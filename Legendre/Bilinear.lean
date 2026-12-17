@@ -79,16 +79,14 @@ private theorem packing {V D j : ℕ} (hD : 0 < D) {B S : Finset (ℕ × ℕ)}
   obtain ⟨hw,hwz⟩ := mem_filter.mp hw
   exact mem_filter.mpr ⟨hB hw,coincident (hv z hz) (hv w hw) hwz.symm⟩
 
-private theorem cauchy {s : Finset ℕ} {α : ℕ → ℂ} (ha : ∀ u ∈ s, ‖α u‖ ≤ 1)
-    (F : ℕ → ℂ) :
+private theorem cauchy {s : Finset ℕ} {α : ℕ → ℂ}
+    (ha : (∑ u ∈ s, ‖α u‖^2) ≤ (s.card:ℝ)) (F : ℕ → ℂ) :
     ‖∑ u ∈ s, α u * F u‖ ^ 2 ≤ s.card * ∑ u ∈ s, ‖F u‖ ^ 2 := by
-  have hh : ‖∑ u ∈ s, α u * F u‖ ≤ ∑ u ∈ s, 1 * ‖F u‖ := by
-    refine (norm_sum_le _ _).trans (sum_le_sum fun u hu => ?_)
-    rw [norm_mul]
-    exact mul_le_mul_of_nonneg_right (ha u hu) (norm_nonneg _)
-  refine (pow_le_pow_left₀ (norm_nonneg _) hh 2).trans ?_
-  simpa only [one_pow,sum_const,nsmul_eq_mul,mul_one] using
-    sum_mul_sq_le_sq_mul_sq s (fun _ => (1:ℝ)) (fun u => ‖F u‖)
+  have hh : ‖∑ u ∈ s, α u * F u‖ ≤ ∑ u ∈ s, ‖α u‖ * ‖F u‖ :=
+    (norm_sum_le _ _).trans_eq (by simp only [norm_mul])
+  exact (pow_le_pow_left₀ (norm_nonneg _) hh 2).trans
+    ((sum_mul_sq_le_sq_mul_sq s (fun u => ‖α u‖) (fun u => ‖F u‖)).trans
+      (mul_le_mul_of_nonneg_right ha (by positivity)))
 
 private theorem energy {ι : Type*} (s : Finset ℕ) (t : Finset ι) (f : ℕ → ι → ℂ) :
     (∑ u ∈ s, ‖∑ v ∈ t, f u v‖ ^ 2) ≤
@@ -245,11 +243,11 @@ private theorem total (θ : ℕ → ℕ → ℝ) {U V F j q : ℕ} (hq : 0 < q) 
 
 /-- Simultaneous denominator/frequency sum. The sharp interval in the
 first variable is allowed to depend on both labels. -/
-theorem coherent (θ : ℕ → ℕ → ℝ) {U V F H q : ℕ} (hq : 0 < q) (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
+private theorem coherent_norm (θ : ℕ → ℕ → ℝ) {U V F H q : ℕ} (hq : 0 < q) (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
     (hH : 0 < H) {C : ℝ} (hc : 0 ≤ C) (hc₂ : harmonic H ≤ C^2) (hf : F^2 ≤ V*H) {Y : ℝ} (hlo : 4*(U:ℝ)*V^2*F^2 ≤ Y)
     (hhi : 64*Y*q*F^6 ≤ (U:ℝ)^3*V^2)
     (hsize : 256*(q:ℝ)^2*F^4 ≤ U) {α : ℕ → ℂ} {β : ℕ × ℕ → ℂ}
-    (ha : ∀ u ∈ Ioc U (2*U), ‖α u‖ ≤ 1)
+    (ha : (∑ u ∈ Ioc U (2*U), ‖α u‖^2) ≤ (U:ℝ))
     (hb : ∀ z ∈ (Icc 1 H) ×ˢ (Ioc V (2*V)), ‖β z‖ ≤ 1) (A B : ℕ × ℕ → ℕ) :
     ‖∑ u ∈ Ioc U (2*U), α u * ∑ z ∈ (Icc 1 H) ×ˢ (Ioc V (2*V)),
       if u ∈ Ioc (A z) (B z) then β z * (e (z.1*θ (u%q) z.2) * e (z.1 * (Y/((u:ℝ)*z.2)))) else 0‖ ≤
@@ -292,7 +290,7 @@ theorem coherent (θ : ℕ → ℕ → ℝ) {U V F H q : ℕ} (hq : 0 < q) (hU :
       (mul_le_mul_of_nonneg_left hx (by positivity)) (by positivity))
     rw [mul_sum,mul_sum]
     refine sum_le_sum fun j _ => ?_
-    refine (cauchy ha (fun u => ∑ z ∈ T j, f u z)).trans ?_
+    refine (cauchy (s:=s) (α:=α) (by rwa [hc]) (fun u => ∑ z ∈ T j, f u z)).trans ?_
     rw [hc]
     exact mul_le_mul_of_nonneg_left ((energy s (T j) f).trans
       (total θ (j:=j) hq hU hV hF hlo hhi hsize (filter_subset _ _)
@@ -312,12 +310,29 @@ theorem coherent (θ : ℕ → ℕ → ℝ) {U V F H q : ℕ} (hq : 0 < q) (hU :
   have hhh : 980*harmonic H ≤ 1024*C^2 := by linarith only [hc₂,h₀]
   linarith only [mul_le_mul_of_nonneg_right hhh (by positivity : 0 ≤ ((U:ℝ)*V*H)^2)]
 
-/-- Frequency average, uniform in the whole prefix length. -/
-theorem mean_wave (θ : ℕ → ℕ → ℝ) {U V F H q : ℕ} (hq : 0 < q) (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
+private theorem unit_sq {U : ℕ} {α : ℕ → ℂ}
+    (ha : ∀ u ∈ Ioc U (2*U), ‖α u‖ ≤ 1) :
+    (∑ u ∈ Ioc U (2*U), ‖α u‖^2) ≤ (U:ℝ) := by
+  refine (sum_le_sum fun u hu => pow_le_pow_left₀ (norm_nonneg _) (ha u hu) 2).trans_eq ?_
+  rw [sum_const,Nat.card_Ioc,show 2*U-U=U by omega,nsmul_eq_mul,one_pow,mul_one]
+
+
+theorem coherent (θ : ℕ → ℕ → ℝ) {U V F H q : ℕ} (hq : 0 < q) (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
+    (hH : 0 < H) {C : ℝ} (hc : 0 ≤ C) (hc₂ : harmonic H ≤ C^2) (hf : F^2 ≤ V*H) {Y : ℝ} (hlo : 4*(U:ℝ)*V^2*F^2 ≤ Y)
+    (hhi : 64*Y*q*F^6 ≤ (U:ℝ)^3*V^2)
+    (hsize : 256*(q:ℝ)^2*F^4 ≤ U) {α : ℕ → ℂ} {β : ℕ × ℕ → ℂ}
+    (ha : ∀ u ∈ Ioc U (2*U), ‖α u‖ ≤ 1)
+    (hb : ∀ z ∈ (Icc 1 H) ×ˢ (Ioc V (2*V)), ‖β z‖ ≤ 1) (A B : ℕ × ℕ → ℕ) :
+    ‖∑ u ∈ Ioc U (2*U), α u * ∑ z ∈ (Icc 1 H) ×ˢ (Ioc V (2*V)),
+      if u ∈ Ioc (A z) (B z) then β z * (e (z.1*θ (u%q) z.2) * e (z.1 * (Y/((u:ℝ)*z.2)))) else 0‖ ≤
+      32*U*V*H/(F:ℝ)*C :=
+  coherent_norm θ hq hU hV hF hH hc hc₂ hf hlo hhi hsize (unit_sq ha) hb A B
+
+theorem mean_wave_norm (θ : ℕ → ℕ → ℝ) {U V F H q : ℕ} (hq : 0 < q) (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
     (hH : 0 < H) {C : ℝ} (hc : 0 ≤ C) (hc₂ : harmonic H ≤ C^2) (hf : F^2 ≤ V*H) {Y : ℝ} (hlo : 4*(U:ℝ)*V^2*F^2 ≤ Y)
     (hhi : 64*Y*q*F^6 ≤ (U:ℝ)^3*V^2)
     (hsize : 256*(q:ℝ)^2*F^4 ≤ U) {α β : ℕ → ℂ}
-    (ha : ∀ u ∈ Ioc U (2*U), ‖α u‖ ≤ 1) (hb : ∀ v ∈ Ioc V (2*V), ‖β v‖ ≤ 1) :
+    (ha : (∑ u ∈ Ioc U (2*U), ‖α u‖^2) ≤ (U:ℝ)) (hb : ∀ v ∈ Ioc V (2*V), ‖β v‖ ≤ 1) :
     (∑ h ∈ Icc 1 H, ‖∑ z ∈ (Ioc U (2*U)) ×ˢ (Ioc V (2*V)),
       α z.1 * β z.2 * e (h * (Y/((z.1:ℝ)*z.2) + θ (z.1%q) z.2))‖) ≤ 32*U*V*H/(F:ℝ)*C := by
   let W := fun h : ℕ => ∑ z ∈ (Ioc U (2*U)) ×ˢ (Ioc V (2*V)),
@@ -344,7 +359,7 @@ theorem mean_wave (θ : ℕ → ℕ → ℝ) {U V F H q : ℕ} (hq : 0 < q) (hU 
       abs_of_nonneg (show 0 ≤ ∑ h ∈ Icc 1 H, ‖W h‖ by positivity)]
   change (∑ h ∈ Icc 1 H, ‖W h‖) ≤ _
   rw [hw]
-  refine le_trans (le_of_eq ?_) (coherent θ hq hU hV hF hH hc hc₂ hf hlo hhi hsize ha hb'
+  refine le_trans (le_of_eq ?_) (coherent_norm θ hq hU hV hF hH hc hc₂ hf hlo hhi hsize ha hb'
     (fun _ => U) (fun _ => 2*U))
   congr 1
   simp only [W,sum_product,mul_sum]
@@ -353,5 +368,15 @@ theorem mean_wave (θ : ℕ → ℕ → ℝ) {U V F H q : ℕ} (hq : 0 < q) (hU 
   rw [if_pos hu,mul_add,e_add]
   dsimp only [b]
   ring
+
+
+theorem mean_wave (θ : ℕ → ℕ → ℝ) {U V F H q : ℕ} (hq : 0 < q) (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
+    (hH : 0 < H) {C : ℝ} (hc : 0 ≤ C) (hc₂ : harmonic H ≤ C^2) (hf : F^2 ≤ V*H) {Y : ℝ} (hlo : 4*(U:ℝ)*V^2*F^2 ≤ Y)
+    (hhi : 64*Y*q*F^6 ≤ (U:ℝ)^3*V^2)
+    (hsize : 256*(q:ℝ)^2*F^4 ≤ U) {α β : ℕ → ℂ}
+    (ha : ∀ u ∈ Ioc U (2*U), ‖α u‖ ≤ 1) (hb : ∀ v ∈ Ioc V (2*V), ‖β v‖ ≤ 1) :
+    (∑ h ∈ Icc 1 H, ‖∑ z ∈ (Ioc U (2*U)) ×ˢ (Ioc V (2*V)),
+      α z.1 * β z.2 * e (h * (Y/((z.1:ℝ)*z.2) + θ (z.1%q) z.2))‖) ≤ 32*U*V*H/(F:ℝ)*C :=
+  mean_wave_norm θ hq hU hV hF hH hc hc₂ hf hlo hhi hsize (unit_sq ha) hb
 
 end Legendre.Reciprocal

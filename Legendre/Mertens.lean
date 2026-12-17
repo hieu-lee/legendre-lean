@@ -733,4 +733,68 @@ theorem count_of_cost {s k x d c z : ℕ} {B : Finset ℕ}
     _ = 80 * (c * (s*k) * B.card) := by ring
     _ ≤ _ := Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ hlog))
 
+/-- Uniform complementary bound on the same integral log weights as
+`FactorShell.log_mass`. Only the binary length of the upper exponent is lost. -/
+theorem log_mass_lower {a b : ℕ} (hab : a ≤ b) :
+    (b : ℚ) - a - 9 * Nat.log 2 b - 16 ≤
+      ∑ p ∈ Ioc (2^a) (2^b) with p.Prime, (Nat.log 2 p : ℚ) / p := by
+  let S := through (2^b)
+  have hs : ∀ p ∈ S, p.Prime ∧ p ≤ 2^b :=
+    fun p h => ⟨(mem_filter.mp h).2,(mem_Ioc.mp (mem_filter.mp h).1).2⟩
+  have hr := reciprocal_floor (Nat.log 2 b+1) (P:=S) (fun p h =>
+    ⟨(hs p h).1,(hs p h).2.trans (Nat.pow_le_pow_right (by decide)
+      (Nat.lt_pow_succ_log_self (by decide : 1 < 2) b).le)⟩)
+  have hu : (∑ p ∈ S, cost p) ≤ (∑ p ∈ S, (Nat.log 2 p:ℚ)/p) +
+      3 * ∑ p ∈ S, 1/(p:ℚ) := by
+    rw [mul_sum,← sum_add_distrib]
+    refine sum_le_sum fun p h => ?_
+    have hp := (hs p h).1
+    have hg : (2:ℚ) ≤ p := by exact_mod_cast hp.two_le
+    have hl : (Nat.log 2 p:ℚ)+1 ≤ p := by exact_mod_cast Nat.log_lt_self 2 hp.pos.ne'
+    unfold cost
+    have h₀ : (0:ℚ) < p := by linarith only [hg]
+    have h₁ : (0:ℚ) < p-1 := by linarith only [hg]
+    field_simp
+    linarith only [hg,hl]
+  have hi : ∀ p ∈ through (2^a), p.Prime ∧ 2^0 < p ∧ p ≤ 2^a :=
+    fun p h => ⟨(mem_filter.mp h).2,(mem_filter.mp h).2.one_lt,
+      (mem_Ioc.mp (mem_filter.mp h).1).2⟩
+  have hsub : through (2^a) ⊆ S := by
+    intro p h
+    obtain ⟨hp,_,hh⟩ := hi p h
+    exact mem_filter.mpr ⟨mem_Ioc.mpr ⟨hp.pos,
+      hh.trans (Nat.pow_le_pow_right (by decide) hab)⟩,hp⟩
+  have he : (Ioc (2^a) (2^b)).filter Nat.Prime = S \ through (2^a) := by
+    ext p
+    simp only [S, through, mem_sdiff, mem_filter, mem_Ioc]
+    constructor
+    · rintro ⟨⟨hl,hu⟩,hp⟩
+      exact ⟨⟨⟨hp.pos,hu⟩,hp⟩,fun h => hl.not_ge h.1.2⟩
+    · rintro ⟨⟨⟨hh,hu⟩,hp⟩,hf⟩
+      exact ⟨⟨lt_of_not_ge (fun hm => hf ⟨⟨hh,hm⟩,hp⟩),hu⟩,hp⟩
+  have hd := log_mass (Nat.zero_le a) hi
+  rw [Nat.cast_zero] at hd
+  rw [Nat.cast_succ] at hr
+  rw [he]
+  have hh : (b:ℚ)-2 ≤ ∑ p ∈ S, cost p := cost_floor b
+  linarith only [hd,hu,hr,hh,sum_sdiff hsub (f:=fun p => (Nat.log 2 p:ℚ)/p)]
+
+end Legendre.Mertens
+
+namespace Legendre.Mertens
+open Finset Rough
+
+/-- Finite smooth reciprocal budget, independent of the truncation depth. -/
+theorem finite_smooth_reciprocal {S : Finset ℕ} (T : ℕ) (hS : primes S) :
+    density S * (∑ m ∈ Ioc 0 (2^T:ℕ) with (∀p ∈ m.primeFactors, p ∈ S), 1/(m:ℚ)) ≤ 1 :=
+  (smooth_budget T hS).1
+
+theorem harmonic_dyadic_upper (j : ℕ) :
+    (∑ m ∈ Ioc 0 (2^j:ℕ), 1/(m:ℚ)) ≤ 1+(347/500:ℚ)*j := dyadic j
+
+theorem harmonic_dyadic_lower (j : ℕ) :
+    (69/100:ℚ)*j ≤ ∑ m ∈ Ioc 0 (2^j:ℕ), 1/(m:ℚ) :=
+  (lower_dyadic j).trans (sum_le_sum_of_subset_of_nonneg
+    (Ioc_subset_Ioc_right (Nat.sub_le _ _)) (fun _ _ _ => by positivity))
+
 end Legendre.Mertens

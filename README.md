@@ -202,6 +202,16 @@ multiplicity.
   These are intervals for the cofactor, not additional primes in the
   original window. The wider-radius alternative uses `n/(29t)` and
   `n^(433400/1000001)/638`, respectively.
+- [MultiscaleCofactors](Legendre/PrimeWindows/MultiscaleCofactors.lean)
+  (`primes_or_multiscale_cofactors`): for `t = ⌊log₂ n⌋ ≥ 11·10¹²`, every
+  slice `(a,a+x]` inside the open square window with `x ≥ n` contains at
+  least `x/(100t)` primes, **or** there are more than `t/4300` dyadic
+  scales `(2^j,2^(j+1)]` with at least `2^j/(400t)` distinct primes `p`
+  each. Each such `p` lies between `n^(9/50)` and `n^(9/10)` and has at least
+  `x/(100pt)` primes `q > n^(11/10)` in `(a/p,(a+x)/p]`. These quotient
+  intervals are pairwise disjoint; their primes are cofactors of semiprimes,
+  not primes in the original slice. This refines the cofactor alternative
+  across scales and is not a proof of Legendre or a shorter P₂ interval record.
 - [Balanced](Legendre/Balanced.lean) (`avoiding_shells_P2`):
   choose **any** set of at most `t / 192` indices `0 ≤ j ≤ t`.
   At least `2n/(7t)` of the same P₂s avoid every prime in all the

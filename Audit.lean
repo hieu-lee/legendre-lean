@@ -201,3 +201,9 @@ import Legendre.Million
 #print axioms Legendre.Strip.stair_count
 #print axioms Legendre.Two.prime_or_clusters
 #print axioms Legendre.Two.incidence_cost
+
+#print axioms Legendre.SquareShift.mixed_grid
+#print axioms Legendre.LinearSieve.Factor.Max126.root
+#print axioms Legendre.LinearSieve.Factor.Max126.outer
+#print axioms Legendre.Atlas.R126.priced_window
+#print axioms Legendre.primes_or_multiscale_cofactors

@@ -384,4 +384,120 @@ theorem cost_of_power {t m r u v z : ℕ} (hm : 279 ≤ m)
   refine (Nat.mul_le_mul_right (t+2049) hc).trans ?_
   nlinarith
 
+private theorem term_le (θ : ℕ → ℝ) (q : ℕ) (X Y : ℝ) {α β : ℕ → ℝ} {u v : ℕ} (hb : |β v| ≤ 1) :
+    |term θ q X Y α β u v| ≤ |α u| := by
+  unfold term
+  rw [abs_mul,abs_mul]
+  have h (x y : ℝ) : |Int.fract y - Int.fract x| ≤ 1 := by
+    rw [abs_le]
+    constructor <;> linarith only [Int.fract_nonneg x, Int.fract_lt_one x, Int.fract_nonneg y,
+      Int.fract_lt_one y]
+  exact (mul_le_of_le_one_right (by positivity) (h _ _)).trans
+    (mul_le_of_le_one_right (abs_nonneg _) hb)
+
+private theorem norm_small_side {u t m r : ℕ} {X Y : ℝ} (hw : 2^(t-r) ≤ Y-X)
+    (hu : u+(m/3-1)+r ≤ t) : (2:ℝ)^u ≤ (Y-X)/2^(m/3-1) := by
+  rw [le_div_iff₀ (by positivity),← pow_add]
+  exact (pow_le_pow_right₀ (by norm_num : (1:ℝ) ≤ 2) (by omega : u+(m/3-1) ≤ t-r)).trans hw
+
+theorem rectangle_of_sq (θ : ℕ → ℝ) {i j t m r q : ℕ} (hm : 800 ≤ m)
+    (hq : 0 < q) (hqs : q ≤ 2^(r+1)) {X Y : ℝ} (hl : 2^(2*t-1) ≤ X*q)
+    (hu : Y*q ≤ 2^(2*t+5)) (hw : 2^(t-r) ≤ Y-X)
+    (h₁ : 3*i+4*j+6*(m+r)+2 ≤ 4*t) (h₂ : i+(m+r) ≤ t+1)
+    {α β : ℕ → ℝ} (ha : (∑ u ∈ Ioc (2^i) (2*2^i), |α u|^2) ≤ ((2^i:ℕ):ℝ))
+    (hb : ∀ v ∈ Ioc (2^j) (2*2^j), |β v| ≤ 1) :
+    |∑ u ∈ Ioc (2^i) (2*2^i), ∑ v ∈ Ioc (2^j) (2*2^j),
+      α u * β v * (Int.fract (Y/((u:ℝ)*v)+θ ((u*v)%q)) -
+        Int.fract (X/((u:ℝ)*v)+θ ((u*v)%q)))| ≤
+      2048*((Y-X)/2^(m/3-1))*((t:ℝ)+1)^2 := by
+  change |∑ u ∈ Ioc (2^i) (2*2^i), ∑ v ∈ Ioc (2^j) (2*2^j), term θ q X Y α β u v| ≤ _
+  have hw0 : 0 < Y-X := lt_of_lt_of_le (by positivity) hw
+  by_cases h : i+j+(m/3-1)+r ≤ t
+  · have hh : |∑ u ∈ Ioc (2^i) (2*2^i), ∑ v ∈ Ioc (2^j) (2*2^j), term θ q X Y α β u v| ≤
+        (2:ℝ)^(i+j) := by
+      refine (abs_sum_le_sum_abs _ _).trans ?_
+      refine (sum_le_sum fun u _ =>
+        (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun v hv =>
+          term_le θ q X Y (α:=α) (u:=u) (hb v hv))).trans ?_
+      simp only [sum_const,Nat.card_Ioc,show 2*2^j-2^j=2^j by omega,nsmul_eq_mul,←mul_sum]
+      refine (mul_le_mul_of_nonneg_left (sum_abs_of_sq ha) (by positivity)).trans_eq ?_
+      push_cast
+      rw [pow_add,mul_comm]
+    refine hh.trans ((norm_small_side hw h).trans ?_)
+    exact le_trans (le_mul_of_one_le_left (by positivity) (by norm_num : (1:ℝ) ≤ 2048))
+      (le_mul_of_one_le_right (by positivity) (one_le_pow₀ (by linarith [Nat.cast_nonneg (α:=ℝ) t])))
+  let g := i+j+(m/3-1)+r-t
+  let f := g + (m/3-1)
+  have hF : (2^f)^2 ≤ (2:ℕ)^j * 2^g := by
+    rw [← pow_mul,← pow_add]
+    exact Nat.pow_le_pow_right (by decide) (by dsimp [f,g]; omega)
+  have hq' : (q:ℝ) ≤ 2^(r+1) := by exact_mod_cast hqs
+  have hlo : 4*((2^i:ℕ):ℝ)*((2^j:ℕ):ℝ)^2*((2^f:ℕ):ℝ)^2 ≤ X := by
+    apply le_of_mul_le_mul_right _ (show (0:ℝ) < q by exact_mod_cast hq)
+    refine (mul_le_mul_of_nonneg_left hq' (by positivity)).trans (le_trans ?_ hl)
+    push_cast
+    rw [show (4:ℝ)=2^2 by norm_num,←pow_mul,←pow_mul,←pow_add,←pow_add,←pow_add,←pow_add]
+    exact pow_le_pow_right₀ (by norm_num) (by dsimp [f,g]; omega)
+  have hhi : 64*Y*q*((2^f:ℕ):ℝ)^6 ≤ ((2^i:ℕ):ℝ)^3*((2^j:ℕ):ℝ)^2 := by
+    rw [mul_assoc 64 Y]
+    refine (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_left hu (by norm_num : (0:ℝ) ≤ 64)) (by positivity)).trans ?_
+    push_cast
+    rw [show (64:ℝ)=2^6 by norm_num,←pow_mul,←pow_mul,←pow_mul,←pow_add,←pow_add,←pow_add]
+    exact pow_le_pow_right₀ (by norm_num) (by dsimp [f,g]; omega)
+  have hsize : 256*(q:ℝ)^2*((2^f:ℕ):ℝ)^4 ≤ ((2^i:ℕ):ℝ) := by
+    refine le_trans (b:=256*((2:ℝ)^(r+1))^2*((2^f:ℕ):ℝ)^4) (by gcongr) ?_
+    push_cast
+    rw [show (256:ℝ)=2^8 by norm_num,←pow_mul,←pow_mul,←pow_add,←pow_add]
+    exact pow_le_pow_right₀ (by norm_num) (by dsimp [f,g]; omega)
+  have hHF : (2:ℕ)^g ≤ 2^f := Nat.pow_le_pow_right (by decide) (Nat.le_add_right _ _)
+  have hi := interval_bound_of_sq (fun u v => θ ((u*v)%q)) q hq (by positivity)
+    (by positivity) (by positivity) hHF hF (sub_nonneg.mp hw0.le) hlo hhi hsize
+    ha hb
+  simp only [Nat.mod_mul_mod] at hi
+  refine hi.trans ?_
+  have hfirst : (2:ℝ)^i*2^j/2^g ≤ (Y-X)/2^(m/3-1) := by
+    rw [div_le_div_iff₀ (by positivity) (by positivity),← pow_add,← pow_add,
+      show i+j+(m/3-1)=t-r+g by dsimp [g]; omega,pow_add]
+    exact mul_le_mul_of_nonneg_right hw (by positivity)
+  have hsecond : (Y-X)*(2:ℝ)^g/2^f = (Y-X)/2^(m/3-1) := by
+    rw [show (2:ℝ)^f=2^g*2^(m/3-1) by rw [← pow_add]]
+    field_simp
+  have hft : f ≤ t := by dsimp [f,g]; omega
+  have hh : harmonic (2^f) ≤ (t:ℝ)+1 :=
+    (harmonic_dyadic f).trans (by gcongr)
+  push_cast
+  rw [hsecond]
+  refine le_trans (mul_le_mul
+    (mul_le_mul_of_nonneg_left (add_le_add_left hfirst _) (by norm_num : (0:ℝ) ≤ 1024))
+    (pow_le_pow_left₀ (by unfold harmonic; positivity) hh 2)
+    (by positivity) (by positivity)) ?_
+  exact le_of_eq (by ring)
+
+
+theorem dyadic_scaled (θ : ℕ → ℝ) {u v t m r q : ℕ}
+    (hm : 800 ≤ m) {R : ℕ} (ht : 2049*(t+1)^4*R ≤ 2^(m/3-1)) (hq : 0 < q) (hqs : q ≤ 2^(r+1))
+    {X Y : ℝ} (hl : 2^(2*t-1) ≤ X*q) (hu : Y*q ≤ 2^(2*t+5)) (hw : 2^(t-r) ≤ Y-X)
+    (h : admissible t (m+r) u v)
+    {P D : Finset ℕ} (hp : ∀ p ∈ P, 1 < p ∧ p ≤ 2^u) (hd : D ⊆ Icc 1 (2^v))
+    {α β : ℕ → ℝ} (ha : ∀ p ∈ P, |α p| ≤ 1) (hb : ∀ d, |β d| ≤ 1) :
+    (R:ℝ) * |∑ p ∈ P, ∑ d ∈ D,
+      α p * β d * (Int.fract (Y/((p:ℝ)*d)+θ ((p*d)%q)) -
+        Int.fract (X/((p:ℝ)*d)+θ ((p*d)%q)))| ≤ Y-X := by
+  have t0 : 799 ≤ t := by unfold admissible at h; omega
+  have c : waveCost t ≤ 513 := (Nat.succ_le_succ (Nat.div_le_self _ _)).trans (by norm_num)
+  have a : waveCost t*(t+2049) ≤ 2049*(t+1)^2 := by
+    calc
+      _ ≤ (t+1)*(2049*(t+1)) := Nat.mul_le_mul (c.trans (by omega)) (by omega)
+      _ = _ := by ring
+  have d := Nat.mul_le_mul_right ((t+1)^2*R) a
+  have hR : waveCost t*(t+2049)*(t+1)^2*R ≤ 2^(m/3-1) := by
+    refine le_trans ?_ ht
+    calc
+      _ = waveCost t*(t+2049)*((t+1)^2*R) := by ring
+      _ ≤ _ := d
+      _ = _ := by ring
+  exact dyadic_sum_bound θ (by omega) (by rw [show 7*waveCost t*(t+2049)*(t+1)^2*R=7*(waveCost t*(t+2049)*(t+1)^2*R) by ring]; omega)
+    (by omega) hq hqs hl hu hw (box_of_admissible (by omega) h) hp hd ha hb
+
 end Legendre.Reciprocal

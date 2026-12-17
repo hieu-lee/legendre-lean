@@ -127,7 +127,7 @@ private theorem scaled {s : ℕ} (hs : 2 ≤ s) (hu : s < 2560) (neg : Bool) :
     ring
   rw [paid,fine_fee,←hw,mul_div_cancel₀ _ (denom _).ne']
 
-private theorem low {s : ℕ} (hs : s < 640) : fine_fee true s = 1 := by
+theorem fine_fee_small {s : ℕ} (hs : s < 640) : fine_fee true s = 1 := by
   rw [fine_fee,top,if_neg (by omega : ¬2560 ≤ s),if_pos (by simp [hs])]
   exact div_self (denom _).ne'
 
@@ -222,7 +222,7 @@ private theorem parent {neg : Bool} {i m : ℕ} (h : active neg i) (hm : m < 20)
       (20-(m:ℚ))*left neg i + (m:ℚ)*right neg i := by
     by_cases hz : flat neg i
     · have h₁ : neg = false ∧ i < 48 := by simpa [flat] using hz
-      rw [left,right,if_pos hz,if_pos hz,h₁.1,Bool.not_false,low (by have := h₁.2;omega)]
+      rw [left,right,if_pos hz,if_pos hz,h₁.1,Bool.not_false,fine_fee_small (by have := h₁.2;omega)]
       push_cast
       linarith
     have hh : active (!neg) (i-16) := by
@@ -247,7 +247,7 @@ private theorem small_paid {s : ℕ} (hl : 2 ≤ s) (hu : s < 320) :
 
 private theorem small_next {s : ℕ} (hl : 2 ≤ s) (hu : s < 320) :
     paid false (s+1) + 2000000000000 * fine_fee true (s-320) ≤ paid false s := by
-  rw [small_paid hl hu,low (by omega)]
+  rw [small_paid hl hu,fine_fee_small (by omega)]
   by_cases h : s+1 < 320
   · rw [small_paid (by omega) h,Nat.cast_add,Nat.cast_one]
     linarith
@@ -308,7 +308,7 @@ private theorem seed_helper {s : ℕ} {a e : ℕ} (ha : 1000000000 ≤ a * 2^e *
 private theorem seed_cell {neg : Bool} {s : ℕ} (hs : 2 ≤ s) (hu : s < 2560) :
     1 ≤ fine_fee neg s * (117/115:ℚ)^(s/4) * 16 := by
   by_cases ho : neg = true ∧ s < 640
-  · rw [ho.1,low ho.2,one_mul]
+  · rw [ho.1,fine_fee_small ho.2,one_mul]
     exact le_trans (one_le_pow₀ (by norm_num)) (le_mul_of_one_le_right (by positivity) (by norm_num))
   by_cases hl : 320 ≤ s
   · let i := s/20
@@ -394,7 +394,7 @@ theorem fee_rule {s : ℕ} (hs : 2 ≤ s) (neg : Bool) :
       allowance s * fine_fee neg (s+1) + 50 * fine_fee (!neg) (s-320) ≤
         (allowance s - 50) * fine_fee neg s) := by
   by_cases ht : neg = true ∧ s < 640
-  · exact Or.inl ⟨ht.1,by rw [ht.1,low ht.2]⟩
+  · exact Or.inl ⟨ht.1,by rw [ht.1,fine_fee_small ht.2]⟩
   have h : neg = false ∨ 640 ≤ s := by cases neg <;> simp at ht ⊢; exact ht
   right
   refine ⟨h.symm.imp_left (fun _ => by omega),?_⟩

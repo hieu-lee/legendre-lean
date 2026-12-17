@@ -63,7 +63,7 @@ theorem kernel_oscillation
 
 /-- The residual of the order-H approximation uses only a single
 frequency sum, even for arbitrarily short prefixes. -/
-theorem wave_residual (hH : 0 < H) (hw : ∀ i ∈ S, |w i| ≤ 1)
+theorem wave_residual_of_sum (hH : 0 < H) (hw : (∑ i ∈ S, |w i|) ≤ (S.card:ℝ))
     (hs : (∑ j ∈ Icc 1 H, ‖∑ i ∈ S, (↑|w i|:ℂ)*e (j*x i)‖) ≤ B) :
     |∑ i ∈ S, w i * (Int.fract (x i)-1/2+wave H (x i))| ≤
       4/H * (S.card+2*B) * harmonic H := by
@@ -74,15 +74,13 @@ theorem wave_residual (hH : 0 < H) (hw : ∀ i ∈ S, |w i| ≤ 1)
         ∑ q ∈ Icc 1 H, (∑ i ∈ S, |w i| * kernel q (x i)) / q := by
       simp only [average,div_eq_mul_inv,mul_sum,sum_mul,mul_assoc]
       rw [sum_comm]
-    have h₀ : (∑ i ∈ S, |w i|) ≤ (S.card:ℝ) := by
-      simpa only [nsmul_eq_mul,mul_one] using sum_le_card_nsmul S (fun i => |w i|) 1 hw
     rw [he,harmonic,mul_sum]
     refine sum_le_sum fun q hq => ?_
     have hb := (le_abs_self _).trans
       (kernel_oscillation (w:=fun i => |w i|) hs (mem_Icc.mp hq).2)
     simp only [mul_sub,mul_one,sum_sub_distrib] at hb
     rw [←mul_div_assoc,mul_one]
-    exact div_le_div_of_nonneg_right (by linarith only [hb,h₀]) (by positivity)
+    exact div_le_div_of_nonneg_right (by linarith only [hb,hw]) (by positivity)
   rw [mul_assoc (4/(H:ℝ))]
   refine (abs_sum_le_sum_abs _ _).trans (le_trans ?_
     (mul_le_mul_of_nonneg_left hav (by positivity)))
@@ -90,6 +88,13 @@ theorem wave_residual (hH : 0 < H) (hw : ∀ i ∈ S, |w i| ≤ 1)
   refine sum_le_sum fun i _ => ?_
   rw [abs_mul]
   exact (mul_le_mul_of_nonneg_left (approximation hH _) (abs_nonneg _)).trans_eq (by ring)
+
+theorem wave_residual (hH : 0 < H) (hw : ∀ i ∈ S, |w i| ≤ 1)
+    (hs : (∑ j ∈ Icc 1 H, ‖∑ i ∈ S, (↑|w i|:ℂ)*e (j*x i)‖) ≤ B) :
+    |∑ i ∈ S, w i * (Int.fract (x i)-1/2+wave H (x i))| ≤
+      4/H * (S.card+2*B) * harmonic H :=
+  wave_residual_of_sum hH
+    (by simpa only [nsmul_eq_mul,mul_one] using sum_le_card_nsmul S (fun i => |w i|) 1 hw) hs
 
 private noncomputable def coefficient (q j : ℕ) :=
   if j < q then taper q j / (π*j) else 0
