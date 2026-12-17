@@ -7,7 +7,7 @@ import Legendre.Distribution
 Start well below the desired sieving threshold. For each new shell, the
 averaged quotient estimate pays for labels lost to that shell. Compare
 this loss with the *new* Euler product before paying for the next one.
-Two cutoffs trade density for roughness. Both use the same 70-step proof,
+Three cutoffs trade density for roughness. All use the same 70-step proof,
 with every transition certified over the rationals.
 -/
 
@@ -15,10 +15,48 @@ open Finset
 namespace Legendre.LinearSieve
 open Legendre.Rough Legendre.Repeated Legendre.Reciprocal
 
-private def mass (x k l : ℕ) := (x:ℚ)*density (through (2^(l*k)))
+/-- Squarefree rough labels in an arbitrary finite sample. -/
+def samples (I : Finset ℕ) (z : ℕ) :=
+  (I.filter fun m => ∀ p ∈ through z, ¬p ∣ m).filter Squarefree
 
-private theorem mass_nonneg (x k l : ℕ) : 0 ≤ mass x k l :=
-  mul_nonneg (by positivity) (density_pos (fun _ h => (mem_filter.mp h).2)).le
+/-- All cofactor prices needed by the three lifting schedules. The volume X
+is the number of positions for a consecutive segment. For a reduced
+progression it also compensates for the primes dividing the modulus. -/
+def ShellBounds (k n r l : ℕ) (I : Finset ℕ) (X : ℚ) : Prop :=
+  let A := samples I (2^(l*k))
+  let M := X*density (through (2^(l*k)))
+  ∀ s v u : ℕ, 2 ≤ s → l*s + 320 ≤ 320*v →
+    admissible (Nat.log 2 n) (k+r) u (v*k) →
+    ∀ (P : Finset ℕ) (w : ℕ → ℚ),
+    (∀ p ∈ P, p.Prime ∧ 2^(l*k) < p ∧ p ≤ 2^u ∧ 0 ≤ w p ∧ |w p| ≤ 1) →
+    (∑ p ∈ P, w p*(A.filter (p ∣ ·)).card) ≤
+      (1+fine_fee false s)*M*(∑ p ∈ P, w p/p) + M/10000000
+
+/-- Common hypotheses discharged below for genuine segments and, with
+a coprime divisor remainder, for arbitrary reduced progressions. -/
+structure SieveData (k n r : ℕ) (I : Finset ℕ) (X : ℚ) : Prop where
+  deep : 20000*k+3*r ≤ 2*Nat.log 2 n
+  vol : 0 ≤ X
+  estimates : ∀ l : ℕ, 1000 ≤ l → l ≤ 4500 →
+    (∀ s : ℕ, 2 ≤ s → l*s+320 ≤ 3200000 →
+      (1-fine_fee true s-1/10000000)*(X*density (through (2^(l*k)))) ≤
+        (samples I (2^(l*k))).card) ∧ ShellBounds k n r l I X
+
+theorem segment_data {k n a x r : ℕ} (hk : 1000000 ≤ k) (seg : Segment k n a x r) :
+    SieveData k n r (Ioc a (a+x)) (x:ℚ) := by
+  refine ⟨seg.deep,Nat.cast_nonneg _,?_⟩
+  intro l hl hu
+  obtain ⟨ha,hc⟩ := calibrated k n a x r hk seg l hl hu
+  refine ⟨ha,?_⟩
+  intro s v u hs hv hadm P w hp
+  refine hc s v hs hv P w (fun p h => ⟨(hp p h).1.pos,(hp p h).2.2.2.1⟩) ?_
+  exact divisor_remainder (by omega) seg hadm
+    (fun p h => ⟨(hp p h).1.one_lt,(hp p h).2.2.1⟩) (fun p h => (hp p h).2.2.2.2)
+
+private def mass (x : ℚ) (k l : ℕ) := x*density (through (2^(l*k)))
+
+private theorem mass_nonneg {x : ℚ} (hx : 0 ≤ x) (k l : ℕ) : 0 ≤ mass x k l :=
+  mul_nonneg hx (density_pos (fun _ h => (mem_filter.mp h).2)).le
 
 /-- The first three terms of the exponential series price the gain in
 Euler density when a shell with reciprocal sum r is removed. -/
@@ -60,20 +98,20 @@ private theorem update {a b F r R M N A B : ℚ} (ha : a ≤ 1) (hb : 0 ≤ b)
 
 private def shellCost (l u : ℕ) : ℚ := ((u-l:ℕ):ℚ)/l + 1/1000000
 
-private theorem step {k n l u s v a₀ x r₀ : ℕ} (hk : 1000000 ≤ k)
-    (seg : Segment k n a₀ x r₀) (hl : 1000 ≤ l) (hu : l ≤ u)
+private theorem step {k n l u s v r₀ : ℕ} {I : Finset ℕ} {x : ℚ} (hk : 1000000 ≤ k)
+    (hx : 0 ≤ x) (hl : 1000 ≤ l) (hu : l ≤ u)
     (hs : 2 ≤ s) (hv : l*s + 320 ≤ 320*v)
-    (hadm : admissible (Nat.log 2 n) (k+r₀) (u*k) (v*k)) (hc : ChildBounds k n l a₀ x)
+    (hadm : admissible (Nat.log 2 n) (k+r₀) (u*k) (v*k)) (hc : ShellBounds k n r₀ l I x)
     {a b : ℚ} (ha : a ≤ 1) (hb : 0 ≤ b)
     (hstep : b ≤ (a-(1+fine_fee false s)*shellCost l u-1/10000000)*gain (shellCost l u))
-    (hbase : a*mass x k l ≤ (clipped a₀ x (2^(l*k))).card) :
-    b*mass x k u ≤ (clipped a₀ x (2^(u*k))).card := by
+    (hbase : a*mass x k l ≤ (samples I (2^(l*k))).card) :
+    b*mass x k u ≤ (samples I (2^(u*k))).card := by
   let S := through (2^(l*k))
   let T := through (2^(u*k))
   let P := T \ S
   let r := ∑ p ∈ P, 1/(p:ℚ)
-  let A := clipped a₀ x (2^(l*k))
-  let B := clipped a₀ x (2^(u*k))
+  let A := samples I (2^(l*k))
+  let B := samples I (2^(u*k))
   have hsub : S ⊆ T := by
     intro p hp
     obtain ⟨hi,hp⟩ := mem_filter.mp hp
@@ -101,12 +139,12 @@ private theorem step {k n l u s v a₀ x r₀ : ℕ} (hk : 1000000 ≤ k)
   have hmass : gain r*mass x k u ≤ mass x k l := by
     have hmul : density P * density S = density T := prod_sdiff hsub
     have he : mass x k u = density P * mass x k l := by
-      change (x:ℚ)*density T = density P * (x*density S)
+      change x*density T = density P * (x*density S)
       rw [← hmul,mul_left_comm]
     rw [he,← mul_assoc]
-    exact mul_le_of_le_one_left (mass_nonneg _ _ _) (product_upper (fun p h => (hp p h).1))
+    exact mul_le_of_le_one_left (mass_nonneg hx _ _) (product_upper (fun p h => (hp p h).1))
   refine update (A:=A.card) ha hb (le_add_of_nonneg_right (fine_fee_nonneg false s))
-    (by unfold r; positivity) hu' hstep (mass_nonneg _ _ _) hmass hbase ?_
+    (by unfold r; positivity) hu' hstep (mass_nonneg hx _ _) hmass hbase ?_
   have hcover : A ⊆ B ∪ P.biUnion (fun p => A.filter (p ∣ ·)) := by
     intro m hm
     obtain ⟨hs,hsq⟩ := mem_filter.mp hm
@@ -120,96 +158,127 @@ private theorem step {k n l u s v a₀ x r₀ : ℕ} (hk : 1000000 ≤ k)
   have hc' : (A.card:ℚ) ≤ B.card + ∑ p ∈ P, ((A.filter (p ∣ ·)).card:ℚ) := by
     exact_mod_cast (card_le_card hcover).trans
       ((card_union_le _ _).trans (Nat.add_le_add_left card_biUnion_le _))
-  have hre := divisor_remainder (by omega) seg hadm
-    (fun p h => ⟨(hp p h).1.one_lt,(hp p h).2.2⟩) (w:=fun _ => 1) (by simp)
-  have hcut := hc s v hs hv P (fun _ => 1) (fun p h => ⟨(hp p h).1.pos,zero_le_one⟩) hre
+  have hcut := hc s v _ hs hv hadm P (fun _ => 1) (fun p h =>
+    ⟨(hp p h).1,(hp p h).2.1,(hp p h).2.2,zero_le_one,by simp⟩)
   simp only [one_mul] at hcut
   exact hc'.trans (add_le_add_right hcut _)
 
-/-- The higher target raises the least prime factor at the expense of density. -/
-def cutoff (high : Bool) : ℕ := if high then 4287 else 3334
+/-- Three sieve plans trade the lower factor threshold against the count. -/
+inductive Regime where
+  | regular
+  | high
+  | quarter
 
-/-- Certified lower proportions in the two regimes. -/
-def retained (high : Bool) : ℚ := if high then 75130/100000 else 95071/100000
+def cutoff : Regime → ℕ
+  | .regular => 3334
+  | .high => 4287
+  | .quarter => 2501
 
-private def level (high : Bool) (j : ℕ) :=
-  if high then 1909 + 2378*j/70 else 1843 + 1491*j/70
+/-- Certified lower proportions in the three regimes. -/
+def retained : Regime → ℚ
+  | .regular => 95071/100000
+  | .high => 75130/100000
+  | .quarter => 99625/100000
 
-private def depth (high : Bool) (j : ℕ) :=
-  min 9998 ((39993-4*level high (j+1))/3)
+private def level (reg : Regime) (j : ℕ) :=
+  match reg with
+  | .regular => 1843 + 1491*j/70
+  | .high => 1909 + 2378*j/70
+  | .quarter => 1784 + 717*j/70
 
-private def steps (high : Bool) (j : ℕ) :=
-  320*(depth high j-1)/level high j
+private def depth (reg : Regime) (j : ℕ) :=
+  min 9998 ((39993-4*level reg (j+1))/3)
+
+private def steps (reg : Regime) (j : ℕ) :=
+  320*(depth reg j-1)/level reg j
 
 /-- Lower multipliers in ten-millionths; only the one-step inequalities
 matter. No values of n are tested. -/
-private def floorRate (high : Bool) (j : ℕ) : ℚ :=
-  let rows : List ℕ := if high then
-    [9990160,9988294,9986305,9984284,9982221,9980102,9977910,9975628,9973239,
-     9970726,9968064,9965242,9962224,9959000,9955540,9951811,9947810,9943485,
-     9938753,9933509,9927676,9921198,9914021,9906054,9897238,9887469,9876686,
-     9864772,9851665,9837233,9821417,9804072,9785038,9764251,9741537,9716700,
-     9690591,9661677,9630589,9597429,9562154,9524718,9485236,9443665,9399963,
-     9354084,9306154,9256132,9203976,9149640,9093266,9034621,8973850,8911110,
-     8846161,8779163,8709864,8638429,8564815,8489201,8411321,8331361,8249280,
-     8165037,8078587,7989885,7898883,7805796,7710584,7612932,7513064]
-  else
-    [9994054,9993259,9992460,9991654,9990770,9989944,9989105,9988180,9987305,
-     9986410,9985418,9984467,9983486,9982468,9981335,9980233,9979081,9977796,
-     9976530,9975205,9973721,9972248,9970696,9969065,9967238,9965413,9963487,
-     9961346,9959205,9956938,9954415,9951881,9949151,9946220,9942903,9939518,
-     9935895,9931791,9927611,9923131,9918080,9912925,9907423,9901549,9894960,
-     9888259,9881100,9873114,9865029,9856434,9846845,9837129,9826795,9815865,
-     9803666,9791362,9778341,9763886,9749296,9733943,9716941,9699943,9682151,
-     9663555,9643204,9622968,9601896,9578915,9556232,9532679,9507167]
+private def floorRate (reg : Regime) (j : ℕ) : ℚ :=
+  let rows : List ℕ := match reg with
+    | .regular => [9994054,9993259,9992460,9991654,9990770,9989944,9989105,9988180,9987305,
+       9986410,9985418,9984467,9983486,9982468,9981335,9980233,9979081,9977796,
+       9976530,9975205,9973721,9972248,9970696,9969065,9967238,9965413,9963487,
+       9961346,9959205,9956938,9954415,9951881,9949151,9946220,9942903,9939518,
+       9935895,9931791,9927611,9923131,9918080,9912925,9907423,9901549,9894960,
+       9888259,9881100,9873114,9865029,9856434,9846845,9837129,9826795,9815865,
+       9803666,9791362,9778341,9763886,9749296,9733943,9716941,9699943,9682151,
+       9663555,9643204,9622968,9601896,9578915,9556232,9532679,9507167]
+    | .high => [9990160,9988294,9986305,9984284,9982221,9980102,9977910,9975628,9973239,
+       9970726,9968064,9965242,9962224,9959000,9955540,9951811,9947810,9943485,
+       9938753,9933509,9927676,9921198,9914021,9906054,9897238,9887469,9876686,
+       9864772,9851665,9837233,9821417,9804072,9785038,9764251,9741537,9716700,
+       9690591,9661677,9630589,9597429,9562154,9524718,9485236,9443665,9399963,
+       9354084,9306154,9256132,9203976,9149640,9093266,9034621,8973850,8911110,
+       8846161,8779163,8709864,8638429,8564815,8489201,8411321,8331361,8249280,
+       8165037,8078587,7989885,7898883,7805796,7710584,7612932,7513064]
+    | .quarter => [9996323,9996122,9995920,9995717,9995513,9995270,9995063,9994854,9994643,
+       9994393,9994178,9993960,9993740,9993479,9993252,9993022,9992788,9992512,
+       9992270,9992023,9991772,9991476,9991214,9990946,9990672,9990351,9990064,
+       9989770,9989468,9989115,9988797,9988469,9988133,9987741,9987385,9987018,
+       9986641,9986252,9985799,9985386,9984959,9984519,9984009,9983539,9983055,
+       9982554,9981976,9981442,9980892,9980325,9979671,9979065,9978439,9977793,
+       9977050,9976358,9975648,9974915,9974072,9973289,9972480,9971649,9970695,
+       9969807,9968895,9967952,9966876,9965874,9964843,9963777,9962562]
   (rows.getD j 0 : ℚ) / 10000000
 
 set_option maxHeartbeats 1600000 in
 private theorem certificate :
-    ∀ high : Bool, ∀ j : Fin 70,
-      let l := level high j
-      let u := level high (j.val+1)
-      let s := steps high j
-      let v := depth high j
+    ∀ reg : Regime, ∀ j : Fin 70,
+      let l := level reg j
+      let u := level reg (j.val+1)
+      let s := steps reg j
+      let v := depth reg j
       1000 ≤ l ∧ l ≤ u ∧ l ≤ 4500 ∧ 2 ≤ s ∧ l*s+320 ≤ 320*v ∧
       3*v+4*u+7 ≤ 40000 ∧ v+1 ≤ 10000 ∧
-      floorRate high j ≤ 1 ∧ 0 ≤ floorRate high (j.val+1) ∧
-      floorRate high (j.val+1) ≤
-        (floorRate high j-(1+fine_fee false s)*shellCost l u-1/10000000)*gain (shellCost l u) := by
-  decide +kernel
+      floorRate reg j ≤ 1 ∧ 0 ≤ floorRate reg (j.val+1) ∧
+      floorRate reg (j.val+1) ≤
+        (floorRate reg j-(1+fine_fee false s)*shellCost l u-1/10000000)*gain (shellCost l u) := by
+  intro reg
+  cases reg <;> decide +kernel
 
-/-- Uniform lifting from a small initial mask to either final cutoff. -/
-theorem lifted_base (high : Bool) : ∀ k n a₀ x r₀ : ℕ, 1000000 ≤ k → Segment k n a₀ x r₀ →
-    retained high*((x:ℚ)*density (through (2^(cutoff high*k)))) ≤
-      (clipped a₀ x (2^(cutoff high*k))).card ∧ ChildBounds k n (cutoff high) a₀ x := by
-  intro k n a₀ x r₀ hk seg
-  have ht := seg.deep
-  have hc := calibrated k n _ _ _ hk seg
+/-- Lift either schedule using the same sample and the same effective
+volume at every level, including the terminal cofactor estimates. -/
+theorem lift_samples (reg : Regime) {k n r₀ : ℕ} {I : Finset ℕ} {x : ℚ}
+    (hk : 1000000 ≤ k) (data : SieveData k n r₀ I x) :
+    retained reg*(x*density (through (2^(cutoff reg*k)))) ≤
+      (samples I (2^(cutoff reg*k))).card ∧ ShellBounds k n r₀ (cutoff reg) I x := by
+  have ht := data.deep
+  have hx := data.vol
+  have hc := data.estimates
   have hh (j : ℕ) (hj : j ≤ 70) :
-      floorRate high j * mass x k (level high j) ≤ (clipped a₀ x (2^(level high j*k))).card := by
+      floorRate reg j * mass x k (level reg j) ≤ (samples I (2^(level reg j*k))).card := by
     induction j with
     | zero =>
-      let s := if high then 1676 else 1736
-      have he : floorRate high 0 ≤ 1-fine_fee true s-1/10000000 := by
+      let s := match reg with | .regular => 1736 | .high => 1676 | .quarter => 1793
+      have he : floorRate reg 0 ≤ 1-fine_fee true s-1/10000000 := by
         unfold s
-        cases high <;> decide +kernel
-      exact (mul_le_mul_of_nonneg_right he (mass_nonneg _ _ _)).trans
-        ((hc (level high 0) (by cases high <;> decide) (by cases high <;> decide)).1 s
-          (by unfold s; cases high <;> decide) (by unfold s; cases high <;> decide))
+        cases reg <;> decide +kernel
+      exact (mul_le_mul_of_nonneg_right he (mass_nonneg hx _ _)).trans
+        ((hc (level reg 0) (by cases reg <;> decide) (by cases reg <;> decide)).1 s
+          (by unfold s; cases reg <;> decide) (by unfold s; cases reg <;> decide))
     | succ j ih =>
-      have he := certificate high ⟨j,by omega⟩
+      have he := certificate reg ⟨j,by omega⟩
       simp only at he
       obtain ⟨h₁,h₂,h₃,h₄,h₅,h₆,h₇,ha,hb,hstep⟩ := he
-      have hadm : admissible (Nat.log 2 n) (k+r₀) (level high (j+1)*k) (depth high j*k) := by
+      have hadm : admissible (Nat.log 2 n) (k+r₀) (level reg (j+1)*k) (depth reg j*k) := by
         have h₈ := Nat.mul_le_mul_right k h₆
         have h₉ := Nat.mul_le_mul_right k h₇
         simp only [add_mul,mul_assoc,one_mul] at h₈ h₉
         right
         omega
-      exact step hk seg h₁ h₂ h₄ h₅ hadm (hc _ h₁ h₃).2 ha hb hstep (ih (by omega))
-  refine ⟨?_,(hc _ (by cases high <;> decide) (by cases high <;> decide)).2⟩
-  have he : retained high ≤ floorRate high 70 := by cases high <;> decide +kernel
-  rw [show cutoff high = level high 70 by cases high <;> decide]
-  exact (mul_le_mul_of_nonneg_right he (mass_nonneg _ _ _)).trans (hh 70 le_rfl)
+      exact step hk hx h₁ h₂ h₄ h₅ hadm (hc _ h₁ h₃).2 ha hb hstep (ih (by omega))
+  refine ⟨?_,(hc _ (by cases reg <;> decide) (by cases reg <;> decide)).2⟩
+  have he : retained reg ≤ floorRate reg 70 := by cases reg <;> decide +kernel
+  rw [show cutoff reg = level reg 70 by cases reg <;> decide]
+  exact (mul_le_mul_of_nonneg_right he (mass_nonneg hx _ _)).trans (hh 70 le_rfl)
+
+/-- Uniform lifting from a small initial mask to either final cutoff. -/
+theorem lifted_base (reg : Regime) : ∀ k n a₀ x r₀ : ℕ, 1000000 ≤ k → Segment k n a₀ x r₀ →
+    retained reg*((x:ℚ)*density (through (2^(cutoff reg*k)))) ≤
+      (clipped a₀ x (2^(cutoff reg*k))).card ∧ ChildBounds k n (cutoff reg) a₀ x := by
+  intro k n a₀ x r₀ hk seg
+  exact ⟨(lift_samples reg hk (segment_data hk seg)).1,
+    (calibrated k n a₀ x r₀ hk seg _ (by cases reg <;> decide) (by cases reg <;> decide)).2⟩
 
 end Legendre.LinearSieve

@@ -33,7 +33,7 @@ private def cap (t : ℕ) := t - t/10000 + 1
 private def lowerCost (t a b : ℕ) :=
   if b = 3*a then 0 else 5*(low t a b - t/3) + 7
 
-private def upperCost (t d e : ℕ) :=
+def upperCost (t d e : ℕ) :=
   if d = 0 then 0 else 5*(cap t - top t d e) + 7
 
 private theorem lower_price {t a b : ℕ} (h : b ≤ 3*a) (hs : 9*a ≤ 4*b) (hb : 0 < b) :
@@ -56,7 +56,7 @@ private theorem lower_price {t a b : ℕ} (h : b ≤ 3*a) (hs : 9*a ≤ 4*b) (hb
   linarith only [heq,hu,hs,Nat.zero_le b,Nat.mul_le_mul_left b
     (show t ≤ 3*(t/3)+2 by omega)]
 
-private theorem upper_price (t d e : ℕ) :
+theorem upper_price (t d e : ℕ) :
     32*e*10000*upperCost t d e ≤
       160*(10000*d-e)*t + e*10000*(if d = 0 then 0 else 704) := by
   by_cases hd : d = 0
@@ -85,7 +85,7 @@ private theorem lower_bound {t d e : ℕ} (ht : 0 < t) (hd : d < e) :
 private def Q (n a b : ℕ) :=
   ((shell (Nat.log 2 n/3) (low (Nat.log 2 n) a b)).filter fun p => n < p^3 ∧ p^b ≤ n^a)
 
-private def R (n d e : ℕ) :=
+def topMask (n d e : ℕ) :=
   ((shell (top (Nat.log 2 n) d e) (cap (Nat.log 2 n))).filter fun p =>
     Strip.radius n (2*n)*p ≤ n)
 
@@ -109,18 +109,18 @@ private theorem lower_mass (n a b : ℕ) (ha : 0 < a) :
     simp [hem,logMass]
   next => exact partial_mass (filter_subset _ _)
 
-private theorem upper_mass {n : ℕ} (ht : effective ≤ Nat.log 2 n) (d e : ℕ) :
-    5 * logMass (R n d e) ≤ (upperCost (Nat.log 2 n) d e:ℚ) := by
+theorem upper_mass {n : ℕ} (ht : effective ≤ Nat.log 2 n) (d e : ℕ) :
+    5 * logMass (topMask n d e) ≤ (upperCost (Nat.log 2 n) d e:ℚ) := by
   unfold upperCost
   split
   next h =>
-    have hem : R n d e = ∅ := by
+    have hem : topMask n d e = ∅ := by
       have hh : cap (Nat.log 2 n) ≤ top (Nat.log 2 n) d e := by
         unfold cap top
         rw [h,mul_zero,Nat.zero_div]
         unfold effective at ht
         omega
-      unfold R shell
+      unfold topMask shell
       rw [Ioc_eq_empty_of_le (Nat.pow_le_pow_right (by decide) hh)]
       simp
     simp [hem,logMass]
@@ -150,13 +150,14 @@ private theorem surviving_floor {n m a b : ℕ} (hn : 0 < n) (hb : 0 < b)
   exact hf _ (mem_filter.mpr ⟨mem_filter.mpr ⟨mem_Ioc.mpr ⟨hl,hu⟩,
     Nat.minFac_prime hm'.ne'⟩,hrough,h⟩) (Nat.minFac_dvd m)
 
-private theorem surviving_pair {n m d e : ℕ} (hn : 0 < n) (ht : 0 < Nat.log 2 n)
-    (hd : d < e) (hm : m ∈ good n)
-    (hf : ∀ p ∈ R n d e, ¬p ∣ m) :
+theorem surviving_pair {n m d e : ℕ} (hn : 0 < n) (ht : 0 < Nat.log 2 n)
+    (hd : d < e) (hi : m ∈ Ioo (n^2) ((n+1)^2))
+    (hsize : m.primeFactorsList.length ≤ 2) (hsep : Strip.separated n (2*n) m)
+    (hf : ∀ p ∈ topMask n d e, ¬p ∣ m) :
     PowerSplit n d e m := by
-  rcases split_label hn hm with h | ⟨q,hq,he,hsmall,_⟩
+  rcases factor_pair hn hi hsize hsep with h | ⟨q,hq,he,hsmall,_⟩
   · exact Or.inl h
-  have hl := (mem_Ioo.mp (mem_filter.mp hm).1).1
+  have hl := (mem_Ioo.mp hi).1
   have hm' : 1 < m := (Nat.one_le_pow _ _ hn).trans_lt hl
   have hm0 : m ≠ 0 := by omega
   have hp := Nat.minFac_prime hm'.ne'
@@ -199,17 +200,18 @@ private theorem masks {n a b d e : ℕ} (ht : effective ≤ Nat.log 2 n)
     refine (Nat.pow_le_pow_left hh 75).trans ?_
     rw [←pow_mul,mul_comm a 75]
     exact Nat.pow_le_pow_right hn hs
-  have hR (p : ℕ) (h : p ∈ R n d e) : p.Prime ∧ Strip.radius n (2*n)*p ≤ n :=
+  have hR (p : ℕ) (h : p ∈ topMask n d e) : p.Prime ∧ Strip.radius n (2*n)*p ≤ n :=
     ⟨(mem_filter.mp (mem_filter.mp h).1).2,(mem_filter.mp h).2⟩
-  have hsub : avoiding n (Q n a b ∪ R n d e) ⊆ splitValues n a b d e := by
+  have hsub : avoiding n (Q n a b ∪ topMask n d e) ⊆ splitValues n a b d e := by
     intro m hm
     obtain ⟨hg,hf⟩ := mem_filter.mp hm
+    obtain ⟨hi,_,hsize,_,hsep⟩ := mem_filter.mp hg
     exact mem_filter.mpr ⟨surviving_floor hn hb hg (fun p h => hf p (mem_union_left _ h)),
-      surviving_pair hn ht' hd hg (fun p h => hf p (mem_union_right _ h))⟩
+      surviving_pair hn ht' hd hi hsize hsep (fun p h => hf p (mem_union_right _ h))⟩
   have he := avoiding_squarefree_P2 n ht ∅ _ _ (by simp) hQ hR
   simp only [empty_union,show logMass ∅ = 0 by simp [logMass],mul_zero,sub_zero] at he
   refine le_trans ?_ (Nat.add_le_add_right (Nat.mul_le_mul_left _ (card_le_card hsub)) _)
-  have hc : (4:ℚ)*n*t ≤ 7*(t:ℚ)^2*(avoiding n (Q n a b ∪ R n d e)).card +
+  have hc : (4:ℚ)*n*t ≤ 7*(t:ℚ)^2*(avoiding n (Q n a b ∪ topMask n d e)).card +
       n*(10*(lowerCost t a b:ℚ) + 32*upperCost t d e) := by
     linarith only [he,mul_le_mul_of_nonneg_left (lower_mass n a b ha) (Nat.cast_nonneg (α:=ℚ) n),
       mul_le_mul_of_nonneg_left (upper_mass ht d e) (Nat.cast_nonneg (α:=ℚ) n)]

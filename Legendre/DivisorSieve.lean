@@ -85,14 +85,14 @@ private def bundle (a x : ℕ) (P : Finset ℕ) (w : ℕ → ℚ) (D : ℕ)
 /-- The same signed profile works with a level of distribution D rather
 than an interval length. The one aggregate absolute divisor remainder is
 paid only once. All outer labels and their nonnegative weights are arbitrary. -/
-theorem aggregate_profile (H : ℕ) (hH : 1000000 ≤ H) :
+theorem aggregate_profile_coprime (q : ℕ) (H : ℕ) (hH : 1000000 ≤ H) :
     ∀ k s a x D : ℕ, 40 ≤ k → 2 ≤ s →
     2^(H + k*s/320) ≤ D → ∀ (P : Finset ℕ) (w : ℕ → ℚ), (∀ p ∈ P, 0 ≤ w p) →
-    ∀ S : Finset ℕ, (∀ p ∈ S, p.Prime ∧ p ≤ 2^k) →
+    ∀ S : Finset ℕ, (∀ p ∈ S, p.Prime ∧ p ≤ 2^k) → (∀ p ∈ S, Nat.Coprime p q) →
     let M := X x P w * density S
-    let E := ∑ d ∈ Icc 1 D, |B a x P w d ∅ - X x P w/d|
+    let E := ∑ d ∈ Icc 1 D with Nat.Coprime d q, |B a x P w d ∅ - X x P w/d|
     (1-fine_fee true s)*M - E ≤ B a x P w 1 S ∧ B a x P w 1 S ≤ (1+fine_fee false s)*M + E := by
-  intro k s a x D hk hs hD P w hw S hS
+  intro k s a x D hk hs hD P w hw S hS hq
   let F := bundle a x P w D hw
   have start : F.Start := by
     intro u d hd hy
@@ -111,10 +111,29 @@ theorem aggregate_profile (H : ℕ) (hH : 1000000 ≤ H) :
       (mul_nonneg (by norm_num) (div_nonneg F.mass_nonneg (Nat.cast_nonneg _)))
   have he := F.root hH start hk hs (by exact_mod_cast hD : 2^(H+k*s/320) ≤ (D:ℚ))
     (P := S) (fun p h => (hS p h).1) (fun p h => (hS p h).2)
-  have hc : F.loss 1 S ≤ ∑ d ∈ Icc 1 D, |B a x P w d ∅ - X x P w/d| := by
+  have hc : F.loss 1 S ≤ ∑ d ∈ Icc 1 D with Nat.Coprime d q, |B a x P w d ∅ - X x P w/d| := by
     change expense D (charges a x P w) 1 S ≤ _
     simp only [expense,labels,Nat.div_one,one_mul,charges]
-    exact sum_le_sum_of_subset_of_nonneg (filter_subset _ _) (fun _ _ _ => abs_nonneg _)
+    refine sum_le_sum_of_subset_of_nonneg ?_ (fun _ _ _ => abs_nonneg _)
+    intro m hm
+    obtain ⟨hi,hs⟩ := mem_filter.mp hm
+    refine mem_filter.mpr ⟨hi,Nat.coprime_of_dvd fun p hp hd => ?_⟩
+    have hm0 := Nat.ne_of_gt (mem_Icc.mp hi).1
+    have hpS := hs (List.mem_toFinset.mpr ((Nat.mem_primeFactorsList hm0).mpr ⟨hp,hd⟩))
+    exact hp.coprime_iff_not_dvd.mp (hq p hpS)
   exact ⟨(sub_le_sub_left hc _).trans he.1,he.2.trans (add_le_add_right hc _)⟩
+
+/-- Without a restriction on the prime mask, take the auxiliary modulus one. -/
+theorem aggregate_profile (H : ℕ) (hH : 1000000 ≤ H) :
+    ∀ k s a x D : ℕ, 40 ≤ k → 2 ≤ s →
+    2^(H + k*s/320) ≤ D → ∀ (P : Finset ℕ) (w : ℕ → ℚ), (∀ p ∈ P, 0 ≤ w p) →
+    ∀ S : Finset ℕ, (∀ p ∈ S, p.Prime ∧ p ≤ 2^k) →
+    let M := X x P w * density S
+    let E := ∑ d ∈ Icc 1 D, |B a x P w d ∅ - X x P w/d|
+    (1-fine_fee true s)*M - E ≤ B a x P w 1 S ∧ B a x P w 1 S ≤ (1+fine_fee false s)*M + E := by
+  intro k s a x D hk hs hD P w hw S hS
+  simpa using
+    aggregate_profile_coprime 1 H hH k s a x D hk hs hD P w hw S hS
+      (fun p _ => Nat.coprime_one_right p)
 
 end Legendre.LinearSieve

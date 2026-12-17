@@ -47,15 +47,19 @@ def avoiding (n : ℕ) (P : Finset ℕ) := (good n).filter (fun m => ∀ p ∈ P
 /-- The normalized price of a prime family, in binary logarithmic units. -/
 def logMass (P : Finset ℕ) : ℚ := ∑ p ∈ P, (Nat.log 2 p : ℚ)/p
 
-private theorem cover {k n a x : ℕ} (seg : LinearSieve.Segment k n a x 0) (hu : n < 2^(10001*k))
-    {P Q R : Finset ℕ} (hp : ∀ p ∈ P, p.Prime) (hq : ∀ p ∈ Q, p.Prime) (hr : ∀ p ∈ R, p.Prime)
+/-- A common residual charge for the quarter- and cube-root cutoffs. -/
+theorem cover {k n a x l d : ℕ} (seg : LinearSieve.Segment k n a x 0) (hu : n < 2^(10001*k))
+    {P Q R G : Finset ℕ} (hld : 10001 ≤ l*d)
+    (hp : ∀ p ∈ P, p.Prime) (hq : ∀ p ∈ Q, p.Prime) (hr : ∀ p ∈ R, p.Prime)
     {A : Finset ℕ} (ha : ∀ m ∈ A, m ∈ Ioc a (a+x) ∧ Squarefree m ∧
-      Strip.separated n x m ∧ ∀ p ∈ through (2^(3334*k)), ¬p ∣ m) :
-    9992*k*A.card ≤ (∑ m ∈ A, loss (3334*k) (9998*k) m) +
+      Strip.separated n x m ∧ ∀ p ∈ through (2^(l*k)), ¬p ∣ m)
+    (qualify : ∀ m ∈ Ioc a (a+x), Squarefree m → m.primeFactorsList.length ≤ 2 →
+      n < m.minFac^d → Strip.separated n x m → (∀ p ∈ P ∪ Q ∪ R, ¬p ∣ m) → m ∈ G) :
+    9992*k*A.card ≤ (∑ m ∈ A, loss (l*k) (9998*k) m) +
       (∑ p ∈ P, Nat.log 2 p * (A.filter (p ∣ ·)).card) +
       (∑ p ∈ Q, Nat.log 2 p * (A.filter (p ∣ ·)).card) +
       (∑ p ∈ R, Nat.log 2 p * (A.filter (p ∣ ·)).card) +
-      9992*k*(segmentAvoiding n a x (P ∪ Q ∪ R)).card := by
+      9992*k*G.card := by
   let charge (P : Finset ℕ) (m : ℕ) := ∑ p ∈ P.filter (· ∣ m), Nat.log 2 p
   have he (P : Finset ℕ) : (∑ m ∈ A, charge P m) = ∑ p ∈ P, Nat.log 2 p * (A.filter (p ∣ ·)).card := by
     simp only [charge,sum_filter]
@@ -65,8 +69,8 @@ private theorem cover {k n a x : ℕ} (seg : LinearSieve.Segment k n a x 0) (hu 
     rw [← sum_filter,sum_const,Nat.nsmul_eq_mul,Nat.mul_comm]
   calc
     _ = ∑ _m ∈ A, 9992*k := by rw [sum_const,Nat.nsmul_eq_mul,mul_comm]
-    _ ≤ ∑ m ∈ A, (loss (3334*k) (9998*k) m + charge P m + charge Q m + charge R m +
-          if m ∈ segmentAvoiding n a x (P ∪ Q ∪ R) then 9992*k else 0) := by
+    _ ≤ ∑ m ∈ A, (loss (l*k) (9998*k) m + charge P m + charge Q m + charge R m +
+          if m ∈ G then 9992*k else 0) := by
       apply sum_le_sum
       intro m h
       obtain ⟨hI,hs,hsep,hav⟩ := ha m h
@@ -81,26 +85,25 @@ private theorem cover {k n a x : ℕ} (seg : LinearSieve.Segment k n a x 0) (hu 
         have := bad_cost (b := 9998*k) hs hav hm hbad
         omega
       by_cases hfree : ∀ p ∈ P ∪ Q ∪ R, ¬p ∣ m
-      · have hmin : 2^(3334*k) < m.minFac := by
+      · have hmin : 2^(l*k) < m.minFac := by
           have hm : 1 < m := (Nat.one_le_pow _ _ seg.pos).trans_lt hl
           have hpr := Nat.minFac_prime hm.ne'
           by_contra! h
           exact hav _ (mem_filter.mpr ⟨mem_Ioc.mpr ⟨hpr.pos,h⟩,hpr⟩) (Nat.minFac_dvd m)
-        have hmin' : n < m.minFac^3 := by
-          refine hu.trans_le (le_trans ?_ (Nat.pow_le_pow_left hmin.le 3))
-          rw [← pow_mul]
-          exact Nat.pow_le_pow_right (by decide) (by omega)
-        have hg : m ∈ segmentAvoiding n a x (P ∪ Q ∪ R) := mem_filter.mpr
-          ⟨mem_filter.mpr ⟨hI,hs,by omega,hmin',hsep⟩,hfree⟩
+        have hmin' : n < m.minFac^d := by
+          refine hu.trans_le (le_trans ?_ (Nat.pow_le_pow_left hmin.le d))
+          rw [← pow_mul,mul_right_comm l k d]
+          exact Nat.pow_le_pow_right (by decide) (Nat.mul_le_mul_right _ hld)
+        have hg := qualify m hI hs (by omega) hmin' hsep hfree
         rw [if_pos hg]
         omega
       push Not at hfree
       obtain ⟨p,hp',hd⟩ := hfree
       have hpr : p.Prime := (mem_union.mp hp').elim
         (fun h => (mem_union.mp h).elim (hp p) (hq p)) (hr p)
-      have hlow : 2^(3334*k) < p := lt_of_not_ge fun h =>
+      have hlow : 2^(l*k) < p := lt_of_not_ge fun h =>
         hav p (mem_filter.mpr ⟨mem_Ioc.mpr ⟨hpr.pos,h⟩,hpr⟩) hd
-      have hf : 9998*k-Nat.log 2 p ≤ loss (3334*k) (9998*k) m := by
+      have hf : 9998*k-Nat.log 2 p ≤ loss (l*k) (9998*k) m := by
         rcases le_or_gt p (2^(9998*k)) with h|h
         · exact single_le_sum (f := WeightedShell.fee (9998*k)) (fun _ _ => Nat.zero_le _)
             (mem_filter.mpr ⟨mem_filter.mpr ⟨mem_Ioc.mpr ⟨hlow,h⟩,hpr⟩,hd⟩)
@@ -206,6 +209,16 @@ private theorem index_pos {n : ℕ} (hn : effective ≤ Nat.log 2 n) : 0 < n := 
   rw [he,Nat.log_zero_right] at hn
   exact (by decide : ¬effective ≤ 0) hn
 
+theorem radius_cap {n : ℕ} (hn : 0 < n) {R : Finset ℕ}
+    (hr : ∀ p ∈ R, p.Prime ∧ Strip.radius n (2*n)*p ≤ n) :
+    ∀ p ∈ R, p.Prime ∧ p ≤ 2^(Nat.log 2 n+1-Nat.log 2 n/10000) := by
+  intro p h
+  obtain ⟨hp,hc⟩ := hr p h
+  rw [Strip.full_radius hn] at hc
+  refine ⟨hp,Nat.le_of_mul_le_mul_left ?_ (by positivity : 0 < 2^(Nat.log 2 n/10000))⟩
+  rw [←pow_add,Nat.add_sub_of_le (by omega : Nat.log 2 n/10000 ≤ Nat.log 2 n+1)]
+  exact hc.trans (Nat.lt_pow_succ_log_self (by decide : 1 < 2) n).le
+
 /-- Uniform in every segment covering at least half the square window.
 The excluded prime families may depend on the segment itself.
 Masks of primes through n^(31/75), n^(3/4) and n/C are charged
@@ -244,15 +257,11 @@ theorem avoiding_segment_P2 (n a x : ℕ) (hn : effective ≤ Nat.log 2 n)
     refine ((hq p h).2.trans (Nat.pow_le_pow_left hu.le 31)).trans ?_
     rw [← pow_mul,← pow_mul]
     exact Nat.pow_le_pow_right (by decide) (by omega)
-  have hR (p : ℕ) (h : p ∈ R) : p.Prime ∧ p ≤ 2^(Nat.log 2 n+1-k) := by
-    obtain ⟨hp',hc⟩ := hr p h
-    rw [Strip.full_radius hn0] at hc
-    refine ⟨hp',Nat.le_of_mul_le_mul_left ?_ (by positivity : 0 < 2^k)⟩
-    rw [←pow_add,Nat.add_sub_of_le (by omega : k ≤ Nat.log 2 n+1)]
-    exact hc.trans (Nat.lt_pow_succ_log_self (by decide : 1 < 2) n).le
   obtain ⟨h₁,h₂⟩ := weighted_labels k n a x 0 hk seg
   have hmass : (94835/100000:ℚ)*M ≤ T.card := by
-    have hg : 425*((A.card:ℚ)-T.card) ≤ M := Strip.clean_loss k n a x (by omega) hl hu ha hb hx
+    have hg : 425*((A.card:ℚ)-T.card) ≤ M := by
+      simpa only [Nat.cast_ofNat] using Strip.clean_loss (l:=3334) (b:=425) (by decide)
+        (by decide) k n a x (by omega) hl hu ha hb hx
     change (95071/100000:ℚ)*M ≤ A.card at h₁
     linarith only [hg,h₁]
   have hfee : ((∑ m ∈ T, loss (3334*k) (9998*k) m : ℕ):ℚ) ≤
@@ -276,20 +285,22 @@ theorem avoiding_segment_P2 (n a x : ℕ) (hn : effective ≤ Nat.log 2 n)
   have h₅ : ((∑ p ∈ R, Nat.log 2 p * (T.filter (p ∣ ·)).card : ℕ) : ℚ) ≤
       (4781/1000)*M*logMass R + k*M/500 := by
     exact le_trans (Nat.cast_le.mpr (hsub R)) (hc (Nat.log 2 n+1-k) 239 2498 _ (by omega)
-      (by decide) (by decide) (by decide +kernel) (Or.inl ⟨by omega,by omega⟩) R hR)
+      (by decide) (by decide) (by decide +kernel) (Or.inl ⟨by omega,by omega⟩) R (radius_cap hn0 hr))
   have hS : 0 ≤ density S := (density_pos (fun _ hp => (mem_filter.mp hp).2)).le
   have hM : 0 ≤ M := mul_nonneg (by positivity) hS
   have hL : 0 ≤ logMass P := by unfold logMass; exact sum_nonneg (fun _ _ => by positivity)
   have hU : 0 ≤ logMass Q := by unfold logMass; exact sum_nonneg (fun _ _ => by positivity)
   have hV : 0 ≤ logMass R := by unfold logMass; exact sum_nonneg (fun _ _ => by positivity)
   refine yield_bound (x := x) (k := k) (t := Nat.log 2 n) (by omega) (by omega)
-    hM hL hU hV hmass hfee h₃ h₄ h₅ (cover seg hu (P := P) (Q := Q) (R := R)
-      (fun p h => (hp p h).1) (fun p h => (hq p h).1) (fun p h => (hr p h).1) (A := T) ?_) ?_
+    hM hL hU hV hmass hfee h₃ h₄ h₅ (cover (l:=3334) (d:=3) seg hu (P := P) (Q := Q) (R := R) (by decide)
+      (fun p h => (hp p h).1) (fun p h => (hq p h).1) (fun p h => (hr p h).1) (A := T) ?_ ?_) ?_
   · intro m h
     obtain ⟨h0,hsep⟩ := mem_filter.mp h
     obtain ⟨hh,hs⟩ := mem_filter.mp h0
     obtain ⟨hl,hav⟩ := mem_filter.mp hh
     exact ⟨hl,hs,hsep,hav⟩
+  · intro m hI hs hsize hmin hsep hfree
+    exact mem_filter.mpr ⟨mem_filter.mpr ⟨hI,hs,hsize,hmin,hsep⟩,hfree⟩
   · have he : 1 ≤ (101/80:ℚ)*(3334*(k:ℚ))*density S := by
       simpa only [Nat.cast_mul,Nat.cast_ofNat] using
         Mertens.euler_lower (k:=3334*k) (by omega)
@@ -409,10 +420,10 @@ theorem eventual_squarefree_P2 (n : ℕ) (hn : effective ≤ Nat.log 2 n) :
 
 /-- In a composite candidate the smaller prime is below the central
 band, and the other prime is above it. -/
-theorem split_label {n m : ℕ} (hn : 0 < n) (hm : m ∈ good n) :
+theorem factor_pair {n m : ℕ} (hn : 0 < n) (hi : m ∈ Ioo (n^2) ((n+1)^2))
+    (hsize : m.primeFactorsList.length ≤ 2) (hsep : Strip.separated n (2*n) m) :
     m.Prime ∨ ∃ q : ℕ, q.Prime ∧ m.minFac*q=m ∧
       Strip.radius n (2*n)*m.minFac ≤ n ∧ Strip.radius n (2*n)*n < q := by
-  obtain ⟨hi,_,hsize,_,hsep⟩ := mem_filter.mp hm
   obtain ⟨hl,hu⟩ := mem_Ioo.mp hi
   have hm' : 1 < m := (Nat.one_le_pow _ _ hn).trans_lt hl
   have hm0 : 0 < m := by omega
@@ -450,5 +461,12 @@ theorem split_label {n m : ℕ} (hn : 0 < n) (hm : m ∈ good n) :
       _ ≤ m.minFac*(C*n) := Nat.mul_le_mul_left _ hq'
       _ = C*m.minFac*n := by ring
       _ ≤ n^2 := by rw [sq]; exact Nat.mul_le_mul_right _ hsmall)
+
+/-- Full-window specialization for the cube-root class. -/
+theorem split_label {n m : ℕ} (hn : 0 < n) (hm : m ∈ good n) :
+    m.Prime ∨ ∃ q : ℕ, q.Prime ∧ m.minFac*q=m ∧
+      Strip.radius n (2*n)*m.minFac ≤ n ∧ Strip.radius n (2*n)*n < q := by
+  obtain ⟨hi,_,hsize,_,hsep⟩ := mem_filter.mp hm
+  exact factor_pair hn hi hsize hsep
 
 end Legendre.Two

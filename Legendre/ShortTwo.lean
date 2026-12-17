@@ -18,21 +18,24 @@ def shortGood (n a x i j : ℕ) : Finset ℕ :=
   (Ioc a (a+x)).filter fun m =>
     Squarefree m ∧ m.primeFactorsList.length ≤ 2 ∧ n^i < m.minFac^j
 
-private theorem local_rate {n a x k r l b c i j : ℕ} {u v : ℚ}
-    (hk : 1000000 ≤ k) (seg : Segment k n a x r)
+/-- Extract a count from a calibrated sample, with natural support and
+an arbitrary nonnegative effective volume. -/
+theorem sample_rate {n k l b c i j : ℕ} {u v x : ℚ} {I G : Finset ℕ}
+    (hk : 1000000 ≤ k) (hn0 : 0 < n) (hx : 0 ≤ x)
+    (hI' : I ⊆ Ioc (n^2) (n^2+2*n))
+    (hG : ∀ m ∈ I, Squarefree m → m.primeFactorsList.length ≤ 2 → n^i < m.minFac^j → m ∈ G)
     (hl : 0 < l) (hcost : c*k+2*(Nat.log 2 n+1) ≤ 3*b*k)
     (hi : 0 < i) (hij : (Nat.log 2 n+1)*i ≤ l*k*j)
     (hw : let S := through (2^(l*k))
-          let A := (sift S a (a+x)).filter Squarefree
-          let M := (x:ℚ)*density S
+          let A := samples I (2^(l*k))
+          let M := x*density S
           u*M ≤ A.card ∧
           ((∑ m ∈ A, loss (l*k) (b*k) m : ℕ):ℚ) ≤ (b:ℚ)*k*v*M) :
-    (u*c-(b:ℚ)*v)*x ≤ (101/80:ℚ)*l*c*k*(shortGood n a x i j).card := by
+    (u*c-(b:ℚ)*v)*x ≤ (101/80:ℚ)*l*c*k*G.card := by
   let S := through (2^(l*k))
-  let M := (x:ℚ)*density S
-  let A := clipped a x (2^(l*k))
+  let M := x*density S
+  let A := samples I (2^(l*k))
   let B := A.filter (fun m => ¬m.primeFactorsList.length ≤ 2)
-  let G := shortGood n a x i j
   have hn := Nat.lt_pow_succ_log_self (by decide : 1 < 2) n
   obtain ⟨ha,hw⟩ := hw
   have hbad : c*k*B.card ≤ ∑ m ∈ A, loss (l*k) (b*k) m := by
@@ -40,11 +43,11 @@ private theorem local_rate {n a x k r l b c i j : ℕ} {u v : ℚ}
     · rwa [mul_comm (Nat.log 2 n+1), ← mul_assoc]
     intro m hm
     obtain ⟨hI,hs⟩ := mem_filter.mp hm
-    obtain ⟨hI,hfree⟩ := mem_filter.mp hI
+    obtain ⟨hi',hfree⟩ := mem_filter.mp hI
     refine ⟨hs,hfree,?_⟩
     rw [pow_mul]
     refine le_trans ?_ (Nat.pow_le_pow_left (show n+1 ≤ 2^(Nat.log 2 n+1) from hn) 2)
-    exact ((mem_Ioc.mp hI).2.trans seg.right).trans
+    exact (mem_Ioc.mp (hI' hi')).2.trans
       (by rw [show (n+1)^2=n^2+2*n+1 by ring]; omega)
   have hb : (c:ℚ)*k*B.card ≤ (b:ℚ)*k*v*M := le_trans (by exact_mod_cast hbad) hw
   have hcov : A.card ≤ G.card+B.card := by
@@ -52,10 +55,10 @@ private theorem local_rate {n a x k r l b c i j : ℕ} {u v : ℚ}
     intro m hm
     by_cases h : m.primeFactorsList.length ≤ 2
     · obtain ⟨hI,hs⟩ := mem_filter.mp hm
-      obtain ⟨hI,hfree⟩ := mem_filter.mp hI
-      refine mem_union_left _ (mem_filter.mpr ⟨hI,hs,h,?_⟩)
-      have hm' : 1 < m := (Nat.one_le_pow _ _ seg.pos).trans_lt
-        (seg.left.trans_lt (mem_Ioc.mp hI).1)
+      obtain ⟨hi',hfree⟩ := mem_filter.mp hI
+      refine mem_union_left _ (hG m hi' hs h ?_)
+      have hm' : 1 < m := (Nat.one_le_pow _ _ hn0).trans_lt
+        (mem_Ioc.mp (hI' hi')).1
       have hp := Nat.minFac_prime hm'.ne'
       have hmin : 2^(l*k) < m.minFac := by
         by_contra! hsmall
@@ -72,17 +75,31 @@ private theorem local_rate {n a x k r l b c i j : ℕ} {u v : ℚ}
   have he : 1 ≤ (101/80:ℚ)*((l:ℚ)*k)*density S := by
     simpa only [Nat.cast_mul] using Mertens.euler_lower
       (hk.trans (Nat.le_mul_of_pos_left k hl))
-  have hden : (x:ℚ) ≤ (101/80:ℚ)*l*k*M := by
+  have hden : x ≤ (101/80:ℚ)*l*k*M := by
     unfold M
-    linarith only [mul_le_mul_of_nonneg_left he (Nat.cast_nonneg (α:=ℚ) x)]
+    linarith only [mul_le_mul_of_nonneg_left he hx]
   change (u*c-(b:ℚ)*v)*x ≤ (101/80:ℚ)*l*c*k*G.card
   by_cases h : 0 ≤ u*c-(b:ℚ)*v
   · linarith only [mul_le_mul_of_nonneg_left hden h,
       mul_le_mul_of_nonneg_left hh (by positivity : 0 ≤ (101/80:ℚ)*l)]
-  · exact (mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge h) (Nat.cast_nonneg x)).trans
+  · exact (mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge h) hx).trans
       (by positivity)
 
-private theorem priced {L t k x b G : ℕ} {C V : ℚ}
+private theorem local_rate {n a x k r l b c i j : ℕ} {u v : ℚ}
+    (hk : 1000000 ≤ k) (seg : Segment k n a x r)
+    (hl : 0 < l) (hcost : c*k+2*(Nat.log 2 n+1) ≤ 3*b*k)
+    (hi : 0 < i) (hij : (Nat.log 2 n+1)*i ≤ l*k*j)
+    (hw : let S := through (2^(l*k))
+          let A := (sift S a (a+x)).filter Squarefree
+          let M := (x:ℚ)*density S
+          u*M ≤ A.card ∧
+          ((∑ m ∈ A, loss (l*k) (b*k) m : ℕ):ℚ) ≤ (b:ℚ)*k*v*M) :
+    (u*c-(b:ℚ)*v)*x ≤ (101/80:ℚ)*l*c*k*(shortGood n a x i j).card := by
+  exact sample_rate (I:=Ioc a (a+x)) (x:=(x:ℚ)) hk seg.pos (Nat.cast_nonneg _)
+    (fun _ h => mem_Ioc.mpr ⟨seg.left.trans_lt (mem_Ioc.mp h).1,(mem_Ioc.mp h).2.trans seg.right⟩)
+    (fun m h hs hf hp => mem_filter.mpr ⟨h,hs,hf,hp⟩) hl hcost hi hij hw
+
+theorem priced {L t k x b G : ℕ} {C V : ℚ}
     (hL : L*k ≤ t) (hC : 0 < C) (hfee : V ≤ (L:ℚ)*b*C)
     (h : C*x ≤ V*k*G) : x ≤ b*t*G := by
   have hL' : (L:ℚ)*k ≤ t := by exact_mod_cast hL
@@ -91,7 +108,7 @@ private theorem priced {L t k x b G : ℕ} {C V : ℚ}
   linarith only [h, mul_le_mul_of_nonneg_right hfee (by positivity : 0 ≤ (k:ℚ)*G),
     mul_le_mul_of_nonneg_right hL' (by positivity : 0 ≤ (b:ℚ)*C*G)]
 
-private theorem width_debit {n x d r : ℕ}
+theorem width_debit {n x d r : ℕ}
     (hx : n^d ≤ x^(d+1)) (hr : Nat.log 2 n+1 ≤ r*(d+1)) : n ≤ x*2^r := by
   apply (Nat.pow_le_pow_iff_left (by omega : d+1 ≠ 0)).mp
   rw [mul_pow,← pow_mul,pow_succ n]
@@ -121,19 +138,6 @@ theorem short_profile {n a x k r c i j : ℕ}
     hk seg (by decide) hcost hi hij (by
       simpa only [Nat.cast_ofNat] using weighted_labels k n a x r hk seg)
   simpa only [Nat.cast_ofNat] using h
-
-/-- At width n^(24/25), all the factors exceed n^(5/16). -/
-theorem short_squarefree_P2 {n a x : ℕ} (ht : 11000000000 ≤ Nat.log 2 n)
-    (ha : n^2 ≤ a) (hb : a+x ≤ n^2+2*n) (hx : n^24 ≤ x^25) :
-    x ≤ 111*Nat.log 2 n*(shortGood n a x 5 16).card := by
-  let t := Nat.log 2 n
-  let r := t/25+1
-  let k := (2*t-3*r)/20000
-  have h := short_profile (k:=k) (r:=r) (c:=8717) (i:=5) (j:=16)
-    (by unfold k r t; omega) ha hb (width_debit (d:=24) hx (by unfold r t; omega))
-    (by unfold k r t; omega) (by decide) (by unfold k r t; omega)
-    (by decide) (by unfold k r t; omega)
-  exact priced (L:=10638) (by unfold k r t; omega) (by norm_num) (by norm_num) h
 
 /-- At width n^(31/32), the lower count improves and so does roughness. -/
 theorem medium_squarefree_P2 {n a x : ℕ} (ht : 11000000000 ≤ Nat.log 2 n)

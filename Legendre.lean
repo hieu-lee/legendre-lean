@@ -24,8 +24,9 @@ import Legendre.Richert
 import Legendre.Unbalanced
 import Legendre.UniformThree
 import Legendre.Two
-import Legendre.ShortTwo
+import Legendre.ClassTwo
 import Legendre.PowerSplit
 import Legendre.AnyMask
 import Legendre.Coprime
 import Legendre.PrimeClusters
+import Legendre.Quarter

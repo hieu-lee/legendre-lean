@@ -22,23 +22,23 @@ private lemma exp_room {b : ℕ} (hb : 12 ≤ b) : 13*b+201 ≤ 2^b := by
 private lemma small_terms {L b d s r : ℕ}
     (hL : L < 2^(b+1)) (hd : d+12*b+200 = L)
     (hs : s+10*b+153 = L) (hr : r+b+4 = L) :
-    2*(29+4*(r:ℚ)) ≤ (1/2^s)*2^r ∧
-    3981312000*((2:ℚ)^(b+5))^7 ≤ (1/2^s)^2*2^r*2^d ∧
-    300000000*(L:ℚ)*(84*2^(b+5)/2^s + 50*2^(b+5)*(1/2^s))*2^d ≤ 1 := by
-  have h₁ : 2*(29+4*r)*2^s ≤ 2^r := by
-    have hh : 2*(29+4*r) ≤ 2^(b+8) := by
+    2*(29+6*(r:ℚ)) ≤ (1/2^s)*2^r ∧
+    3981312000*((2:ℚ)^(b+5))^7 ≤ (1/2^s)^2*2^r*2^(d+1) ∧
+    300000000*(L:ℚ)*(120*2^(b+5)/2^s + 50*2^(b+5)*(1/2^s))*2^(d+1) ≤ 1 := by
+  have h₁ : 2*(29+6*r)*2^s ≤ 2^r := by
+    have hh : 2*(29+6*r) ≤ 2^(b+8) := by
       rw [show b+8 = (b+1)+7 by omega,pow_add]
       omega
     refine (Nat.mul_le_mul_right _ hh).trans ?_
     rw [← pow_add]
     exact Nat.pow_le_pow_right (by decide) (by omega)
-  have h₂ : 3981312000*((2:ℕ)^(b+5))^7 * (2^s)^2 ≤ 2^r*2^d := by
+  have h₂ : 3981312000*((2:ℕ)^(b+5))^7 * (2^s)^2 ≤ 2^r*2^(d+1) := by
     refine (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (by decide : 3981312000 ≤ (2:ℕ)^32))).trans ?_
     rw [← pow_mul,← pow_mul,← pow_add,← pow_add,← pow_add]
     exact Nat.pow_le_pow_right (by decide) (by omega)
-  have h₃ : 40200000000*L*2^(b+5)*2^d ≤ 2^s := by
+  have h₃ : 102000000000*L*2^(b+5)*2^d ≤ 2^s := by
     refine (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _
-      (Nat.mul_le_mul (by decide : 40200000000 ≤ (2:ℕ)^36) hL.le))).trans ?_
+      (Nat.mul_le_mul (by decide : 102000000000 ≤ (2:ℕ)^37) hL.le))).trans ?_
     rw [← pow_add,← pow_add,← pow_add]
     exact Nat.pow_le_pow_right (by decide) (by omega)
   refine ⟨?_,?_,?_⟩
@@ -46,7 +46,8 @@ private lemma small_terms {L b d s r : ℕ}
     exact_mod_cast h₁
   · rw [div_pow,one_pow,one_div,mul_assoc,inv_mul_eq_div,le_div_iff₀ (by positivity)]
     exact_mod_cast h₂
-  · have hh : 40200000000*(L:ℚ)*2^(b+5)*2^d ≤ 2^s := by exact_mod_cast h₃
+  · have hh : 102000000000*(L:ℚ)*2^(b+5)*2^d ≤ 2^s := by exact_mod_cast h₃
+    rw [pow_succ 2 d]
     field_simp
     linarith only [hh]
 
@@ -54,10 +55,10 @@ private lemma small_terms {L b d s r : ℕ}
 twelfth power of log₂ t. Across all dyadic bands in [t,2t) the total
 loss is small enough to exclude only O(t/log₂ t) of the bands. -/
 theorem calibrated_drop {t : ℕ} (ht : 4096 ≤ Nat.log 2 t) :
-    ∃ D : ℕ, Nat.log 2 t ≤ D ∧ 10000*D ≤ 2^t ∧
+    ∃ D : ℕ, Nat.log 2 t ≤ D ∧ 10000*(2*D) ≤ 2^t ∧
       t ≤ 2^201*D*(Nat.log 2 t)^12 ∧
-      300000000*(Nat.log 2 t:ℚ)*
-        (∑ j ∈ Ico t (2*t), ∑ n ∈ Ico (2^j) (2^(j+1)-D), drop D n) ≤ 1 := by
+      ∀ g : ℕ, 0 < g → g ≤ D → 300000000*(Nat.log 2 t:ℚ)*
+        (∑ j ∈ Ico t (2*t), ∑ n ∈ Ico (g*2^j) (g*2^(j+1)-2*D), drop g (2*D) n) ≤ 1 := by
   let L := Nat.log 2 t
   let b := Nat.log 2 L
   let d := L-(12*b+200)
@@ -81,8 +82,8 @@ theorem calibrated_drop {t : ℕ} (ht : 4096 ≤ Nat.log 2 t) :
   have hrA : r ≤ 2*A := by
     have h : 2^(b+1) ≤ A := Nat.pow_le_pow_right (by decide) (by omega)
     omega
-  have hT : (9+s)*2^r ≤ t := by
-    have hc : 9+s ≤ 2^(b+4) := by
+  have hT : (10+s)*2^r ≤ t := by
+    have hc : 10+s ≤ 2^(b+4) := by
       rw [show b+4 = b+1+3 by omega,pow_add]
       omega
     refine (Nat.mul_le_mul_right _ hc).trans ?_
@@ -92,13 +93,16 @@ theorem calibrated_drop {t : ℕ} (ht : 4096 ≤ Nat.log 2 t) :
     unfold A
     rw [← pow_add,show b+5+r = L+1 by omega]
     exact ht₂.le
-  have hD : 0 < D := by unfold D; positivity
-  have hD' : D ≤ 2^r := Nat.pow_le_pow_right (by decide) (by omega)
+  have hD : 0 < 2*D := by unfold D; positivity
+  have hD' : 2*D ≤ 2^r := by
+    unfold D
+    rw [← pow_succ' 2 d]
+    exact Nat.pow_le_pow_right (by decide) (by omega)
   refine ⟨D,hb₂.le.trans (Nat.pow_le_pow_right (by decide) (by omega)),?_,?_,?_⟩
   · refine (Nat.mul_le_mul_right _ (by decide : 10000 ≤ (2:ℕ)^14)).trans ?_
     unfold D
     have hh' : L ≤ t := Nat.log_le_self _ _
-    rw [← pow_add]
+    rw [← pow_succ' 2 d,← pow_add]
     exact Nat.pow_le_pow_right (by decide) (by omega)
   · refine ht₂.le.trans ?_
     calc
@@ -106,18 +110,20 @@ theorem calibrated_drop {t : ℕ} (ht : 4096 ≤ Nat.log 2 t) :
         unfold D
         rw [← pow_mul,← pow_add,← pow_add,show 201+d+b*12=L+1 by omega]
       _ ≤ _ := Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hb₁ _)
-  · obtain ⟨hh₁,hh₂,hh₃⟩ := small_terms hb₂ hd hs hr
+  · intro g hg hg'
+    obtain ⟨hh₁,hh₂,hh₃⟩ := small_terms hb₂ hd hs hr
     have hε : 0 < (1:ℚ)/2^s := by positivity
-    have ha : 3981312000*(A:ℚ)^7 ≤ (1/2^s)^2*2^r*D := by
+    have ha : 3981312000*(A:ℚ)^7 ≤ (1/2^s)^2*2^r*↑(2*D:ℕ) := by
       unfold A D
       push_cast
+      rw [← pow_succ' 2 d]
       exact hh₂
-    have H := (dyadic_total t D).trans
-      (total_drop hD hD' hA (by omega) hrA hT hT' hε hh₁ ha)
+    have H := (dyadic_total t (2*D) g).trans
+      (total_drop hg (by omega) hD hD' hA (by omega) hrA hT hT' hε hh₁ ha)
     refine (mul_le_mul_of_nonneg_left H (by positivity)).trans ?_
     unfold A D
     push_cast
-    rw [← mul_assoc]
+    rw [← mul_assoc,← pow_succ' 2 d]
     exact hh₃
 
 end Legendre.Oscillation

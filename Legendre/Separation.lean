@@ -92,23 +92,24 @@ theorem retain_loss {n x : ℕ} (hn : 0 < n) (hl : 10000000000 ≤ Nat.log 2 n)
   exact (Nat.mul_le_mul_left _ (Nat.sub_le_iff_le_add'.mpr hcard)).trans
     (balanced_loss hn hl hx₀ hx)
 
-/-- At the P₂ level the loss of central divisors is at most 1/425
-of the interval's Euler mass. -/
-theorem clean_loss :
+/-- Euler-mass charge for removing the central divisor band. The
+quarter- and cube-root cutoffs allow denominators 630 and 425. -/
+theorem clean_loss {l b : ℕ} (hlow : 2501 ≤ l) (hpay : 101*b*l ≤ 160000000) :
     ∀ k n a x : ℕ, 1000000 ≤ k → 2^(10000*k) ≤ n → n < 2^(10001*k) →
       n^2 ≤ a → a+x ≤ n^2+2*n → n ≤ x →
-      let A := (sift (through (2^(3334*k))) a (a+x)).filter Squarefree
-      425 * ((A.card:ℚ) - (retain n x A).card) ≤
-        (x:ℚ)*density (through (2^(3334*k))) := by
+      let A := (sift (through (2^(l*k))) a (a+x)).filter Squarefree
+      (b:ℚ) * ((A.card:ℚ) - (retain n x A).card) ≤
+        (x:ℚ)*density (through (2^(l*k))) := by
   intro k n a x hk hn hu ha hb hx
-  let A := (sift (through (2^(3334*k))) a (a+x)).filter Squarefree
+  let A := (sift (through (2^(l*k))) a (a+x)).filter Squarefree
   let t := Nat.log 2 n
-  let D := density (through (2^(3334*k)))
+  let D := density (through (2^(l*k)))
   have ht : 10000*k ≤ t := Nat.le_log_of_pow_le (by decide) hn
   have ht' : t < 10001*k := Nat.log_lt_of_lt_pow
     ((Nat.pow_pos (by decide : 0 < 2)).trans_le hn).ne' hu
   have hn0 := (Nat.pow_pos (by decide : 0 < 2)).trans_le hn
   have hlarge : 10000000000 ≤ Nat.log 2 n := by unfold t at ht; omega
+  have hlk : 2501*k ≤ l*k := Nat.mul_le_mul_right k hlow
   have hs : A ⊆ sift (through (2^(1023*(t/4100)))) (n^2) (n^2+2*n) := by
     intro w hw
     obtain ⟨hI,hg⟩ := mem_filter.mp (mem_filter.mp hw).1
@@ -122,15 +123,17 @@ theorem clean_loss :
   have hcount := card_le_card (show retain n x A ⊆ A from filter_subset _ _)
   have hq := Nat.cast_le (α:=ℚ) |>.mpr hl
   push_cast [Nat.cast_sub hcount] at hq
-  have hd : 1 ≤ (101/80:ℚ)*((3334*k:ℕ):ℚ)*D := Mertens.euler_lower (by omega)
+  have hd : 1 ≤ (101/80:ℚ)*((l*k:ℕ):ℚ)*D := Mertens.euler_lower (by omega)
   have hd' : 0 ≤ D := (density_pos (fun _ hp => (mem_filter.mp hp).2)).le
-  have he : (425:ℚ) ≤ 200*t*D := by
-    have hh : (591:ℚ)*((3334*k:ℕ):ℚ) ≤ 200*t := by
-      exact_mod_cast (show 591*(3334*k) ≤ 200*t by omega)
-    linarith only [hd,mul_le_mul_of_nonneg_right hh hd']
+  have he : (b:ℚ) ≤ 200*t*D := by
+    have hh : (101:ℚ)*b*((l*k:ℕ):ℚ) ≤ 16000*t := by
+      exact_mod_cast (show 101*b*(l*k) ≤ 16000*t by
+        linarith only [Nat.mul_le_mul_right k hpay,ht])
+    linarith only [mul_le_mul_of_nonneg_left hd (Nat.cast_nonneg (α:=ℚ) b),
+      mul_le_mul_of_nonneg_right hh hd']
   have hc : (0:ℚ) ≤ A.card - ((retain n x A).card:ℚ) :=
     sub_nonneg.mpr (Nat.cast_le.mpr hcount)
-  change 425*((A.card:ℚ) - (retain n x A).card) ≤ (x:ℚ)*D
+  change (b:ℚ)*((A.card:ℚ) - (retain n x A).card) ≤ (x:ℚ)*D
   unfold t at he
   linarith only [mul_le_mul_of_nonneg_right he hc, mul_le_mul_of_nonneg_right hq hd']
 
