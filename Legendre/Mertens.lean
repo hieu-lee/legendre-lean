@@ -242,7 +242,7 @@ private theorem cost_sum {k : ℕ} (hk : 1000000000 ≤ k) :
     obtain ⟨hs,hl⟩ := mem_filter.mp h
     obtain ⟨hi,hp⟩ := mem_filter.mp hs
     exact ⟨hp,lt_of_not_ge hl,(mem_Ioc.mp hi).2⟩
-  have hA : (∑ p ∈ A, cost p) ≤ 4*((4096:ℚ)-0+2) := by
+  have hA : (∑ p ∈ A, cost p) ≤ 4*((4096:ℚ)-0+7/5) := by
     refine le_trans ?_ (mul_le_mul_of_nonneg_left (log_mass (by decide) ha) (by norm_num))
     rw [mul_sum]
     refine sum_le_sum fun p h => ?_
@@ -251,7 +251,7 @@ private theorem cost_sum {k : ℕ} (hk : 1000000000 ≤ k) :
     have hl : (1:ℚ) ≤ Nat.log 2 p := by
       exact_mod_cast (Nat.le_log_of_pow_le (by decide : 1 < 2) (show 2^1 ≤ p from hp.two_le))
     exact cost_le hp (by norm_num : (0:ℚ) ≤ 2) (by linarith) (by linarith) (by norm_num)
-  have hB : (∑ p ∈ B, cost p) ≤ (2001/2000:ℚ)*(k-4096+2) := by
+  have hB : (∑ p ∈ B, cost p) ≤ (2001/2000:ℚ)*(k-4096+7/5) := by
     have hu := log_mass (by omega : 4096 ≤ k) hb
     norm_num only [Nat.cast_ofNat] at hu
     refine le_trans ?_ (mul_le_mul_of_nonneg_left hu (by norm_num))

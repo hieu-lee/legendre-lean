@@ -57,7 +57,7 @@ private theorem flat_wave {U V F : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
   refine h.trans ((mul_le_mul_of_nonneg_left h₄ (by positivity)).trans ?_)
   nlinarith only [show (0:ℝ) ≤ (U*V:ℝ)^2 from sq_nonneg _]
 
-private theorem harmonic_dyadic (g : ℕ) : harmonic (2^g) ≤ (g:ℝ)+1 := by
+theorem harmonic_dyadic (g : ℕ) : harmonic (2^g) ≤ (g:ℝ)+1 := by
   induction g with
   | zero => norm_num [harmonic]
   | succ g ih =>

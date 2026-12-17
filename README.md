@@ -102,9 +102,9 @@ These are uniform theorems, not extensions to the finite search.
 
 ### Every positive index
 
-[UniformFour](Legendre/UniformFour.lean) (`Legendre.Four.squarefree_P4`)
+[UniformThree](Legendre/UniformThree.lean) (`Legendre.Triple.squarefree_P3`)
 proves that **every** open square window with `n ≥ 1` contains a squarefree
-integer with at most **four** prime factors, all greater than `n^(1/21)`.
+integer with at most **three** prime factors, all greater than `n^(1/10)`.
 It reuses the existing small prime certificates and does not extend the
 finite search.
 
@@ -119,9 +119,16 @@ multiplicity.
 
 - [Two](Legendre/Two.lean) (`Legendre.Two.many_squarefree_P2`):
   every sufficiently large open square window contains at least
-  **`n / (7 ⌊log₂ n⌋)` squarefree P₂s**. Every prime factor is greater
-  than `n^(1/4)`. A qualifying integer can be a prime or a product of two
-  distinct primes. The direct witness is `eventual_squarefree_P2`.
+  **`n / (6 ⌊log₂ n⌋)` squarefree P₂s**. Every prime factor is greater
+  than `n^(2/7)`. None has a divisor in `(n/C, Cn]`, where
+  `C = 2^⌊⌊log₂ n⌋ / 42500⌋`. A qualifying integer can be a prime or a
+  product of two distinct primes. The direct witness is `eventual_squarefree_P2`.
+- The same candidates can also avoid a chosen family of primes up to
+  `n^(3/4)`, with a count depending on the family's logarithmic mass
+  (`avoiding_squarefree_P2`). For example, at least
+  `n / (12 ⌊log₂ n⌋)` remain when avoiding the primes in any band
+  `(2^l, 2^u]` with `0 ≤ l ≤ u`, `4u ≤ 3⌊log₂ n⌋`, and
+  `162(u−l) ≤ ⌊log₂ n⌋` (`avoiding_band_P2`).
 
 The other bounds also control subintervals and residue classes.
 For a reduced class `r mod q` with `q > 0`, consider an

@@ -20,7 +20,7 @@ and repeated valuation layers, as in the two-layer comparison in
 *Absolute spectral height inequalities on the projective line*, §1.1.
 No spectral, analytic or external conjectural input is used.
 
-The combined squarefree almost-prime bounds are in Legendre.SharpWindow and Legendre.UniformFour.
+The combined squarefree almost-prime bounds are in Legendre.SharpWindow and Legendre.UniformThree.
 -/
 
 open Finset

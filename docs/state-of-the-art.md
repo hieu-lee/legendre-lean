@@ -30,7 +30,8 @@ authors, not theorems imported or independently checked in this repository.
   $(X-X^{9/20}, X]$ for sufficiently large $X$. This is an external result
   on shorter intervals. The [local theorem](short-interval-sieve.md)
   instead counts squarefree P₂s in full square windows with least prime
-  factor above $n^{1/4}$. The separate P₃ and P₄ results handle
+  factor above $n^{2/7}$, with an excluded central divisor band.
+  The separate P₃ and P₄ results handle
   prescribed residues and translated subintervals.
 
 ## Increasing the exponent

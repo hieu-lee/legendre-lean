@@ -37,12 +37,14 @@ private def coeff (D a : ℕ) : ℚ :=
   ∑ d ∈ Ioc 0 D, if a ∣ d then (μ d : ℚ) / d.totient * μ (d / a) else 0
 
 /-- Value of the sieve weight on a prime above the cutoff. -/
-private def mass (D : ℕ) : ℚ :=
+def mass (D : ℕ) : ℚ :=
   ∑ d ∈ Ioc 0 D, (μ d : ℚ) ^ 2 / d.totient
 
-private def weight (D a : ℕ) : ℚ := a * coeff D a
+/-- Coefficient attached to testing divisibility by `a` in the sieve. -/
+def weight (D a : ℕ) : ℚ := a * coeff D a
 
-private def score (D n : ℕ) : ℚ :=
+/-- Unsquared Selberg score of the integer `n`. -/
+def score (D n : ℕ) : ℚ :=
   ∑ a ∈ Ioc 0 D, if a ∣ n then weight D a else 0
 
 private lemma divisors_in_range {d D : ℕ} (hd : d ∈ Ioc 0 D) :
@@ -89,7 +91,8 @@ private lemma weight_one (D : ℕ) : weight D 1 = mass D := by
   intro d hd
   ring
 
-private lemma score_rough {m D : ℕ} (hD : 1 ≤ D)
+/-- A number surviving all small primes attains the full sieve mass. -/
+theorem score_rough {m D : ℕ} (hD : 1 ≤ D)
     (h : ∀ p ∈ Rough.through D, ¬p ∣ m) : score D m = mass D := by
   unfold score
   rw [sum_eq_single_of_mem 1 (mem_Ioc.mpr ⟨by decide, hD⟩)]
@@ -147,7 +150,8 @@ private lemma count_multiples (x H l : ℕ) :
   rw [add_comm]
   simpa only [← sum_filter, sum_const, smul_eq_mul, mul_one, Nat.Ioc_filter_dvd_card_eq_div] using hs
 
-private lemma multiple_error (x H : ℕ) {l : ℕ} (hl : 0 < l) :
+/-- The error in the count of multiples of one modulus is at most one. -/
+theorem multiple_error (x H : ℕ) {l : ℕ} (hl : 0 < l) :
     |(#{n ∈ Ioc x (x + H) | l ∣ n} : ℚ) - H / (l : ℚ)| ≤ 1 := by
   have east := Nat.div_mul_le_self (x + H) l
   have west := Nat.div_mul_le_self x l
@@ -174,6 +178,15 @@ private lemma pair_main (D H : ℕ) {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
   calc
     _ = H * (coeff D a * coeff D b) * ((a : ℚ) * b) := by ring
     _ = _ := by rw [← hgl]; ring
+
+/-- The main term in the quadratic form, before dividing by the square of the mass. -/
+theorem weight_mean (D H : ℕ) :
+    (∑ a ∈ Ioc 0 D, ∑ b ∈ Ioc 0 D,
+      weight D a * weight D b * (H / (a.lcm b : ℚ))) = H * mass D := by
+  rw [← main_eq_mass D,mul_sum]
+  refine sum_congr rfl fun a ha => ?_
+  rw [mul_sum]
+  exact sum_congr rfl fun b hb => pair_main D H (mem_Ioc.mp ha).1 (mem_Ioc.mp hb).1
 
 private lemma pair_bound (D x H : ℕ) {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
     (∑ n ∈ Ioc x (x + H),
@@ -382,7 +395,8 @@ private lemma multiple_upper (D a : ℕ) :
     _ ≤ _ := sum_le_sum_of_subset_of_nonneg sub fun _ _ _ =>
       div_nonneg (sq_nonneg _) (Nat.cast_nonneg _)
 
-private lemma abs_weight_le (D a : ℕ) : |weight D a| ≤ mass D := by
+/-- All sieve coefficients are bounded by the mass before normalization. -/
+theorem abs_weight_le (D a : ℕ) : |weight D a| ≤ mass D := by
   apply le_trans _ (multiple_upper D a)
   unfold weight coeff
   rw [mul_sum, sum_filter]
@@ -534,6 +548,11 @@ private lemma dyadic_harmonic {k : ℕ} (hk : 4 ≤ k) :
     rw [he] at ih
     linarith
 
+/-- The dyadic harmonic lower bound transferred to the sieve mass. -/
+theorem mass_lower {k : ℕ} (hk : 4 ≤ k) :
+    693 * (k:ℚ) / 1000 + 1/2 ≤ mass (2^k) :=
+  (dyadic_harmonic hk).trans (harmonic_le_mass _)
+
 /-- A Selberg upper bound for sifted counts on any translated interval.
 Only the cutoff scale `2^k ≤ z` is required. -/
 theorem selberg_bound (a x : ℕ) {k z : ℕ} (hk : 4 ≤ k) (hz : 2^k ≤ z) :
@@ -550,7 +569,7 @@ theorem selberg_bound (a x : ℕ) {k z : ℕ} (hk : 4 ≤ k) (hz : 2^k ≤ z) :
     obtain ⟨hl,hu⟩ := mem_Ioc.mp hp
     exact mem_filter.mpr ⟨mem_Ioc.mpr ⟨hl,hu.trans hz⟩,hpr⟩
   have hm : 693 * (k:ℚ) / 1000 + 1/2 ≤ M :=
-    (dyadic_harmonic hk).trans (harmonic_le_mass D)
+    mass_lower hk
   have hpos : (0:ℚ) < M := by linarith [Nat.cast_nonneg (α := ℚ) k]
   have hw : (S.card : ℚ) * M ≤ x + (4:ℚ)^k * M := by
     have hc : (S.card:ℚ) * M ^ 2 ≤ x * M + (D * M)^2 :=
