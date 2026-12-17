@@ -60,15 +60,15 @@ private theorem separate (D : ℕ) (R : ℕ → ℚ) (d : ℕ) {S : Finset ℕ}
   rw [he,expense,expense,← sum_union (disjoint_children D d hp hf)]
   exact sum_le_sum_of_subset_of_nonneg (labels_union D d S hp) (fun _ _ _ => abs_nonneg _)
 
-private def charges (n : ℕ) (P : Finset ℕ) (w : ℕ → ℚ) (d : ℕ) :=
-  B n P w d ∅ - X n P w / d
+private def charges (a x : ℕ) (P : Finset ℕ) (w : ℕ → ℚ) (d : ℕ) :=
+  B a x P w d ∅ - X x P w / d
 
-private def bundle (n : ℕ) (P : Finset ℕ) (w : ℕ → ℚ) (D : ℕ)
+private def bundle (a x : ℕ) (P : Finset ℕ) (w : ℕ → ℚ) (D : ℕ)
     (hw : ∀ p ∈ P, 0 ≤ w p) : Family where
-  mass := X n P w
+  mass := X x P w
   budget := D
-  count := B n P w
-  loss := expense D (charges n P w)
+  count := B a x P w
+  loss := expense D (charges a x P w)
   mass_nonneg := mul_nonneg (by positivity)
     (sum_nonneg (fun p hp => div_nonneg (hw p hp) (Nat.cast_nonneg _)))
   count_nonneg _ _ := sum_nonneg (fun p hp => mul_nonneg (hw p hp) (Nat.cast_nonneg _))
@@ -86,14 +86,14 @@ private def bundle (n : ℕ) (P : Finset ℕ) (w : ℕ → ℚ) (D : ℕ)
 than an interval length. The one aggregate absolute divisor remainder is
 paid only once. All outer labels and their nonnegative weights are arbitrary. -/
 theorem aggregate_profile (H : ℕ) (hH : 1000000 ≤ H) :
-    ∀ k s n D : ℕ, 40 ≤ k → 2 ≤ s →
-    2^(H + k*s/80) ≤ D → ∀ (P : Finset ℕ) (w : ℕ → ℚ), (∀ p ∈ P, 0 ≤ w p) →
+    ∀ k s a x D : ℕ, 40 ≤ k → 2 ≤ s →
+    2^(H + k*s/320) ≤ D → ∀ (P : Finset ℕ) (w : ℕ → ℚ), (∀ p ∈ P, 0 ≤ w p) →
     ∀ S : Finset ℕ, (∀ p ∈ S, p.Prime ∧ p ≤ 2^k) →
-    let M := X n P w * density S
-    let E := ∑ d ∈ Icc 1 D, |B n P w d ∅ - X n P w/d|
-    (1-fee true s)*M - E ≤ B n P w 1 S ∧ B n P w 1 S ≤ (1+fee false s)*M + E := by
-  intro k s n D hk hs hD P w hw S hS
-  let F := bundle n P w D hw
+    let M := X x P w * density S
+    let E := ∑ d ∈ Icc 1 D, |B a x P w d ∅ - X x P w/d|
+    (1-fine_fee true s)*M - E ≤ B a x P w 1 S ∧ B a x P w 1 S ≤ (1+fine_fee false s)*M + E := by
+  intro k s a x D hk hs hD P w hw S hS
+  let F := bundle a x P w D hw
   have start : F.Start := by
     intro u d hd hy
     have hu : (1:ℚ) ≤ F.budget/d :=
@@ -104,15 +104,15 @@ theorem aggregate_profile (H : ℕ) (hH : 1000000 ≤ H) :
       refine mem_filter.mpr ⟨mem_Icc.mpr ⟨le_rfl, (Nat.le_div_iff_mul_le hd).mpr ?_⟩, ?_⟩
       · rw [one_mul]; exact_mod_cast hu
       · simp
-    have hc := single_le_sum (f := fun m => |charges n P w (d*m)|)
+    have hc := single_le_sum (f := fun m => |charges a x P w (d*m)|)
       (fun _ _ => abs_nonneg _) h₁
     simp only [mul_one] at hc
     exact (mul_nonpos_of_nonneg_of_nonpos (by positivity) (sub_nonpos.mpr hc)).trans
       (mul_nonneg (by norm_num) (div_nonneg F.mass_nonneg (Nat.cast_nonneg _)))
-  have he := F.root hH start hk hs (by exact_mod_cast hD : 2^(H+k*s/80) ≤ (D:ℚ))
+  have he := F.root hH start hk hs (by exact_mod_cast hD : 2^(H+k*s/320) ≤ (D:ℚ))
     (P := S) (fun p h => (hS p h).1) (fun p h => (hS p h).2)
-  have hc : F.loss 1 S ≤ ∑ d ∈ Icc 1 D, |B n P w d ∅ - X n P w/d| := by
-    change expense D (charges n P w) 1 S ≤ _
+  have hc : F.loss 1 S ≤ ∑ d ∈ Icc 1 D, |B a x P w d ∅ - X x P w/d| := by
+    change expense D (charges a x P w) 1 S ≤ _
     simp only [expense,labels,Nat.div_one,one_mul,charges]
     exact sum_le_sum_of_subset_of_nonneg (filter_subset _ _) (fun _ _ _ => abs_nonneg _)
   exact ⟨(sub_le_sub_left hc _).trans he.1,he.2.trans (add_le_add_right hc _)⟩

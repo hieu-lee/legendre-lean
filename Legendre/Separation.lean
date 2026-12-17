@@ -1,14 +1,13 @@
 import Legendre.Band
 import Legendre.Mertens
-import Legendre.Repeated
 
 /-!
 # A fixed power saving on the central divisor band
 
 With k = ⌊log₂ n⌋, choose the full-window radius 2^⌊k/10000⌋.
 The shell bound controls the loss by an amount linear in the depth.
-The full-window loss costs at most 1/425 of the Euler mass
-used by the two-almost-prime extraction.
+For any subinterval at least half the window length, this loss costs
+at most 1/425 of the Euler mass used by the two-almost-prime extraction.
 -/
 
 open Finset Legendre.Rough
@@ -93,17 +92,16 @@ theorem retain_loss {n x : ℕ} (hn : 0 < n) (hl : 10000000000 ≤ Nat.log 2 n)
   exact (Nat.mul_le_mul_left _ (Nat.sub_le_iff_le_add'.mpr hcard)).trans
     (balanced_loss hn hl hx₀ hx)
 
-open Legendre.Repeated
-
 /-- At the P₂ level the loss of central divisors is at most 1/425
-of the full Euler mass. -/
+of the interval's Euler mass. -/
 theorem clean_loss :
-    ∀ k n : ℕ, 1000000 ≤ k → 2^(10000*k) ≤ n → n < 2^(10001*k) →
-      let A := clean n (2^(3334*k))
-      425 * ((A.card:ℚ) - (retain n (2*n) A).card) ≤
-        (2:ℚ)*n*density (through (2^(3334*k))) := by
-  intro k n hk hn hu
-  let A := clean n (2^(3334*k))
+    ∀ k n a x : ℕ, 1000000 ≤ k → 2^(10000*k) ≤ n → n < 2^(10001*k) →
+      n^2 ≤ a → a+x ≤ n^2+2*n → n ≤ x →
+      let A := (sift (through (2^(3334*k))) a (a+x)).filter Squarefree
+      425 * ((A.card:ℚ) - (retain n x A).card) ≤
+        (x:ℚ)*density (through (2^(3334*k))) := by
+  intro k n a x hk hn hu ha hb hx
+  let A := (sift (through (2^(3334*k))) a (a+x)).filter Squarefree
   let t := Nat.log 2 n
   let D := density (through (2^(3334*k)))
   have ht : 10000*k ≤ t := Nat.le_log_of_pow_le (by decide) hn
@@ -114,25 +112,25 @@ theorem clean_loss :
   have hs : A ⊆ sift (through (2^(1023*(t/4100)))) (n^2) (n^2+2*n) := by
     intro w hw
     obtain ⟨hI,hg⟩ := mem_filter.mp (mem_filter.mp hw).1
-    refine mem_filter.mpr ⟨hI,?_⟩
+    refine mem_filter.mpr ⟨mem_Ioc.mpr ⟨ha.trans_lt (mem_Ioc.mp hI).1,(mem_Ioc.mp hI).2.trans hb⟩,?_⟩
     intro p hp
     obtain ⟨hi,hp'⟩ := mem_filter.mp hp
     obtain ⟨hpos,hmax⟩ := mem_Ioc.mp hi
     exact hg p (mem_filter.mpr ⟨mem_Ioc.mpr ⟨hpos,hmax.trans
       (Nat.pow_le_pow_right (by decide) (by omega))⟩,hp'⟩)
-  have hl := retain_loss hn0 hlarge (by omega) (le_refl (2*n)) A hs
-  have hcount := card_le_card (show retain n (2*n) A ⊆ A from filter_subset _ _)
+  have hl := retain_loss hn0 hlarge hx (by omega) A hs
+  have hcount := card_le_card (show retain n x A ⊆ A from filter_subset _ _)
   have hq := Nat.cast_le (α:=ℚ) |>.mpr hl
   push_cast [Nat.cast_sub hcount] at hq
-  have hd : 1 ≤ (139/100:ℚ)*((3334*k:ℕ):ℚ)*D := Mertens.euler_lower (by omega)
+  have hd : 1 ≤ (101/80:ℚ)*((3334*k:ℕ):ℚ)*D := Mertens.euler_lower (by omega)
   have hd' : 0 ≤ D := (density_pos (fun _ hp => (mem_filter.mp hp).2)).le
   have he : (425:ℚ) ≤ 200*t*D := by
     have hh : (591:ℚ)*((3334*k:ℕ):ℚ) ≤ 200*t := by
       exact_mod_cast (show 591*(3334*k) ≤ 200*t by omega)
     linarith only [hd,mul_le_mul_of_nonneg_right hh hd']
-  have hc : (0:ℚ) ≤ A.card - ((retain n (2*n) A).card:ℚ) :=
+  have hc : (0:ℚ) ≤ A.card - ((retain n x A).card:ℚ) :=
     sub_nonneg.mpr (Nat.cast_le.mpr hcount)
-  change 425*((A.card:ℚ) - (retain n (2*n) A).card) ≤ 2*(n:ℚ)*D
+  change 425*((A.card:ℚ) - (retain n x A).card) ≤ (x:ℚ)*D
   unfold t at he
   linarith only [mul_le_mul_of_nonneg_right he hc, mul_le_mul_of_nonneg_right hq hd']
 

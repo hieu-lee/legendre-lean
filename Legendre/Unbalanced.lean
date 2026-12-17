@@ -150,7 +150,7 @@ private theorem prices : 3 ≤ 48 * margin 376 325 3 ∧ 2 ≤ 68 * margin 251 1
 
 private theorem extract {k x i s r d c : ℕ} (hr : 0 < r)
     (hi : i+42 ≤ s) (hbudget : (r:ℚ) ≤ d * margin s i r)
-    (hd : 139*40*d ≤ 100*c*s) (hk : 20000000 ≤ k) (hx : 0 < x)
+    (hd : 101*40*d ≤ 80*c*s) (hk : 20000000 ≤ k) (hx : 0 < x)
     (hlog : s*k ≤ Nat.log 2 x) {A B : Finset ℕ}
     (ha : ∀ m ∈ A, ∀ p ∈ through (2^(40*k)), ¬p ∣ m)
     (hB : ∀ m ∈ A, (m.primeFactors.filter (· ≤ 2^((i+40)*k))).card < r → m ∈ B)
@@ -221,7 +221,7 @@ private structure Plan where
 private def Plan.valid (w : Plan) : Prop :=
   202 ≤ w.s ∧ w.s ≤ 500 ∧ 0 < w.v ∧ (1000000+20010000*w.s)*w.v ≤ 10000000000*w.u ∧
   (20*w.s+1)*w.v ≤ 20*w.b*w.u ∧ w.b ≤ w.s+78 ∧
-  w.i+42 ≤ w.s ∧ 0 < w.r ∧ w.r ≤ 3 ∧ 139*40*w.d ≤ 100*w.c*w.s ∧
+  w.i+42 ≤ w.s ∧ 0 < w.r ∧ w.r ≤ 3 ∧ 101*40*w.d ≤ 80*w.c*w.s ∧
   w.b ≤ 40*w.e ∧ 2*w.b ≤ 160+w.i*(5-w.r) ∧ 0 < w.β ∧
   (20*w.s+1)*w.α ≤ 20*(w.i+40)*w.β
 
@@ -376,9 +376,9 @@ In particular, x = n applies separately on either half of the window. -/
 theorem large_factor_P3_mod :
     ∀ n : ℕ, 10^10 ≤ Nat.log 2 n → ∀ a x q r : ℕ, 0 < q → Nat.Coprime r q →
       n^2 ≤ a → a+x*q ≤ n^2+2*n → n^13 ≤ x^14 →
-      x ≤ 8 * Nat.log 2 x * (goodResidue n a x q r).card := by
+      x ≤ 7 * Nat.log 2 x * (goodResidue n a x q r).card := by
   refine deliver {
-    s := 376, b := 405, i := 325, r := 3, d := 48, c := 8,
+    s := 376, b := 405, i := 325, r := 3, d := 48, c := 7,
     u := 13, v := 14, e := 11, α := 33, β := 34 } (by decide) ?_ Qualifies ?_
   · simpa only [Nat.cast_ofNat] using prices.1
   · rintro n x m ⟨hs,hc,hl,hp,_⟩
@@ -389,9 +389,9 @@ three-factor case must have at least two prime factors above x^(4/5). -/
 theorem sparse_factor_P3_mod :
     ∀ n : ℕ, 10^10 ≤ Nat.log 2 n → ∀ a x q r : ℕ, 0 < q → Nat.Coprime r q →
       n^2 ≤ a → a+x*q ≤ n^2+2*n → n^11 ≤ x^14 →
-      x ≤ 16 * Nat.log 2 x * (sparseResidue n a x q r).card := by
+      x ≤ 14 * Nat.log 2 x * (sparseResidue n a x q r).card := by
   refine deliver {
-    s := 251, b := 320, i := 161, r := 2, d := 68, c := 16,
+    s := 251, b := 320, i := 161, r := 2, d := 68, c := 14,
     u := 11, v := 14, e := 8, α := 4, β := 5 } (by decide) ?_ Sparse ?_
   · simpa only [Nat.cast_ofNat] using prices.2
   · rintro n x m ⟨hs,hc,hl,_,hp⟩

@@ -6,8 +6,8 @@ import Legendre.Fejer
 
 The center of each floor error is approximated with a sine polynomial.
 All residual charges are paid simultaneously by the same frequencies
-applied to the absolute weights. Only a prefix mean is required: the
-harmonic charge follows by discrete summation by parts.
+applied to the absolute weights. The truncation error and the difference
+between two sine polynomials need only a full-frequency total.
 -/
 
 open Finset Real Legendre.Fejer
@@ -16,10 +16,6 @@ namespace Legendre.Reciprocal
 variable {ι : Type*} {S : Finset ι} {w x : ι → ℝ} {H : ℕ} {B : ℝ}
 
 noncomputable def harmonic (H : ℕ) := ∑ h ∈ Icc 1 H, (1:ℝ)/h
-
-private def bounded (S : Finset ι) (w x : ι → ℝ) (H : ℕ) (B : ℝ) :=
-  ∀ q : ℕ, 1 ≤ q → q ≤ H →
-    ∑ h ∈ Icc 1 q, ‖∑ i ∈ S, (w i:ℂ) * e (h * x i)‖ ≤ (q:ℝ)*B
 
 private theorem controls (S : Finset ι) (w x : ι → ℝ) (j : ℕ) :
     let b := ‖∑ i ∈ S, (w i:ℂ) * e (j * x i)‖
@@ -43,127 +39,126 @@ private theorem taper_bounds {q h : ℕ} (hh : h ∈ Ico 1 q) :
   exact ⟨div_nonneg (sub_nonneg.mpr hp.le) hq.le,
     (div_le_iff₀ hq).mpr (by linarith [Nat.cast_nonneg (α := ℝ) h])⟩
 
-/-- Keep the residual prefix deficit in the induction. -/
-private theorem prefix_harmonic {f : ℕ → ℝ}
-    (h : ∀ q : ℕ, 1 ≤ q → q ≤ H → ∑ j ∈ Icc 1 q, f j ≤ (q:ℝ)*B) :
-    (∑ j ∈ Icc 1 H, f j * (1/(j:ℝ))) ≤ B * harmonic H := by
-  let gap (q : ℕ) := (∑ j ∈ Icc 1 q, f j*(1/(j:ℝ))) - B*harmonic q
-  have hh (q : ℕ) (hq : q ≤ H) :
-      gap q ≤ 0 ∧ q * gap q ≤ (∑ j ∈ Icc 1 q, f j) - q*B := by
-    induction q with
-    | zero => norm_num [gap,harmonic]
-    | succ q ih =>
-      obtain ⟨hl,hu⟩ := ih (by omega)
-      have hp : (0:ℝ) < q+1 := by positivity
-      have he : (q+1:ℝ)*gap (q+1) = ((q:ℝ)+1)*gap q + f (q+1) - B := by
-        unfold gap harmonic
-        rw [sum_Icc_succ_top (by omega),sum_Icc_succ_top (by omega),Nat.cast_succ]
-        field_simp
-        ring
-      have ht : (↑(q+1:ℕ):ℝ)*gap (q+1) ≤ (∑ j ∈ Icc 1 (q+1), f j) - (↑(q+1:ℕ):ℝ)*B := by
-        rw [Nat.cast_succ,he,sum_Icc_succ_top (by omega)]
-        linarith only [hl,hu]
-      exact ⟨nonpos_of_mul_nonpos_right
-        (ht.trans (sub_nonpos.mpr (h _ (by omega) hq))) (by positivity),ht⟩
-  exact sub_nonpos.mp (hh H le_rfl).1
-
-private theorem wave_bound (h : bounded S w x H B) :
-    |∑ i ∈ S, w i * wave H (x i)| ≤ B * harmonic H := by
-  have he : (∑ i ∈ S, w i * wave H (x i)) =
-      ∑ j ∈ Ico 1 H, (taper H j / (π*j)) * ∑ i ∈ S, w i * Real.sin (2*π*j*x i) := by
-    simp only [wave,mul_sum]
-    rw [sum_comm]
-    exact sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => mul_left_comm _ _ _
-  rw [he]
-  refine (abs_sum_le_sum_abs _ _).trans (le_trans ?_ (prefix_harmonic h))
-  refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg Ico_subset_Icc_self
-    (fun _ _ _ => by positivity))
-  refine sum_le_sum fun j hj => ?_
-  have h₁ := (controls S w x j).2
-  have hp : (0:ℝ) < j := by exact_mod_cast (mem_Ico.mp hj).1
-  obtain ⟨hl,hu⟩ := taper_bounds hj
-  have h₂ : taper H j / (π*j) ≤ 1/j :=
-    div_le_div₀ zero_le_one hu hp (le_mul_of_one_le_left hp.le (by linarith [Real.two_le_pi]))
-  rw [abs_mul, abs_of_nonneg (div_nonneg hl (mul_nonneg Real.pi_pos.le hp.le)), mul_comm _ (1/(j:ℝ))]
-  exact mul_le_mul h₂ h₁ (abs_nonneg _) (by positivity)
-
-private theorem kernel_bound (hw : ∀ i ∈ S, w i ≤ 1) (h : bounded S w x H B)
-    {q : ℕ} (hq : 1 ≤ q) (hqh : q ≤ H) : (∑ i ∈ S, w i * kernel q (x i)) ≤ S.card + 2*q*B := by
-  have he : (∑ i ∈ S, w i * kernel q (x i)) =
-      (∑ i ∈ S, w i) + 2 * ∑ j ∈ Ico 1 q, taper q j * ∑ i ∈ S, w i * Real.cos (2*π*j*x i) := by
-    simp only [kernel,mul_add,mul_one,mul_sum,sum_add_distrib]
-    apply congrArg ((∑ i ∈ S, w i) + ·)
+/-- A bound for the weighted oscillatory part of a Fejér kernel. -/
+theorem kernel_oscillation
+    (hs : (∑ j ∈ Icc 1 H, ‖∑ i ∈ S, (w i:ℂ)*e (j*x i)‖) ≤ B)
+    {q : ℕ} (hqh : q ≤ H) :
+    |∑ i ∈ S, w i * (kernel q (x i)-1)| ≤ 2*B := by
+  have he : (∑ i ∈ S, w i * (kernel q (x i)-1)) =
+      2 * ∑ j ∈ Ico 1 q, taper q j * ∑ i ∈ S, w i * Real.cos (2*π*j*x i) := by
+    simp only [kernel,add_sub_cancel_left,mul_sum]
     rw [sum_comm]
     refine sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => ?_
     ring
-  have h₀ : (∑ i ∈ S, w i) ≤ (S.card:ℝ) := by
-    simpa only [nsmul_eq_mul,mul_one] using sum_le_card_nsmul S w 1 hw
-  have h₁ (j : ℕ) (hj : j ∈ Ico 1 q) :
-      taper q j * (∑ i ∈ S, w i * Real.cos (2*π*j*x i)) ≤
-        ‖∑ i ∈ S, (w i:ℂ)*e (j*x i)‖ := by
-    have hc := (controls S w x j).1
-    obtain ⟨hl,hu⟩ := taper_bounds hj
-    exact (mul_le_mul_of_nonneg_left ((le_abs_self _).trans hc) hl).trans
-      (mul_le_of_le_one_left (norm_nonneg _) hu)
-  have hc := sum_le_sum h₁
-  have h₂ := hc.trans ((sum_le_sum_of_subset_of_nonneg Ico_subset_Icc_self
-    (fun _ _ _ => norm_nonneg _)).trans (h q hq hqh))
-  rw [he]
-  linarith only [h₀,h₂]
+  rw [he,abs_mul,abs_of_pos (by norm_num : (0:ℝ) < 2)]
+  apply mul_le_mul_of_nonneg_left _ (by norm_num)
+  refine (abs_sum_le_sum_abs _ _).trans (le_trans ?_ hs)
+  refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg
+    (Ico_subset_Icc_self.trans (Icc_subset_Icc_right hqh)) (fun _ _ _ => norm_nonneg _))
+  refine sum_le_sum fun j hj => ?_
+  obtain ⟨hl,hu⟩ := taper_bounds hj
+  rw [abs_mul,abs_of_nonneg hl]
+  exact (mul_le_mul_of_nonneg_left (controls S w x j).1 hl).trans
+    (mul_le_of_le_one_left (norm_nonneg _) hu)
 
-private theorem average_bound (hw : ∀ i ∈ S, w i ≤ 1)
-    (h : bounded S w x H B) :
-    (∑ i ∈ S, w i * average H (x i)) ≤ S.card * harmonic H + 2*H*B := by
-  have he : (∑ i ∈ S, w i * average H (x i)) =
-      ∑ q ∈ Icc 1 H, (∑ i ∈ S, w i * kernel q (x i)) / q := by
-    simp only [average,div_eq_mul_inv,mul_sum,sum_mul,mul_assoc]
-    rw [sum_comm]
-  have hf : S.card * harmonic H + 2*H*B =
-      ∑ q ∈ Icc 1 H, (S.card * (1/(q:ℝ)) + 2*B) := by
-    rw [sum_add_distrib,sum_const,Nat.card_Icc,Nat.add_sub_cancel,nsmul_eq_mul,
-      harmonic,mul_sum]
-    ring
-  rw [he,hf]
-  refine sum_le_sum fun q hq => ?_
-  obtain ⟨hl,hu⟩ := mem_Icc.mp hq
-  have hp : (0:ℝ) < q := by exact_mod_cast hl
-  refine (div_le_div_of_nonneg_right (kernel_bound hw h hl hu) hp.le).trans_eq ?_
-  field_simp
-
-/-- Control signed floor errors from a mean bound for all frequency
-prefixes. Individual frequencies may exceed the mean. -/
-theorem saw_mean_bound (hH : 0 < H) (hB : 0 ≤ B) (hw : ∀ i ∈ S, |w i| ≤ 1)
-    (hs : ∀ q : ℕ, 1 ≤ q → q ≤ H → ∑ h ∈ Icc 1 q, ‖∑ i ∈ S, (w i:ℂ) * e (h * x i)‖ ≤ (q:ℝ)*B)
-    (ha : ∀ q : ℕ, 1 ≤ q → q ≤ H → ∑ h ∈ Icc 1 q, ‖∑ i ∈ S, (↑|w i|:ℂ) * e (h * x i)‖ ≤ (q:ℝ)*B) :
-    |∑ i ∈ S, w i * (Int.fract (x i)-1/2)| ≤
-      16 * (S.card / (H:ℝ) + B) * harmonic H := by
-  let X := ∑ i ∈ S, w i * (Int.fract (x i)-1/2)
-  let Y := ∑ i ∈ S, w i * wave H (x i)
+/-- The residual of the order-H approximation uses only a single
+frequency sum, even for arbitrarily short prefixes. -/
+theorem wave_residual (hH : 0 < H) (hw : ∀ i ∈ S, |w i| ≤ 1)
+    (hs : (∑ j ∈ Icc 1 H, ‖∑ i ∈ S, (↑|w i|:ℂ)*e (j*x i)‖) ≤ B) :
+    |∑ i ∈ S, w i * (Int.fract (x i)-1/2+wave H (x i))| ≤
+      4/H * (S.card+2*B) * harmonic H := by
   have hp : (0:ℝ) < H := by exact_mod_cast hH
-  have hres : |X+Y| ≤ 4/H * ∑ i ∈ S, |w i| * average H (x i) := by
-    unfold X Y
-    rw [← sum_add_distrib, mul_sum]
-    refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => ?_)
-    rw [← mul_add,abs_mul]
-    exact (mul_le_mul_of_nonneg_left (approximation hH _) (abs_nonneg _)).trans_eq (by ring)
-  have h₁ := hres.trans (mul_le_mul_of_nonneg_left (average_bound (w := fun i => |w i|)
-    hw ha) (by positivity))
-  have h₂ : |Y| ≤ B * harmonic H := wave_bound hs
-  have h₃ : |X| ≤ |X+Y| + |Y| := by
-    simpa only [add_sub_cancel_right] using abs_sub (X+Y) Y
-  refine (h₃.trans (add_le_add h₁ h₂)).trans ?_
-  have hhh := harmonic_one hH
-  have h₄ := mul_le_mul_of_nonneg_left hhh (mul_nonneg hB hp.le)
-  have h₅ := mul_nonneg (Nat.cast_nonneg (α := ℝ) S.card) (zero_le_one.trans hhh)
-  field_simp
-  linarith only [h₄,h₅,mul_nonneg hB hp.le]
+  have hav : (∑ i ∈ S, |w i| * average H (x i)) ≤
+      (S.card+2*B)*harmonic H := by
+    have he : (∑ i ∈ S, |w i| * average H (x i)) =
+        ∑ q ∈ Icc 1 H, (∑ i ∈ S, |w i| * kernel q (x i)) / q := by
+      simp only [average,div_eq_mul_inv,mul_sum,sum_mul,mul_assoc]
+      rw [sum_comm]
+    have h₀ : (∑ i ∈ S, |w i|) ≤ (S.card:ℝ) := by
+      simpa only [nsmul_eq_mul,mul_one] using sum_le_card_nsmul S (fun i => |w i|) 1 hw
+    rw [he,harmonic,mul_sum]
+    refine sum_le_sum fun q hq => ?_
+    have hb := (le_abs_self _).trans
+      (kernel_oscillation (w:=fun i => |w i|) hs (mem_Icc.mp hq).2)
+    simp only [mul_sub,mul_one,sum_sub_distrib] at hb
+    rw [←mul_div_assoc,mul_one]
+    exact div_le_div_of_nonneg_right (by linarith only [hb,h₀]) (by positivity)
+  rw [mul_assoc (4/(H:ℝ))]
+  refine (abs_sum_le_sum_abs _ _).trans (le_trans ?_
+    (mul_le_mul_of_nonneg_left hav (by positivity)))
+  rw [mul_sum]
+  refine sum_le_sum fun i _ => ?_
+  rw [abs_mul]
+  exact (mul_le_mul_of_nonneg_left (approximation hH _) (abs_nonneg _)).trans_eq (by ring)
 
-private theorem pointwise_mean
-    (h : ∀ j ∈ Icc 1 H, ‖∑ i ∈ S, (w i:ℂ)*e (j*x i)‖ ≤ B) :
-    bounded S w x H B := by
-  intro q _ hq
-  have hh (j : ℕ) (hj : j ∈ Icc 1 q) := h j (Icc_subset_Icc_right hq hj)
-  simpa only [nsmul_eq_mul,Nat.card_Icc,Nat.add_sub_cancel] using sum_le_card_nsmul _ _ _ hh
+private noncomputable def coefficient (q j : ℕ) :=
+  if j < q then taper q j / (π*j) else 0
+
+private theorem padded {F : ℕ} (h : H ≤ F) (z : ℝ) :
+    wave H z = ∑ j ∈ Ico 1 F, coefficient H j * Real.sin (2*π*j*z) := by
+  refine Eq.trans ?_ (sum_subset (Ico_subset_Ico_right (a:=1) h) ?_)
+  · exact sum_congr rfl fun j hj => by rw [coefficient,if_pos (mem_Ico.mp hj).2]
+  · intro j hj hj'
+    rw [coefficient,if_neg (fun hl => hj' (mem_Ico.mpr ⟨(mem_Ico.mp hj).1,hl⟩)),zero_mul]
+
+private theorem coefficient_bound {j : ℕ} (hj : j ∈ Ico 1 H) :
+    |coefficient H j| ≤ 1/(j:ℝ) := by
+  have hp : (0:ℝ) < j := by exact_mod_cast (mem_Ico.mp hj).1
+  obtain ⟨hl,hu⟩ := taper_bounds hj
+  rw [coefficient,if_pos (mem_Ico.mp hj).2,abs_of_nonneg (by positivity)]
+  exact div_le_div₀ zero_le_one hu hp (le_mul_of_one_le_left hp.le (by linarith [Real.two_le_pi]))
+
+private theorem gap_bound {F j : ℕ} (hH : 0 < H) (hHF : H ≤ F) (hj : j ∈ Ico 1 F) :
+    |coefficient F j - coefficient H j| ≤ 1/(H:ℝ) := by
+  have hp : (0:ℝ) < j := by exact_mod_cast (mem_Ico.mp hj).1
+  have hh : (0:ℝ) < H := by exact_mod_cast hH
+  by_cases h : j < H
+  · have hf : (H:ℝ) ≤ F := by exact_mod_cast hHF
+    have hf' := hh.trans_le hf
+    have hπ := Real.pi_pos
+    rw [coefficient,coefficient,if_pos (mem_Ico.mp hj).2,if_pos h,taper,taper]
+    rw [show (((F:ℝ)-j)/F)/(π*j) - ((H-j:ℝ)/H)/(π*j) = (1/(H:ℝ)-1/F)/π by
+      field_simp; ring]
+    have hu := one_div_le_one_div_of_le hh hf
+    rw [abs_of_nonneg (div_nonneg (sub_nonneg.mpr hu) hπ.le)]
+    exact (div_le_self (sub_nonneg.mpr hu) (by linarith [Real.two_le_pi])).trans
+      (sub_le_self _ (by positivity))
+  · rw [show coefficient H j = 0 by rw [coefficient,if_neg h],sub_zero]
+    exact (coefficient_bound hj).trans (one_div_le_one_div_of_le hh
+      (by exact_mod_cast le_of_not_gt h))
+
+private theorem sine_bound (d : ℕ → ℝ) :
+    |∑ i ∈ S, w i * ∑ j ∈ Ico 1 H, d j * Real.sin (2*π*j*x i)| ≤
+      ∑ j ∈ Ico 1 H, |d j| * ‖∑ i ∈ S, (w i:ℂ)*e (j*x i)‖ := by
+  simp only [mul_sum]
+  rw [sum_comm]
+  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun j _ => ?_)
+  have he : (∑ i ∈ S, w i * (d j * Real.sin (2*π*j*x i))) =
+      d j * ∑ i ∈ S, w i * Real.sin (2*π*j*x i) := by
+    rw [mul_sum]
+    exact sum_congr rfl fun _ _ => mul_left_comm _ _ _
+  rw [he,abs_mul]
+  exact mul_le_mul_of_nonneg_left (controls S w x j).2 (abs_nonneg _)
+
+/-- Subtracting the coarser wave makes every Fourier coefficient at
+most 1/H, including those below H. -/
+theorem wave_correction {F : ℕ} (hH : 0 < H) (hHF : H ≤ F)
+    (hs : (∑ j ∈ Icc 1 F, ‖∑ i ∈ S, (w i:ℂ)*e (j*x i)‖) ≤ B) :
+    |∑ i ∈ S, w i * (wave F (x i)-wave H (x i))| ≤ B/H := by
+  let d := fun j => coefficient F j - coefficient H j
+  have he (i : ι) : wave F (x i)-wave H (x i) =
+      ∑ j ∈ Ico 1 F, d j * Real.sin (2*π*j*x i) := by
+    rw [padded (le_refl F),padded hHF,←sum_sub_distrib]
+    exact sum_congr rfl fun j _ => (sub_mul _ _ _).symm
+  simp_rw [he]
+  refine (sine_bound d).trans ?_
+  rw [div_eq_mul_inv,mul_comm]
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left hs (by positivity : 0 ≤ (H:ℝ)⁻¹))
+  rw [mul_sum]
+  refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg Ico_subset_Icc_self
+    (by intros; positivity))
+  refine sum_le_sum fun j hj => mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+  simpa only [one_div] using gap_bound hH hHF hj
 
 /-- Control signed floor errors using the same frequencies twice, once
 for the signed weights and once for their absolute values. -/
@@ -172,6 +167,27 @@ theorem saw_bound (hH : 0 < H) (hB : 0 ≤ B) (hw : ∀ i ∈ S, |w i| ≤ 1)
     (ha : ∀ h ∈ Icc 1 H, ‖∑ i ∈ S, (↑|w i|:ℂ) * e (h * x i)‖ ≤ B) :
     |∑ i ∈ S, w i * (Int.fract (x i)-1/2)| ≤
       16 * (S.card / (H:ℝ) + B) * harmonic H := by
-  exact saw_mean_bound hH hB hw (pointwise_mean hs) (pointwise_mean (w:=fun i => |w i|) ha)
+  have hs' : (∑ j ∈ Icc 1 H, ‖∑ i ∈ S, (↑|w i|:ℂ)*e (j*x i)‖) ≤ H*B := by
+    simpa only [nsmul_eq_mul,Nat.card_Icc,Nat.add_sub_cancel] using sum_le_card_nsmul _ _ _ ha
+  have hwave : |∑ i ∈ S, w i * wave H (x i)| ≤ B*harmonic H := by
+    simp_rw [padded (le_refl H)]
+    refine (sine_bound _).trans ?_
+    rw [harmonic,mul_sum]
+    refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg Ico_subset_Icc_self (by intros; positivity))
+    refine sum_le_sum fun j hj => ?_
+    rw [mul_comm B]
+    exact mul_le_mul (coefficient_bound hj) (hs j (Ico_subset_Icc_self hj)) (norm_nonneg _) (by positivity)
+  have he := wave_residual hH hw hs'
+  conv_lhs at he => simp only [mul_add,sum_add_distrib]
+  refine le_trans (b:=|(∑ i ∈ S, w i * (Int.fract (x i)-1/2)) + ∑ i ∈ S, w i * wave H (x i)| +
+    |∑ i ∈ S, w i * wave H (x i)|) ?_ ((add_le_add he hwave).trans ?_)
+  · simpa only [add_sub_cancel_right] using
+      abs_sub ((∑ i ∈ S, w i * (Int.fract (x i)-1/2)) + ∑ i ∈ S, w i * wave H (x i))
+        (∑ i ∈ S, w i * wave H (x i))
+  · rw [←add_mul]
+    apply mul_le_mul_of_nonneg_right _ (zero_le_one.trans (harmonic_one hH))
+    have hp : (0:ℝ) < H := by exact_mod_cast hH
+    field_simp
+    linarith only [mul_nonneg hB hp.le,Nat.cast_nonneg (α:=ℝ) S.card]
 
 end Legendre.Reciprocal

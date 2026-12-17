@@ -281,8 +281,8 @@ private lemma row_main {w : ℕ → ℚ} {K : ℚ} {X Y : ℕ}
     (abs_of_nonneg (by unfold f; positivity)).le hv).trans_eq ?_
   simp [f]
 
-private lemma row_as_survivors {k n X Y : ℕ} (hX : 2 ≤ X) (hn : n ∈ Ico X Y) :
-    {m ∈ Ico (n^2) ((n+1)^2) | m ∈ cofactors k (Y^2)} = survivors k n := by
+private lemma row_as_survivors {k n X Y M : ℕ} (hX : 2 ≤ X) (hY : Y^2 ≤ M) (hn : n ∈ Ico X Y) :
+    {m ∈ Ico (n^2) ((n+1)^2) | m ∈ cofactors k M} = survivors k n := by
   obtain ⟨hl,hu⟩ := mem_Ico.mp hn
   ext m
   rw [mem_filter,survivor_range (by omega : 0 < n)]
@@ -292,41 +292,42 @@ private lemma row_as_survivors {k n X Y : ℕ} (hX : 2 ≤ X) (hn : n ∈ Ico X 
   · exact fun h => ⟨h.1,h.2.2⟩
   · rintro ⟨h₁,h₂⟩
     obtain ⟨h₃,h₄⟩ := mem_Ico.mp h₁
-    exact ⟨h₁,mem_Ioc.mpr ⟨(by nlinarith),h₄.le.trans (Nat.pow_le_pow_left hu _)⟩,h₂⟩
+    exact ⟨h₁,mem_Ioc.mpr ⟨(by nlinarith),h₄.le.trans ((Nat.pow_le_pow_left hu _).trans hY)⟩,h₂⟩
 
-private theorem scale_large {k s A : ℕ} (hk : 0 < k) (hA : 9+s ≤ A) :
-    2^(k*(9+s)) ≤ (2:ℕ)^(A*k) ∧ k*2^s ≤ (2:ℕ)^(A*k) := by
-  have he := Nat.mul_le_mul_right k hA
-  have hs : k+s ≤ A*k := by nlinarith
-  refine ⟨Nat.pow_le_pow_right (by decide) ((Nat.mul_comm _ _).le.trans he),?_⟩
+private theorem scale_large {k s t : ℕ} (hk : 0 < k) (ht : (9+s)*k ≤ t) :
+    2^(k*(9+s)) ≤ (2:ℕ)^t ∧ k*2^s ≤ (2:ℕ)^t := by
+  have hs : k+s ≤ t := by nlinarith
+  refine ⟨Nat.pow_le_pow_right (by decide) ((Nat.mul_comm _ _).le.trans ht),?_⟩
   exact (Nat.mul_le_mul_right (2^s) Nat.lt_two_pow_self.le).trans
     ((pow_add 2 k s).ge.trans (Nat.pow_le_pow_right (by decide) hs))
 
+/-- The selected square-row range lies within the rough cofactor sieve. -/
+theorem strip_endpoint {t A k : ℕ} (ht : t ≤ A*k) : ((2:ℕ)^(2*t))^2 ≤ 4^(2*A*k) := by
+  rw [← pow_mul,Nat.mul_comm (2*t) 2,pow_mul 2 2,Nat.mul_assoc 2 A]
+  exact Nat.pow_le_pow_right (by decide : 0 < 2^2) (Nat.mul_le_mul_left 2 ht)
+
 /-- Uniform signed discrepancy of *all* rough labels across a broad strip. -/
-private theorem sift_mask {w : ℕ → ℚ} {K : ℚ} (hw : Balanced w K) {A k s : ℕ}
-    (hk : 1000000 ≤ k) (hA : 9+s ≤ A)
-    (hs : Supported w (2^(A*k)) (2^(2*(A*k)))) :
+private theorem sift_mask {w : ℕ → ℚ} {K : ℚ} (hw : Balanced w K) {A k s t : ℕ}
+    (hk : 1000000 ≤ k) (hA : 2 ≤ A) (hl : (9+s)*k ≤ t) (ht : t ≤ A*k)
+    (hs : Supported w (2^t) (2^(2*t))) :
     |∑ m ∈ cofactors k (4^(2*A*k)), label w m/m| ≤ 42*K*A/2^s := by
-  let X := (2:ℕ)^(A*k)
-  let Y := (2:ℕ)^(2*(A*k))
+  let X := (2:ℕ)^t
+  let Y := (2:ℕ)^(2*t)
   let d := density (through (2^k))
   have hk' : 0 < k := by omega
   have hk'' : (1:ℚ) ≤ k := by exact_mod_cast hk'
   have hk₀ : (0:ℚ) < k := by exact_mod_cast hk'
   have hK := hw.nonneg
   have hA' : (1:ℚ) ≤ A := by exact_mod_cast (show 1 ≤ A by omega)
-  have he : 4^(2*A*k) = Y^2 := by
-    unfold Y
-    rw [← pow_mul,Nat.mul_comm (2*(A*k)) 2,pow_mul 2 2,← Nat.mul_assoc 2 A]
-    norm_num
+  have he : Y^2 ≤ 4^(2*A*k) := strip_endpoint ht
   have hX : 2 ≤ X := (by decide : 2 ≤ (2:ℕ)^1).trans
-    (Nat.pow_le_pow_right (by decide) (Nat.mul_pos (by omega) hk'))
+    (Nat.pow_le_pow_right (by decide) (by nlinarith))
   have hx : 0 < X := by omega
   have hd : 0 < d := density_pos (fun p h => (sieve_primes k p h).1)
   have hd' : d ≤ 6 := by
     have hh : (k:ℚ)*d ≤ 6 := rho_bound hk
     linarith only [hh,mul_le_mul_of_nonneg_right hk'' hd.le]
-  have hscale := scale_large hk' hA
+  have hscale := scale_large hk' hl
   have hrown (n : ℕ) (hn : n ∈ Ico X Y) :
       |w n * (size (survivors k n) - 2*d/n)| ≤ K*(30/((k:ℚ)*2^s))*(1/n) := by
     have hh := (mem_Ico.mp hn).1
@@ -337,7 +338,8 @@ private theorem sift_mask {w : ℕ → ℚ} {K : ℚ} (hw : Balanced w K) {A k s
       |∑ n ∈ Ico X Y, w n * (size (survivors k n) - 2*d/n)| ≤ 30*K*A/2^s := by
     refine ((abs_sum_le_sum_abs _ _).trans (sum_le_sum hrown)).trans ?_
     rw [← mul_sum]
-    refine (mul_le_mul_of_nonneg_left (row_harmonic (A*k)) (by positivity)).trans_eq ?_
+    have hh := (row_harmonic t).trans (Nat.cast_le.mpr ht)
+    refine (mul_le_mul_of_nonneg_left hh (by positivity)).trans_eq ?_
     push_cast
     field_simp
   have hmain : |∑ n ∈ Ico X Y, w n * (2*d/n)| ≤ 12*K*A/2^s := by
@@ -357,34 +359,34 @@ private theorem sift_mask {w : ℕ → ℚ} {K : ℚ} (hw : Balanced w K) {A k s
   have htotal := (abs_add_le _ _).trans (add_le_add hrow hmain)
   simp_rw [mul_sub,sum_sub_distrib] at htotal
   rw [sub_add_cancel] at htotal
-  rw [he,by_rows hs _]
+  rw [by_rows hs _]
   have heq : (∑ n ∈ Ico X Y, w n *
-      (∑ m ∈ Ico (n^2) ((n+1)^2) with m ∈ cofactors k (Y^2), 1/(m:ℚ))) =
+      (∑ m ∈ Ico (n^2) ((n+1)^2) with m ∈ cofactors k (4^(2*A*k)), 1/(m:ℚ))) =
         ∑ n ∈ Ico X Y, w n * size (survivors k n) := by
-    exact sum_congr rfl fun n hn => by rw [row_as_survivors hX hn]; rfl
+    exact sum_congr rfl fun n hn => by rw [row_as_survivors hX he hn]; rfl
   rw [heq]
   exact htotal.trans_eq (by ring)
 
-/-- Weighted cancellation of the prime indicator against any square-row
-mask with bounded row sums. Every bound is uniform in the choice of mask. -/
-theorem prime_mask {w : ℕ → ℚ} {K ε : ℚ} (hw : Balanced w K) {L A s : ℕ}
-    (hL : 32 ≤ L) (hA : 9+s ≤ A) (he : 0 < ε)
-    (h₁ : 9*K ≤ ε*L) (h₂ : 5500000*K^2*A^4 ≤ ε^2*L^2)
-    (hs : Supported w (2^(A*L^4)) (2^(2*(A*L^4)))) :
-    |∑ p ∈ Ioc (2^(L^4)) (4^(2*A*L^4)) with p.Prime, label w p/p| ≤
+/-- Weighted cancellation of the prime indicator against any sparse
+square-row mask. The endpoint t is free within the calibrated strip. -/
+theorem prime_mask {w : ℕ → ℚ} {K ε : ℚ} {D : ℕ} (hw : Sparse w K D) {r A s t : ℕ}
+    (hD : 0 < D) (hD' : D ≤ 2^r) (hA : 2 ≤ A) (hl : 20 ≤ r) (hr : r ≤ 2*A)
+    (ht : (9+s)*2^r ≤ t) (ht' : t ≤ A*2^r) (he : 0 < ε)
+    (h₁ : K*(29+4*r) ≤ ε*2^r) (h₂ : 995328000*K^2*A^7 ≤ ε^2*2^r*D)
+    (hs : Supported w (2^t) (2^(2*t))) :
+    |∑ p ∈ Ioc (2^(2^r)) (4^(2*A*2^r)) with p.Prime, label w p/p| ≤
       42*K*A/2^s + 50*A*ε := by
-  have hk : 1000000 ≤ L^4 := le_trans (by decide : 1000000 ≤ 32^4) (Nat.pow_le_pow_left hL _)
-  have hz (m : ℕ) (hm : 4^(2*A*L^4) < m) : label w m = 0 := by
-    refine hs.high (le_trans ?_ hm.le)
-    rw [← pow_mul,Nat.mul_comm (2*(A*L^4)) 2,pow_mul 2 2,← Nat.mul_assoc 2 A]
-    norm_num
-  have h := sift_mask hw hk hA hs
+  have hk : 1000000 ≤ 2^r := (by decide : 1000000 ≤ 2^20).trans
+    (Nat.pow_le_pow_right (by decide) hl)
+  have hz (m : ℕ) (hm : 4^(2*A*2^r) < m) : label w m = 0 :=
+    hs.high ((strip_endpoint ht').trans hm.le)
+  have h := sift_mask hw.toBalanced hk hA ht ht' hs
   rw [rough_split _ _ hz] at h
-  have hh : |∑ q ∈ cofactors (L^4) (4^(2*A*L^4)), profile w (multipliers (L^4) q) q /q|
+  have hh : |∑ q ∈ cofactors (2^r) (4^(2*A*2^r)), profile w (multipliers (2^r) q) q /q|
       ≤ 50*A*ε := by
     refine (abs_sum_le_sum_abs _ _).trans ?_
     simp only [abs_div,abs_of_nonneg (Nat.cast_nonneg (α:=ℚ) _)]
-    exact cofactor_bound hw hL (by omega) he h₁ h₂
+    exact cofactor_bound hw hD hD' hA hl hr he h₁ h₂
   have ht := (abs_sub _ _).trans (add_le_add h hh)
   rwa [add_sub_cancel_right] at ht
 

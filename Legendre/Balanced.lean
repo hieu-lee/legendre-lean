@@ -1,5 +1,5 @@
 import Legendre.FactorHits
-import Legendre.Two
+import Legendre.AnyMask
 
 /-!
 # Avoiding arbitrary dyadic prime-factor bins in a square window
@@ -178,25 +178,72 @@ theorem shell_deletion (n : ℕ) (ht : 16000000 ≤ Nat.log 2 n)
   exact Nat.add_le_add_left ((sum_le_sum he).trans_eq
     (by rw [sum_const,Nat.nsmul_eq_mul,Nat.mul_comm])) _
 
-/-- A quantitative trade-off for arbitrary, potentially nonconsecutive
-prime-factor bins up to and including the one containing n. -/
-theorem avoiding_shells_cost (n : ℕ) (ht : effective ≤ Nat.log 2 n)
-    (J : Finset ℕ) (hc : ∀ j ∈ J, j ≤ Nat.log 2 n) :
-    n*Nat.log 2 n ≤ 4*(Nat.log 2 n)^2*
-      (avoiding n (J.biUnion fun j => shell j (j+1))).card + 372*n*J.card := by
-  have hn := many_squarefree_P2 n ht
-  have hh := shell_deletion n (le_trans (by decide) ht) ∅ J hc
-  have he : avoiding n ∅ = good n := by simp [avoiding]
-  rw [he,empty_union] at hh
-  linarith only [Nat.mul_le_mul_right (Nat.log 2 n) hn,hh]
+private theorem shell_mass (l u : ℕ) :
+    5 * logMass (shell l u) ≤ ((5*(u-l)+7:ℕ):ℚ) := by
+  by_cases h : l ≤ u
+  · have hh := FactorShell.log_mass h (P:=shell l u) fun p hp =>
+      ⟨(mem_filter.mp hp).2,mem_Ioc.mp (mem_filter.mp hp).1⟩
+    unfold logMass
+    push_cast [Nat.cast_sub h]
+    linarith only [hh]
+  · have he : shell l u = ∅ := by
+      unfold shell
+      rw [Ioc_eq_empty_of_le (Nat.pow_le_pow_right (by decide) (by omega : u ≤ l))]
+      simp
+    rw [he,logMass,sum_empty,mul_zero]
+    positivity
 
-/-- Every window beyond the effective threshold supports deletion of any
-⌊t/744⌋ dyadic prime-factor bins while retaining at least n/(8t)
-squarefree, rough two-almost-primes, where t = ⌊log₂ n⌋. -/
+private theorem union_mass (J : Finset ℕ) (l u : ℕ → ℕ) :
+    5 * logMass (J.biUnion fun j => shell (l j) (u j)) ≤
+      ((∑ j ∈ J, (5*(u j-l j)+7) : ℕ):ℚ) := by
+  induction J using Finset.induction_on with
+  | empty => simp [logMass]
+  | @insert j J h ih =>
+    rw [biUnion_insert,sum_insert h,Nat.cast_add]
+    let A := shell (l j) (u j)
+    let B := J.biUnion fun i => shell (l i) (u i)
+    have he : logMass (A ∪ B) + logMass (A ∩ B) = logMass A + logMass B :=
+      sum_union_inter
+    have hn : 0 ≤ logMass (A ∩ B) := sum_nonneg fun _ _ => by positivity
+    linarith only [he,hn,ih,shell_mass (l j) (u j)]
+
+/-- Delete any union of dyadic prime-factor intervals up to the bin
+containing n. Each interval pays once for rounding, independent of the
+number of occupied bins and without a spacing or disjointness condition. -/
+theorem avoiding_shells_cost (n : ℕ) (ht : effective ≤ Nat.log 2 n)
+    (J : Finset ℕ) (l u : ℕ → ℕ) (hu : ∀ j ∈ J, u j ≤ Nat.log 2 n+1) :
+    4*n*Nat.log 2 n ≤ 7*(Nat.log 2 n)^2*
+      (avoiding n (J.biUnion fun j => shell (l j) (u j))).card +
+      32*n*∑ j ∈ J, (5*(u j-l j)+7) := by
+  let P := J.biUnion fun j => shell (l j) (u j)
+  let t := Nat.log 2 n
+  let W := ∑ j ∈ J, (5*(u j-l j)+7)
+  have hn : 0 < n := lt_of_lt_of_le (by decide : 0 < 2)
+    (Nat.log_pos_iff.mp (lt_of_lt_of_le (by decide) ht)).1
+  have hr : 2 ≤ Strip.radius n (2*n) := by
+    rw [Strip.full_radius hn]
+    exact Nat.le_self_pow (by unfold effective at ht; omega) _
+  have hh := avoiding_full n ht P (by
+    intro p hp
+    obtain ⟨j,hj,hp⟩ := mem_biUnion.mp hp
+    obtain ⟨hI,hp⟩ := mem_filter.mp hp
+    refine ⟨hp,(mem_Ioc.mp hI).2.trans ?_⟩
+    refine (Nat.pow_le_pow_right (by decide) (hu j hj)).trans ?_
+    rw [pow_succ']
+    exact Nat.mul_le_mul hr (Nat.pow_log_le_self _ hn.ne'))
+  have hm : 5 * logMass P ≤ (W:ℚ) := union_mass J l u
+  have hc : (4:ℚ)*n*t ≤ 7*(t:ℚ)^2*(avoiding n P).card + 32*n*W := by
+    linarith only [hh,mul_le_mul_of_nonneg_left hm (Nat.cast_nonneg (α:=ℚ) n)]
+  exact_mod_cast hc
+
+/-- At the effective threshold, removing any ⌊t/192⌋ prime-factor
+bins still leaves at least 2n/(7t) squarefree rough P₂s. -/
 theorem avoiding_shells_P2 (n : ℕ) (ht : effective ≤ Nat.log 2 n)
-    (J : Finset ℕ) (hu : ∀ j ∈ J, j ≤ Nat.log 2 n) (hw : 744*J.card ≤ Nat.log 2 n) :
-    n ≤ 8*Nat.log 2 n*(avoiding n (J.biUnion fun j => shell j (j+1))).card := by
-  have hh := avoiding_shells_cost n ht J hu
+    (J : Finset ℕ) (hu : ∀ j ∈ J, j ≤ Nat.log 2 n) (hw : 192*J.card ≤ Nat.log 2 n) :
+    2*n ≤ 7*Nat.log 2 n*(avoiding n (J.biUnion fun j => shell j (j+1))).card := by
+  have hh := avoiding_shells_cost n ht J id (· + 1) (fun j h => Nat.succ_le_succ (hu j h))
+  simp only [id_eq,Nat.add_sub_cancel_left,show (5:ℕ)*1+7=12 by decide,
+    sum_const,Nat.nsmul_eq_mul] at hh
   apply Nat.le_of_mul_le_mul_right _ (lt_of_lt_of_le (by decide : 0 < effective) ht)
   linarith only [hh,Nat.mul_le_mul_left n hw]
 

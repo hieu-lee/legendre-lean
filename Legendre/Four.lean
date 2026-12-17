@@ -94,23 +94,23 @@ private theorem properties {n t k m : ℕ} (ht : 10000000000 ≤ t)
 
 private theorem main_term {x k t c : ℕ} (hk : 1000000000 ≤ k) (ht : 100*k ≤ 48*t)
     (hc : (1-coarseFee true 83)*((x:ℚ)*density (through (2^k))) ≤ c) :
-    2*x ≤ 13*t*c := by
+    100*x ≤ 590*t*c := by
   have hd := Mertens.euler_lower (k := k) (by omega)
   have hh : 103/1000 ≤ 1 - coarseFee true 83 := by decide +kernel
   have hs : primes (through (2^k)) := fun _ h => (mem_filter.mp h).2
   have hm := (mul_le_mul_of_nonneg_right hh
     (mul_nonneg (Nat.cast_nonneg x) (density_pos hs).le)).trans hc
-  have hx : 2*(x:ℚ) ≤ 27*k*c := by
+  have hx : 100*(x:ℚ) ≤ 1227*k*c := by
     linarith only [mul_le_mul_of_nonneg_left hd (Nat.cast_nonneg (α := ℚ) x),
       mul_le_mul_of_nonneg_left hm (Nat.cast_nonneg (α := ℚ) k), Nat.cast_nonneg (α := ℚ) x]
-  exact le_trans (by exact_mod_cast hx : 2*x ≤ 27*k*c) (Nat.mul_le_mul_right _ (by omega))
+  exact le_trans (by exact_mod_cast hx : 100*x ≤ 1227*k*c) (Nat.mul_le_mul_right _ (by omega))
 
 /-- For floor(log₂ n) ≥ 10¹⁰, in *every* segment of x
 terms of a reduced class with x^100 ≥ n^99, the count is at least
-x / (7 floor(log₂ n)). The estimate is uniform in the step and residue. -/
+x / (6 floor(log₂ n)). The estimate is uniform in the step and residue. -/
 theorem many_squarefree_four (n a x q r : ℕ) (ht : 10000000000 ≤ Nat.log 2 n) :
     n^2 ≤ a → a+x*q ≤ n^2+2*n → n^99 ≤ x^100 → 0 < q → Nat.Coprime r q →
-    x ≤ 7 * Nat.log 2 n * (four n a x q r).card := by
+    x ≤ 6 * Nat.log 2 n * (four n a x q r).card := by
   have h := profile 1000000 le_rfl
   intro hlo hhi hx hq hr
   let t := Nat.log 2 n
@@ -131,7 +131,7 @@ theorem many_squarefree_four (n a x q r : ℕ) (ht : 10000000000 ≤ Nat.log 2 n
   obtain ⟨b,f,hf,hs⟩ := progression_lift x r (2^k) hq hqa hr
   let S := through (2^k)
   let A := sift S b (b+x)
-  have hA : 2*x ≤ 13*t*A.card := by
+  have hA : 100*x ≤ 590*t*A.card := by
     have he := aligned_add b x
     have hS : ∀ p ∈ S, p.Prime ∧ p ≤ 2^k := fun p hp =>
       ⟨(mem_filter.mp hp).2,(mem_Ioc.mp (mem_filter.mp hp).1).2⟩
@@ -167,7 +167,7 @@ theorem many_squarefree_four (n a x q r : ℕ) (ht : 10000000000 ≤ Nat.log 2 n
     ((card_union_le _ _).trans (Nat.add_le_add_left card_image_le _))
   rw [hcard] at hc
   have hb : 1000*t*(hits n z n).card ≤ x := loss (by omega) hl hrel
-  change x ≤ 7*t*(four n a x q r).card
-  linarith only [hA, Nat.mul_le_mul_left (13*t) hc, hb, Nat.zero_le x]
+  change x ≤ 6*t*(four n a x q r).card
+  linarith only [hA, Nat.mul_le_mul_left (590*t) hc, hb, Nat.zero_le x]
 
 end Legendre.LinearSieve

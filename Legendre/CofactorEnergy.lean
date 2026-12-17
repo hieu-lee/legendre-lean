@@ -102,10 +102,10 @@ private lemma kernel_symm (u T : ℕ) (w : ℕ → ℚ) (r p : ℕ) :
     kernel u T w r p = kernel u T w p r := by
   exact sum_congr rfl fun _ _ => congrArg (_ * ·) (mul_comm _ _)
 
-private lemma kernel_bound {w : ℕ → ℚ} {K : ℚ} (hw : Balanced w K) {u T p r : ℕ}
-    (hu : 4 ≤ u) (hT : 0 < T) (hp : 0 < p) (hpr : p ≤ r) :
-    |kernel u T w r p| ≤
-      682*K^2*T^2*(p.sqrt:ℚ)/((u:ℚ)*r.sqrt) + 31*K^2*4^u*r.sqrt*T := by
+private lemma kernel_bound {w : ℕ → ℚ} {K : ℚ} {D : ℕ} (hw : Sparse w K D) {u T p r : ℕ}
+    (hu : 4 ≤ u) (hT : 0 < T) (hD : D ≤ T) (hp : 0 < p) (hpr : p ≤ r) :
+    (D:ℚ)*|kernel u T w r p| ≤
+      744*K^2*T^2*(p.sqrt:ℚ)/((u:ℚ)*r.sqrt) + 31*K^2*D*4^u*r.sqrt*T := by
   have hr := hp.trans_le hpr
   have hr' := root_pos hr
   have h₀ : (4:ℚ) ≤ u := by exact_mod_cast hu
@@ -117,11 +117,11 @@ private lemma kernel_bound {w : ℕ → ℚ} {K : ℚ} (hw : Balanced w K) {u T 
     rw [div_le_div_iff₀ hm (by linarith)]
     linarith [mass_lower hu]
   have hf := correlation hw (show (0:ℚ) ≤ 1/mass (2^u) by positivity) h₂
-    (majorant_bias hu) (root_pos hp) (Nat.sqrt_le_sqrt hpr) hT (root_cap hp)
+    (majorant_bias hu) hD (root_pos hp) (Nat.sqrt_le_sqrt hpr) hT (root_cap hp)
     (Nat.sqrt_le' r) (root_cap hr)
   refine hf.trans (add_le_add_left ?_ _)
   calc
-    _ ≤ 341*K^2*(2/(u:ℚ))*T^2*(p.sqrt:ℚ)/r.sqrt := by
+    _ ≤ 372*K^2*(2/(u:ℚ))*T^2*(p.sqrt:ℚ)/r.sqrt := by
       gcongr
     _ = _ := by ring
 
@@ -132,23 +132,27 @@ def profile (w : ℕ → ℚ) (P : Finset ℕ) (q : ℕ) : ℚ :=
 /-- Harmonic mass of an arbitrary finite support. -/
 def size (P : Finset ℕ) : ℚ := ∑ p ∈ P, 1/(p:ℚ)
 
-private lemma row_bound {w : ℕ → ℚ} {K : ℚ} (hw : Balanced w K) {u k T r : ℕ}
+private lemma row_bound {w : ℕ → ℚ} {K : ℚ} {D : ℕ} (hw : Sparse w K D) {u k T r : ℕ}
     (hu : 4 ≤ u) (hk : 0 < k) (hT : 0 < T) (hr : 0 < r)
-    (hcut : 4^u * r.sqrt * u * k ≤ T) (P : Finset ℕ)
+    (hcut : 4^u * r.sqrt * u * k * D ≤ T) (P : Finset ℕ)
     (hP : ∀ p ∈ P, p.Prime ∧ 2^k < p ∧ p ≤ r) {C : ℚ} (hC : 1 ≤ C) (hm : size P ≤ C) :
-    (u:ℚ)*k * (∑ p ∈ P, |kernel u T w r p| / p) ≤ 11000*K^2*T^2*C := by
-  let A := 682*K^2*T^2/((u:ℚ)*r.sqrt)
-  let B := 31*K^2*4^u*r.sqrt*T
+    (u:ℚ)*k*D * (∑ p ∈ P, |kernel u T w r p| / p) ≤ 12000*K^2*T^2*C := by
+  let A := 744*K^2*T^2/((u:ℚ)*r.sqrt)
+  let B := 31*K^2*D*4^u*r.sqrt*T
   have ha : 0 ≤ A := by unfold A; positivity
   have hb : 0 ≤ B := by unfold B; positivity
-  have hh : (∑ p ∈ P, |kernel u T w r p|/p) ≤
+  have hD : D ≤ T := (Nat.le_mul_of_pos_left _ (Nat.mul_pos (Nat.mul_pos
+    (Nat.mul_pos (by positivity) (root_pos hr)) (by omega)) hk)).trans hcut
+  have hh : (D:ℚ)*(∑ p ∈ P, |kernel u T w r p|/p) ≤
       A*(∑ p ∈ P, (p.sqrt:ℚ)/p) + B*size P := by
-    rw [size,mul_sum,mul_sum,← sum_add_distrib]
+    rw [size,mul_sum,mul_sum,mul_sum,← sum_add_distrib]
     refine sum_le_sum fun p hp => ?_
-    have hl := kernel_bound hw hu hT (hP p hp).1.pos (hP p hp).2.2
+    have hl := kernel_bound hw hu hT hD (hP p hp).1.pos (hP p hp).2.2
+    rw [← mul_div_assoc]
     exact (div_le_div_of_nonneg_right hl (Nat.cast_nonneg _)).trans_eq (by unfold A B; ring)
+  rw [mul_assoc ((u:ℚ)*k) (D:ℚ)]
   refine (mul_le_mul_of_nonneg_left hh (show (0:ℚ) ≤ u*k by positivity)).trans ?_
-  have h₁ : (u:ℚ)*k * (A*(∑ p ∈ P, (p.sqrt:ℚ)/p)) ≤ 10912*K^2*T^2 := by
+  have h₁ : (u:ℚ)*k * (A*(∑ p ∈ P, (p.sqrt:ℚ)/p)) ≤ 11904*K^2*T^2 := by
     have hu' : 0 < (u:ℚ) := by exact_mod_cast (show 0 < u by omega)
     have hr' : 0 < (r.sqrt:ℚ) := by exact_mod_cast root_pos hr
     calc
@@ -157,11 +161,11 @@ private lemma row_bound {w : ℕ → ℚ} {K : ℚ} (hw : Balanced w K) {u k T r
         mul_le_mul_of_nonneg_left (root_mass hk hr P hP) (by positivity)
       _ = _ := by unfold A; field_simp; ring
   have h₂ : (u:ℚ)*k * (B*size P) ≤ 31*K^2*T^2*C := by
-    have hcut' : (4:ℚ)^u * r.sqrt * u * k ≤ T := by exact_mod_cast hcut
+    have hcut' : (4:ℚ)^u * r.sqrt * u * k * D ≤ T := by exact_mod_cast hcut
     calc
       _ ≤ (u:ℚ)*k * (B*C) := mul_le_mul_of_nonneg_left
         (mul_le_mul_of_nonneg_left hm hb) (by positivity)
-      _ = 31*K^2*T*C * (4^u * r.sqrt * u * (k:ℚ)) := by unfold B; ring
+      _ = 31*K^2*T*C * (4^u * r.sqrt * u * (k:ℚ) * D) := by unfold B; ring
       _ ≤ 31*K^2*T*C * T := mul_le_mul_of_nonneg_left hcut' (by positivity)
       _ = _ := by ring
   have hx : (0:ℚ) ≤ K^2*T^2 := by positivity
@@ -208,13 +212,13 @@ private lemma half_triangle (w : ℕ → ℚ) (P : Finset ℕ) (u T : ℕ) :
 /-- Every rough cofactor up to 4T² is controlled at once. The spacing
 condition prevents the larger multiplier from exceeding the resolution
 of the cofactor sieve. -/
-theorem cofactor_energy {w : ℕ → ℚ} {K : ℚ} (hw : Balanced w K) {u k T : ℕ}
+theorem cofactor_energy {w : ℕ → ℚ} {K : ℚ} {D : ℕ} (hw : Sparse w K D) {u k T : ℕ}
     (hu : 4 ≤ u) (huk : u ≤ k) (hT : 0 < T) (P : Finset ℕ)
-    (hP : ∀ p ∈ P, p.Prime ∧ 2^k < p ∧ 4^u*p.sqrt*u*k ≤ T)
+    (hP : ∀ p ∈ P, p.Prime ∧ 2^k < p ∧ 4^u*p.sqrt*u*k*D ≤ T)
     {C : ℚ} (hC : 1 ≤ C) (hm : size P ≤ C) :
-    (u:ℚ)*k *
+    (u:ℚ)*k*D *
       (∑ q ∈ Rough.sift (Rough.through (2^k)) 0 (4*T^2), (profile w P q)^2) ≤
-      22000*K^2*T^2*C*size P := by
+      24000*K^2*T^2*C*size P := by
   let S := Rough.sift (Rough.through (2^k)) 0 (4*T^2)
   have hk : 0 < k := by omega
   have hmaj (q : ℕ) (hq : q ∈ S) : majorant u q = 1 := by
@@ -241,7 +245,7 @@ theorem cofactor_energy {w : ℕ → ℚ} {K : ℚ} (hw : Balanced w K) {u k T :
           simp only [mem_range,mem_Ioc] <;> intros <;> omega
   rw [kernel_sum] at hle
   refine (mul_le_mul_of_nonneg_left (hle.trans (half_triangle w P u T))
-    (show (0:ℚ) ≤ u*k by positivity)).trans ?_
+    (show (0:ℚ) ≤ u*k*D by positivity)).trans ?_
   rw [size,← mul_assoc,mul_sum, mul_sum]
   refine sum_le_sum fun r hr => ?_
   obtain ⟨hr',_,hc⟩ := hP r hr
