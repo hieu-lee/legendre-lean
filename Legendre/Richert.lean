@@ -17,11 +17,11 @@ moduli growing with the window index.
 namespace Legendre.Richert
 open Finset Rough WeightedShell WeightedLabels LinearSieve
 
-private theorem weighted_total {k : ℕ} (hk : 1000000000 ≤ k) {A : Finset ℕ}
+private theorem weighted_total {k : ℕ} (hk : 20000000 ≤ k) {A : Finset ℕ}
     {M : ℚ} (hM : 0 < M) (hc : ∀ j p : ℕ, j ≤ 30 → p.Prime →
       p ≤ 2^((195-5*j)*k) → ((A.filter (p ∣ ·)).card : ℚ) ≤
         sliceRate j*M/p) :
-    ((∑ m ∈ A, loss (40*k) (195*k) m : ℕ) : ℚ) ≤ (195:ℚ)*k*(283/250)*M := by
+    ((∑ m ∈ A, loss (40*k) (195*k) m : ℕ) : ℚ) ≤ (195:ℚ)*k*(4441/4000)*M := by
   let u := fun p : ℕ => ((A.filter (p ∣ ·)).card : ℚ)*p/M
   have hp : ∀ p ∈ shell (40*k) (195*k), p.Prime ∧ 2^(40*k) < p ∧ p ≤ 2^(195*k) := by
     intro p h
@@ -41,18 +41,18 @@ private theorem weighted_total {k : ℕ} (hk : 1000000000 ≤ k) {A : Finset ℕ
   rw [Nat.cast_mul]
   field_simp
 
-private theorem extract {k : ℕ} (hk : 1000000000 ≤ k) {A : Finset ℕ}
-    {M : ℚ} (hM : 0 < M) (ha : (997/1000:ℚ)*M ≤ A.card)
+private theorem extract {k : ℕ} (hk : 20000000 ≤ k) {A : Finset ℕ}
+    {M : ℚ} (hM : 0 < M) (ha : (9981/10000:ℚ)*M ≤ A.card)
     (hc : ∀ j p : ℕ, j ≤ 30 → p.Prime → p ≤ 2^((195-5*j)*k) →
       ((A.filter (p ∣ ·)).card : ℚ) ≤ sliceRate j*M/p)
-    {R : ℕ} (hR : R ≤ 556*k)
+    {R : ℕ} (hR : R ≤ 560*k)
     (h : ∀ m ∈ A, Squarefree m ∧ (∀ p ∈ through (2^(40*k)), ¬p ∣ m) ∧ m ≤ 2^R) :
-    M ≤ 87 * ((A.filter (fun m => m.primeFactorsList.length ≤ 3)).card : ℚ) := by
+    M ≤ 72 * ((A.filter (fun m => m.primeFactorsList.length ≤ 3)).card : ℚ) := by
   let B := A.filter (fun m => ¬m.primeFactorsList.length ≤ 3)
-  have hb : 224*k*B.card ≤ ∑ m ∈ A, loss (40*k) (195*k) m := by
+  have hb : 220*k*B.card ≤ ∑ m ∈ A, loss (40*k) (195*k) m := by
     exact excess (by omega) h
-  have hb' : (224:ℚ)*k*B.card ≤ ((∑ m ∈ A, loss (40*k) (195*k) m : ℕ) : ℚ) := by exact_mod_cast hb
-  have hb'' : (224:ℚ)*B.card ≤ 195*(283/250)*M := by
+  have hb' : (220:ℚ)*k*B.card ≤ ((∑ m ∈ A, loss (40*k) (195*k) m : ℕ) : ℚ) := by exact_mod_cast hb
+  have hb'' : (220:ℚ)*B.card ≤ 195*(4441/4000)*M := by
     apply le_of_mul_le_mul_left _ (by exact_mod_cast (by omega : 0 < k) : 0 < (k:ℚ))
     linarith only [hb',weighted_total hk hM hc]
   have he : ((A.filter (fun m => m.primeFactorsList.length ≤ 3)).card : ℚ) + B.card = A.card := by
@@ -71,25 +71,25 @@ instance instDecidableRoughP3 (n m : ℕ) : Decidable (IsRoughP3 n m) := by
 def good (n a x : ℕ) := (Ioc a (a+x)).filter (IsRoughP3 n)
 
 private theorem extract_count {n k x : ℕ} {A B : Finset ℕ}
-    (hk : 1000000000 ≤ k) (hx : 0 < x) (hlog : 202*k ≤ Nat.log 2 x)
-    (hr : n < 2^(278*k))
+    (hk : 20000000 ≤ k) (hx : 0 < x) (hlog : 202*k ≤ Nat.log 2 x)
+    (hr : n < 2^(280*k))
     (hlabel : ∀ m ∈ A, 1 < m ∧ m < (n+1)^2 ∧ Squarefree m ∧
       ∀ p ∈ through (2^(40*k)), ¬p ∣ m)
     (hB : ∀ m ∈ A, IsRoughP3 n m → m ∈ B)
-    (ha : (997/1000:ℚ) * (x * density (through (2^(40*k)))) ≤ A.card)
+    (ha : (9981/10000:ℚ) * (x * density (through (2^(40*k)))) ≤ A.card)
     (hc : ∀ j p : ℕ, j ≤ 30 → p.Prime → p ≤ 2^((195-5*j)*k) →
       ((A.filter (p ∣ ·)).card : ℚ) ≤
         sliceRate j*(x * density (through (2^(40*k))))/p) :
-    x ≤ 24 * Nat.log 2 x * B.card := by
+    x ≤ 20 * Nat.log 2 x * B.card := by
   let S := through (2^(40*k))
   let M := (x:ℚ) * density S
   have hd : 0 < density S := density_pos (fun _ hp => (mem_filter.mp hp).2)
   have hM : 0 < M := mul_pos (by exact_mod_cast hx) hd
-  have hpay : M ≤ 87 * ((A.filter (fun m => m.primeFactorsList.length ≤ 3)).card : ℚ) := by
-    apply extract hk hM ha hc (R := 278*k*2) (by omega)
+  have hpay : M ≤ 72 * ((A.filter (fun m => m.primeFactorsList.length ≤ 3)).card : ℚ) := by
+    apply extract hk hM ha hc (R := 280*k*2) (by omega)
     intro m hm
     obtain ⟨_,hmax,hs,hav⟩ := hlabel m hm
-    rw [pow_mul 2 (278*k) 2]
+    rw [pow_mul 2 (280*k) 2]
     exact ⟨hs,hav,hmax.le.trans (Nat.pow_le_pow_left hr _)⟩
   have hsub : A.filter (fun m => m.primeFactorsList.length ≤ 3) ⊆ B := by
     intro m hm
@@ -105,9 +105,9 @@ private theorem extract_count {n k x : ℕ} {A B : Finset ℕ}
     exact le_trans (b := (2^(40*k))^7)
       (by rw [← pow_mul]; exact Nat.pow_le_pow_right (by decide) (by omega))
       (Nat.pow_le_pow_left hu.le _)
-  have hcost : M ≤ 87 * (B.card : ℚ) := hpay.trans
+  have hcost : M ≤ 72 * (B.card : ℚ) := hpay.trans
     (mul_le_mul_of_nonneg_left (by exact_mod_cast card_le_card hsub) (by norm_num))
-  exact Mertens.count_of_cost (z:=40) (k:=k) (d := 87) (by omega) hlog (by decide) (by exact_mod_cast hcost)
+  exact Mertens.count_of_cost (z:=40) (k:=k) (d := 72) (by omega) hlog (by decide) (by exact_mod_cast hcost)
 
 /-- The arithmetic target in one prescribed residue class. -/
 def goodResidue (n a L q r : ℕ) :=
@@ -117,18 +117,17 @@ def goodResidue (n a L q r : ℕ) :=
 own quantitative lower bound. Here x counts *progression positions*, so
 the physical length of the subinterval is x*q. -/
 theorem short_squarefree_P3_mod :
-    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ a x q r : ℕ, 0 < q → Nat.Coprime r q →
-      n^2 ≤ a → a+x*q ≤ n^2+2*n → n^8 ≤ x^11 →
-      x ≤ 24 * Nat.log 2 x * (goodResidue n a (x*q) q r).card := by
-  obtain ⟨H,h⟩ := adaptive_class_cost
-  refine ⟨scaleThreshold H 202,?_⟩
+    ∀ n : ℕ, 10^10 ≤ Nat.log 2 n → ∀ a x q r : ℕ, 0 < q → Nat.Coprime r q →
+      n^2 ≤ a → a+x*q ≤ n^2+2*n → n^13 ≤ x^18 →
+      x ≤ 20 * Nat.log 2 x * (goodResidue n a (x*q) q r).card := by
+  have h := adaptive_class_cost 1000000 (by decide)
   intro n hn a x q r hq hcop ha hx hw
-  obtain ⟨k,_,hk,hl,hlog,hwide,hr,_⟩ := choose_scale (b := 278) (by decide)
+  obtain ⟨k,_,hk,hl,hlog,hwide,hr,_⟩ := choose_scale (s := 202) (b := 280) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) hn hw
   obtain ⟨A,hA,hroot,hchild⟩ := h k 202 n a x q r hk (by decide) hl ha hx hwide hq hcop
   have hpos : 0 < x := lt_of_lt_of_le (by positivity) hl
-  have hn1 : 1 ≤ n := lt_of_lt_of_le (by unfold scaleThreshold; positivity) hn
-  have hrate : (997/1000:ℚ) ≤ 1 - LinearSieve.fee true 202 - 1/10000 := by decide +kernel
+  have hn1 : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr (by rintro rfl; simp at hn)
+  have hrate : (9981/10000:ℚ) ≤ 1 - LinearSieve.coarseFee true 202 - 1/10000 := by decide +kernel
   have hM : 0 ≤ (x:ℚ)*density (through (2^(40*k))) := mul_nonneg (Nat.cast_nonneg x)
     (density_pos (fun _ hp => (mem_filter.mp hp).2)).le
   refine extract_count hk hpos hlog hr ?_ ?_
@@ -146,17 +145,16 @@ theorem short_squarefree_P3_mod :
     rw [show 202-(195-5*j) = 7+5*j by omega] at hu'
     exact hu'
 
-/-- All reduced residues modulo any q with q^11 ≤ n^3 occur in the same
-square window, each on at least n/(24 q ⌊log₂(2n)⌋) rough squarefree P₃s. -/
+/-- All reduced residues modulo any q with q^18 ≤ n^5 occur in the same
+square window, each on at least n/(20 q ⌊log₂(2n)⌋) rough squarefree P₃s. -/
 theorem residue_squarefree_P3 :
-    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ q r : ℕ, 0 < q → q^11 ≤ n^3 → Nat.Coprime r q →
-      n ≤ 24*q*Nat.log 2 (2*n) * (goodResidue n (n^2) (2*n) q r).card := by
-  obtain ⟨N,h⟩ := short_squarefree_P3_mod
-  refine ⟨N,?_⟩
+    ∀ n : ℕ, 10^10 ≤ Nat.log 2 n → ∀ q r : ℕ, 0 < q → q^18 ≤ n^5 → Nat.Coprime r q →
+      n ≤ 20*q*Nat.log 2 (2*n) * (goodResidue n (n^2) (2*n) q r).card := by
+  have h := short_squarefree_P3_mod
   intro n hn q r hq hsmall hcop
   let x := 2*n/q
-  have hqn : q ≤ n := (Nat.pow_le_pow_iff_left (by decide : 3 ≠ 0)).mp
-    ((Nat.pow_le_pow_right hq (by decide : 3 ≤ 11)).trans hsmall)
+  have hqn : q ≤ n := (Nat.pow_le_pow_iff_left (by decide : 5 ≠ 0)).mp
+    ((Nat.pow_le_pow_right hq (by decide : 5 ≤ 18)).trans hsmall)
   have hn0 : 0 < n := hq.trans_le hqn
   have hxl : n ≤ x*q := by
     have := Nat.lt_div_mul_add (a := 2*n) hq
@@ -164,10 +162,10 @@ theorem residue_squarefree_P3 :
     omega
   have hxu : x*q ≤ 2*n := Nat.div_mul_le_self _ _
   have hx : x ≤ 2*n := (Nat.le_mul_of_pos_right _ hq).trans hxu
-  have hw : n^8 ≤ x^11 := by
-    apply Nat.le_of_mul_le_mul_right _ (by positivity : 0 < n^3)
+  have hw : n^13 ≤ x^18 := by
+    apply Nat.le_of_mul_le_mul_right _ (by positivity : 0 < n^5)
     rw [← pow_add]
-    have he := Nat.pow_le_pow_left hxl 11
+    have he := Nat.pow_le_pow_left hxl 18
     rw [mul_pow] at he
     exact he.trans (Nat.mul_le_mul_left _ hsmall)
   have hc := h n hn (n^2) x q r hq hcop le_rfl (Nat.add_le_add_left hxu _) hw
@@ -180,7 +178,7 @@ theorem residue_squarefree_P3 :
       hhi.trans (Nat.add_le_add_left hxu _)⟩,hgood⟩,hmod⟩
   calc
     _ ≤ x*q := hxl
-    _ ≤ (24*Nat.log 2 (2*n)*(goodResidue n (n^2) (2*n) q r).card)*q :=
+    _ ≤ (20*Nat.log 2 (2*n)*(goodResidue n (n^2) (2*n) q r).card)*q :=
       Nat.mul_le_mul_right _ (hc.trans (Nat.mul_le_mul
         (Nat.mul_le_mul_left _ (Nat.log_mono_right hx)) (card_le_card hsub)))
     _ = _ := by ring
@@ -188,13 +186,13 @@ theorem residue_squarefree_P3 :
 /-- A direct witness statement, including the factor bound for every prime
 divisor, with no reference to sieve counts or private parameters. -/
 theorem eventual_squarefree_P3_mod :
-    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ q r : ℕ, 0 < q → q^11 ≤ n^3 → Nat.Coprime r q →
+    ∀ n : ℕ, 10^10 ≤ Nat.log 2 n → ∀ q r : ℕ, 0 < q → q^18 ≤ n^5 → Nat.Coprime r q →
       ∃ m : ℕ, n^2 < m ∧ m < (n+1)^2 ∧ m ≡ r [MOD q] ∧ Squarefree m ∧
         m.primeFactorsList.length ≤ 3 ∧ ∀ p : ℕ, p.Prime → p ∣ m → n < p^7 := by
-  obtain ⟨N,h⟩ := residue_squarefree_P3
-  refine ⟨N+1,?_⟩
+  have h := residue_squarefree_P3
   intro n hn q r hq hsmall hcop
-  have hc := h n (by omega) q r hq hsmall hcop
+  have hc := h n hn q r hq hsmall hcop
+  have hn1 : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr (by rintro rfl; simp at hn)
   obtain ⟨m,hm⟩ := card_pos.mp (Nat.pos_of_mul_pos_left
     (lt_of_lt_of_le (by omega : 0 < n) hc))
   obtain ⟨hm,hmod⟩ := mem_filter.mp hm
@@ -205,14 +203,13 @@ theorem eventual_squarefree_P3_mod :
   exact hfac.trans_le (Nat.pow_le_pow_left (Nat.minFac_le_of_dvd hp.two_le hdiv) _)
 
 /-- Uniform quantitative P₃ result. In every sufficiently large square window,
-*every* translated subinterval (a,a+x] of length x satisfying x^11 ≥ n^8
-contains at least x/(24 ⌊log₂ x⌋) squarefree numbers with at most three
+*every* translated subinterval (a,a+x] of length x satisfying x^18 ≥ n^13
+contains at least x/(20 ⌊log₂ x⌋) squarefree numbers with at most three
 prime factors, all of which are strictly larger than n^(1/7). -/
 theorem short_squarefree_P3 :
-    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ a x : ℕ, n^2 ≤ a → a+x ≤ n^2+2*n →
-      n^8 ≤ x^11 → x ≤ 24 * Nat.log 2 x * (good n a x).card := by
-  obtain ⟨N,h⟩ := short_squarefree_P3_mod
-  refine ⟨N,?_⟩
+    ∀ n : ℕ, 10^10 ≤ Nat.log 2 n → ∀ a x : ℕ, n^2 ≤ a → a+x ≤ n^2+2*n →
+      n^13 ≤ x^18 → x ≤ 20 * Nat.log 2 x * (good n a x).card := by
+  have h := short_squarefree_P3_mod
   intro n hn a x ha hx hw
   have hh := h n hn a x 1 1 (by decide) (by decide) ha (by simpa) hw
   rw [Nat.mul_one] at hh

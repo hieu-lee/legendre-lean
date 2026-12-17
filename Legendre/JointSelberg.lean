@@ -56,7 +56,9 @@ private lemma normalized_loss {u : ℕ} (hu : 4 ≤ u) (n h : ℕ) :
     field_simp
   simp only [div_eq_mul_inv, ← sum_mul]
   change (∑ r ∈ Ioc 0 h, score D (n+r)^2) * (mass D^2)⁻¹ - h * (mass D)⁻¹ = _
-  rw [← div_eq_mul_inv _ (mass D),he,hscore,← weight_mean D h]
+  have hmean := weight_mean D D h
+  rw [min_self] at hmean
+  rw [← div_eq_mul_inv _ (mass D),he,hscore,← hmean]
   simp only [div_eq_mul_inv, sum_mul,← sum_sub_distrib]
   refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_
   rw [loss]
@@ -98,6 +100,37 @@ theorem selberg_variance {u : ℕ} (hu : 4 ≤ u) (N h : ℕ) :
     ring
   rw [hpow]
   exact mul_le_mul_of_nonneg_left hc (by positivity)
+
+
+/-- Prefix discrepancy of the normalized square. Useful even on intervals
+too short for a pointwise asymptotic, by testing against slowly varying masks. -/
+theorem majorant_bias {u : ℕ} (hu : 4 ≤ u) (h : ℕ) :
+    |∑ n ∈ range h, (majorant u (n+1) - 1/mass (2^u))| ≤ (4:ℚ)^u := by
+  let D := (2:ℕ)^u
+  have hm : 0 < mass D := mass_pos hu
+  have hs : (∑ n ∈ range h, (majorant u (n+1)-1/mass D)) = remainder u h 0 := by
+    have hh : (∑ n ∈ range h, majorant u (n+1)) = ∑ n ∈ Ioc 0 h, majorant u n := by
+      refine sum_nbij' (·+1) (·-1) ?_ ?_ ?_ ?_ (fun _ _ => rfl) <;>
+        simp only [mem_range,mem_Ioc] <;> intros <;> omega
+    rw [sum_sub_distrib,sum_const,card_range,nsmul_eq_mul,hh,remainder]
+    simp [D,div_eq_mul_inv]
+  rw [hs, normalized_loss hu]
+  have hc : (4:ℚ)^u = ∑ _ ∈ Ioc 0 D, ∑ _ ∈ Ioc 0 D, (1:ℚ) := by
+    simp [D]
+    rw [show (4:ℚ) = 2*2 by norm_num,mul_pow]
+  rw [hc]
+  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun a ha =>
+    (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun b hb => ?_))
+  have hl : 0 < a.lcm b := Nat.lcm_pos (mem_Ioc.mp ha).1 (mem_Ioc.mp hb).1
+  have hb₀ : |loss (a.lcm b) h 0| ≤ 1 := by
+    have h₀ := multiple_error 0 h hl
+    simpa [loss,hits,← sum_filter] using h₀
+  have hw : |weight D a*weight D b/mass D^2| ≤ 1 := by
+    rw [abs_div,abs_mul,abs_of_pos (sq_pos_of_pos hm),div_le_iff₀ (sq_pos_of_pos hm),
+      one_mul,sq]
+    exact mul_le_mul (abs_weight_le _ _) (abs_weight_le _ _) (abs_nonneg _) hm.le
+  rw [abs_mul]
+  exact mul_le_one₀ hw (abs_nonneg _) hb₀
 
 private lemma prime_at {u n : ℕ} (hu : 4 ≤ u) (hn : 2^u ≤ n^2)
     {p : ℕ} (hp : p ∈ windowPrimes n) : majorant u p = 1 := by

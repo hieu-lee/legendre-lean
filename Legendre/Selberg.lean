@@ -40,6 +40,16 @@ private def coeff (D a : ℕ) : ℚ :=
 def mass (D : ℕ) : ℚ :=
   ∑ d ∈ Ioc 0 D, (μ d : ℚ) ^ 2 / d.totient
 
+theorem mass_mono : Monotone mass := by
+  intro d e h
+  exact sum_le_sum_of_subset_of_nonneg (Ioc_subset_Ioc_right h)
+    (fun _ _ _ => div_nonneg (sq_nonneg _) (Nat.cast_nonneg _))
+
+@[simp] theorem mass_zero : mass 0 = 0 := by simp [mass]
+
+theorem mass_nonneg (d : ℕ) : 0 ≤ mass d :=
+  mass_zero.symm.le.trans (mass_mono (Nat.zero_le d))
+
 /-- Coefficient attached to testing divisibility by `a` in the sieve. -/
 def weight (D a : ℕ) : ℚ := a * coeff D a
 
@@ -104,26 +114,28 @@ theorem score_rough {m D : ℕ} (hD : 1 ≤ D)
       ⟨hp.pos, (Nat.le_of_dvd hp0 hpa).trans hD⟩,hp⟩)
     exact if_neg fun hd => hm (hpa.trans hd)
 
-private lemma main_diagonal (D : ℕ) :
-    (∑ a ∈ Ioc 0 D, ∑ b ∈ Ioc 0 D,
-      coeff D a * coeff D b * (a.gcd b : ℚ)) =
-    ∑ k ∈ Ioc 0 D, ((μ k : ℚ) / k.totient) ^ 2 * k.totient := by
-  let f (k a : ℕ) := if k ∣ a then coeff D a else 0
+private lemma main_diagonal (D E : ℕ) :
+    (∑ a ∈ Ioc 0 D, ∑ b ∈ Ioc 0 E,
+      coeff D a * coeff E b * (a.gcd b : ℚ)) =
+    ∑ k ∈ Ioc 0 (min D E), ((μ k : ℚ) / k.totient) ^ 2 * k.totient := by
+  let f (D k a : ℕ) := if k ∣ a then coeff D a else 0
   calc
-    _ = ∑ a ∈ Ioc 0 D, ∑ b ∈ Ioc 0 D,
-        ∑ k ∈ Ioc 0 D, f k a * f k b * (k.totient : ℚ) := by
-      refine sum_congr rfl fun a ha => sum_congr rfl fun b _ => ?_
+    _ = ∑ a ∈ Ioc 0 D, ∑ b ∈ Ioc 0 E,
+        ∑ k ∈ Ioc 0 (min D E), f D k a * f E k b * (k.totient : ℚ) := by
+      refine sum_congr rfl fun a ha => sum_congr rfl fun b hb => ?_
       obtain ⟨ha0, haD⟩ := mem_Ioc.mp ha
-      have hg : a.gcd b ∈ Ioc 0 D :=
-        mem_Ioc.mpr ⟨Nat.gcd_pos_of_pos_left b ha0,
-          (Nat.le_of_dvd ha0 (Nat.gcd_dvd_left a b)).trans haD⟩
+      obtain ⟨hb0, hbE⟩ := mem_Ioc.mp hb
+      have hg : a.gcd b ∈ Ioc 0 (min D E) :=
+        mem_Ioc.mpr ⟨Nat.gcd_pos_of_pos_left b ha0,le_min
+          ((Nat.le_of_dvd ha0 (Nat.gcd_dvd_left a b)).trans haD)
+          ((Nat.le_of_dvd hb0 (Nat.gcd_dvd_right a b)).trans hbE)⟩
       have ht : (a.gcd b : ℚ) = ∑ k ∈ (a.gcd b).divisors, (k.totient : ℚ) := by
         rw [← Nat.cast_sum, Nat.sum_totient]
       rw [ht, ← divisors_in_range hg, mul_sum, sum_filter]
       refine sum_congr rfl fun k _ => ?_
       by_cases h : k ∣ a <;> by_cases h' : k ∣ b <;> simp [f, Nat.dvd_gcd_iff, h, h']
-    _ = ∑ k ∈ Ioc 0 D, ∑ a ∈ Ioc 0 D, ∑ b ∈ Ioc 0 D,
-        f k a * f k b * (k.totient : ℚ) := by
+    _ = ∑ k ∈ Ioc 0 (min D E), ∑ a ∈ Ioc 0 D, ∑ b ∈ Ioc 0 E,
+        f D k a * f E k b * (k.totient : ℚ) := by
       conv_lhs =>
         arg 2
         ext a
@@ -131,12 +143,18 @@ private lemma main_diagonal (D : ℕ) :
       rw [sum_comm]
     _ = _ := by
       refine sum_congr rfl fun k hk => ?_
-      rw [← projected hk, pow_two, sum_mul_sum, sum_mul]
-      simp only [f, sum_mul]
+      obtain ⟨hk0,hk⟩ := mem_Ioc.mp hk
+      have hd : (∑ a ∈ Ioc 0 D, f D k a) = (μ k:ℚ)/k.totient :=
+        projected (mem_Ioc.mpr ⟨hk0,hk.trans (min_le_left _ _)⟩)
+      have he : (∑ b ∈ Ioc 0 E, f E k b) = (μ k:ℚ)/k.totient :=
+        projected (mem_Ioc.mpr ⟨hk0,hk.trans (min_le_right _ _)⟩)
+      rw [← show (∑ a ∈ Ioc 0 D, f D k a) * (∑ b ∈ Ioc 0 E, f E k b) =
+        ((μ k:ℚ)/k.totient)^2 by rw [hd,he,pow_two],sum_mul_sum,sum_mul]
+      simp only [sum_mul]
 
-private lemma main_eq_mass (D : ℕ) :
-    (∑ a ∈ Ioc 0 D, ∑ b ∈ Ioc 0 D,
-      coeff D a * coeff D b * (a.gcd b : ℚ)) = mass D := by
+private lemma main_eq_mass (D E : ℕ) :
+    (∑ a ∈ Ioc 0 D, ∑ b ∈ Ioc 0 E,
+      coeff D a * coeff E b * (a.gcd b : ℚ)) = mass (min D E) := by
   rw [main_diagonal]
   refine sum_congr rfl fun k hk => ?_
   have hk0 : 0 < (k.totient : ℚ) := by
@@ -168,25 +186,25 @@ theorem multiple_error (x H : ℕ) {l : ℕ} (hl : 0 < l) :
   · have hc : (#{n ∈ Ioc x (x + H) | l ∣ n} : ℚ) * l ≤ H + (l : ℚ) := by exact_mod_cast h2
     linarith
 
-private lemma pair_main (D H : ℕ) {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
-    weight D a * weight D b * (H / (a.lcm b : ℚ)) =
-      H * (coeff D a * coeff D b * (a.gcd b : ℚ)) := by
+private lemma pair_main (D E H : ℕ) {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
+    weight D a * weight E b * (H / (a.lcm b : ℚ)) =
+      H * (coeff D a * coeff E b * (a.gcd b : ℚ)) := by
   have hl : 0 < (a.lcm b : ℚ) := by exact_mod_cast Nat.lcm_pos ha hb
   have hgl : (a.gcd b : ℚ) * a.lcm b = (a : ℚ) * b := by exact_mod_cast Nat.gcd_mul_lcm a b
   unfold weight
   rw [← mul_div_assoc, div_eq_iff hl.ne']
   calc
-    _ = H * (coeff D a * coeff D b) * ((a : ℚ) * b) := by ring
+    _ = H * (coeff D a * coeff E b) * ((a : ℚ) * b) := by ring
     _ = _ := by rw [← hgl]; ring
 
-/-- The main term in the quadratic form, before dividing by the square of the mass. -/
-theorem weight_mean (D H : ℕ) :
-    (∑ a ∈ Ioc 0 D, ∑ b ∈ Ioc 0 D,
-      weight D a * weight D b * (H / (a.lcm b : ℚ))) = H * mass D := by
-  rw [← main_eq_mass D,mul_sum]
+/-- Two Selberg cutoffs have mixed main term equal to the smaller mass. -/
+theorem weight_mean (D E H : ℕ) :
+    (∑ a ∈ Ioc 0 D, ∑ b ∈ Ioc 0 E,
+      weight D a * weight E b * (H / (a.lcm b : ℚ))) = H * mass (min D E) := by
+  rw [← main_eq_mass D E,mul_sum]
   refine sum_congr rfl fun a ha => ?_
   rw [mul_sum]
-  exact sum_congr rfl fun b hb => pair_main D H (mem_Ioc.mp ha).1 (mem_Ioc.mp hb).1
+  exact sum_congr rfl fun b hb => pair_main D E H (mem_Ioc.mp ha).1 (mem_Ioc.mp hb).1
 
 private lemma pair_bound (D x H : ℕ) {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
     (∑ n ∈ Ioc x (x + H),
@@ -201,7 +219,7 @@ private lemma pair_bound (D x H : ℕ) {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
     rw [mul_comm, ← nsmul_eq_mul, ← sum_const, sum_filter]
     refine sum_congr rfl fun n _ => ?_
     by_cases h : a ∣ n <;> by_cases h' : b ∣ n <;> simp [h, h', Nat.lcm_dvd_iff]
-  rw [hw, ← pair_main D H ha hb, ← sub_le_iff_le_add', ← mul_sub, ← abs_mul]
+  rw [hw, ← pair_main D D H ha hb, ← sub_le_iff_le_add', ← mul_sub, ← abs_mul]
   refine (le_abs_self _).trans ?_
   rw [abs_mul]
   exact mul_le_of_le_one_right (abs_nonneg _) (multiple_error x H (Nat.lcm_pos ha hb))
@@ -438,7 +456,8 @@ private lemma energy (D x H : ℕ) :
       rw [pow_two, sum_mul_sum]
       simp only [sum_add_distrib, mul_sum]
     _ ≤ _ := by
-      refine add_le_add (mul_le_mul_of_nonneg_left ((main_eq_mass D).le) (by positivity)) ?_
+      rw [main_eq_mass,min_self]
+      refine add_le_add le_rfl ?_
       exact pow_le_pow_left₀ (sum_nonneg fun _ _ => abs_nonneg _) (weight_error D) 2
 
 /-- The diagonalized Selberg inequality on any translated interval. -/

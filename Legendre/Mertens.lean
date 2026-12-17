@@ -227,7 +227,7 @@ private theorem cost_le {p : ℕ} (hp : p.Prime) {c f : ℚ} (hc : 0 ≤ c)
       (mul_le_mul_of_nonneg_right h₃ (by positivity)) hp1.le
 
 set_option exponentiation.threshold 4096 in
-private theorem cost_sum {k : ℕ} (hk : 1000000000 ≤ k) :
+private theorem cost_sum {k : ℕ} (hk : 800000000 ≤ k) :
     (∑ p ∈ through (2^k), cost p) ≤ (5003/5000:ℚ)*k := by
   let S := through (2^k)
   let A := S.filter (· ≤ 2^4096)
@@ -267,11 +267,11 @@ private theorem cost_sum {k : ℕ} (hk : 1000000000 ≤ k) :
       (by linarith only [hl]) (by linarith only [he]) (by norm_num)
   rw [← sum_filter_add_sum_filter_not S (· ≤ 2^4096)]
   change (∑ p ∈ A, cost p) + (∑ p ∈ B, cost p) ≤ _
-  have hk' : (1000000000:ℚ) ≤ k := by exact_mod_cast hk
+  have hk' : (800000000:ℚ) ≤ k := by exact_mod_cast hk
   linarith only [hA,hB,hk']
 
 /-- Uniform lower bound for the complete sieve density, with binary logs. -/
-theorem euler_lower {k : ℕ} (hk : 1000000000 ≤ k) :
+theorem euler_lower {k : ℕ} (hk : 800000000 ≤ k) :
     1 ≤ (139/100:ℚ)*k*density (through (2^k)) := by
   let S := through (2^k)
   have hS : primes S := fun _ h => (mem_filter.mp h).2
@@ -279,7 +279,7 @@ theorem euler_lower {k : ℕ} (hk : 1000000000 ≤ k) :
   have ht := triangle (B := smooth S (2*k)) (fun _ h => (mem_Ioc.mp (mem_filter.mp h).1).1) (2*k)
   have hu := (smooth_budget (2*k) hS).2
   have hs : (∑ p ∈ S, cost p) ≤ (5003/5000:ℚ)*k := cost_sum hk
-  have hk' : (1000000000:ℚ) ≤ k := by exact_mod_cast hk
+  have hk' : (800000000:ℚ) ≤ k := by exact_mod_cast hk
   have hk0 : (0:ℚ) < k := by linarith only [hk']
   push_cast at ht hu
   have hF : (∑ m ∈ smooth S (2*k), taper (2*k) m) ≤ (1389/1000:ℚ)*k*k := by
@@ -290,7 +290,7 @@ theorem euler_lower {k : ℕ} (hk : 1000000000 ≤ k) :
 
 /-- Turn a lower count relative to the sieve density into an absolute count. -/
 theorem count_of_cost {s k x d c z : ℕ} {B : Finset ℕ}
-    (hk : 1000000000 ≤ z*k) (hlog : s*k ≤ Nat.log 2 x)
+    (hk : 800000000 ≤ z*k) (hlog : s*k ≤ Nat.log 2 x)
     (hd : 139*z*d ≤ 100*c*s)
     (hcost : (x:ℚ)*density (through (2^(z*k))) ≤ d * (B.card : ℚ)) :
     x ≤ c * Nat.log 2 x * B.card := by

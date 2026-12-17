@@ -73,10 +73,10 @@ private theorem trapezoid {l b : ℕ} (hlb : l ≤ b) {P : Finset ℕ}
 
 private def chord (i : ℕ) : ℚ := (2*(i:ℚ)+81)/(2*((i:ℚ)+40)*((i:ℚ)+41))
 
-private theorem band_mass {i k : ℕ} (hk : 1000000000 ≤ k) {P : Finset ℕ}
+private theorem band_mass {i k : ℕ} (hk : 20000000 ≤ k) {P : Finset ℕ}
     (hp : ∀ p ∈ P, p.Prime ∧ 2^((i+40)*k) < p ∧ p ≤ 2^((i+41)*k)) :
     (∑ p ∈ P, 1/(p:ℚ)) ≤ chord i * (1000001/1000000) := by
-  have hk' : (1000000000:ℚ) ≤ k := by exact_mod_cast hk
+  have hk' : (20000000:ℚ) ≤ k := by exact_mod_cast hk
   have hk0 : (0:ℚ) < k := by linarith
   have he := trapezoid (Nat.mul_le_mul_right _ (by omega : i+40 ≤ i+41)) hp
   push_cast at he
@@ -91,13 +91,13 @@ private theorem band_mass {i k : ℕ} (hk : 1000000000 ≤ k) {P : Finset ℕ}
   rw [← mul_assoc _ (chord i),hchord]
   linarith only [mul_le_mul_of_nonneg_right hround hk0.le]
 
-private def rate (s i : ℕ) : ℚ := (1 + fee false (s-(i+41))) * chord i
+private def rate (s i : ℕ) : ℚ := (1 + coarseFee false (s-(i+41))) * chord i
 
-private theorem all_cost {s k : ℕ} (hk : 1000000000 ≤ k) {A : Finset ℕ}
+private theorem all_cost {s k : ℕ} (hk : 20000000 ≤ k) {A : Finset ℕ}
     {M : ℚ} (hM : 0 < M)
     (ha : ∀ m ∈ A, ∀ p ∈ through (2^(40*k)), ¬p ∣ m)
     (hc : ∀ t p : ℕ, t+2 ≤ s → p.Prime → p ≤ 2^(t*k) →
-      ((A.filter (p ∣ ·)).card : ℚ) ≤ (1+fee false (s-t))*M/p)
+      ((A.filter (p ∣ ·)).card : ℚ) ≤ (1+coarseFee false (s-t))*M/p)
     {i : ℕ} (hi : i+42 ≤ s) :
     (∑ p ∈ through (2^((i+40)*k)), ((A.filter (p ∣ ·)).card : ℚ)) ≤
       (∑ j ∈ range i, rate s j) * (1000001/1000000) * M := by
@@ -125,8 +125,8 @@ private theorem all_cost {s k : ℕ} (hk : 1000000000 ≤ k) {A : Finset ℕ}
       obtain ⟨hI,hp⟩ := mem_filter.mp hh
       refine ⟨hp,?_,(mem_Ioc.mp hI).2⟩
       exact lt_of_not_ge fun hu => hno (mem_filter.mpr ⟨mem_Ioc.mpr ⟨hp.pos,hu⟩,hp⟩)
-    let F := 1+fee false (s-(i+41))
-    have hf : 0 ≤ F := add_nonneg zero_le_one (fee_nonneg _ _)
+    let F := 1+coarseFee false (s-(i+41))
+    have hf : 0 ≤ F := add_nonneg zero_le_one (fee_nonneg false (2*(s-(i+41))))
     calc
       _ ≤ ∑ p ∈ P, F*M*(1/(p:ℚ)) := by
         apply sum_le_sum
@@ -141,23 +141,23 @@ private theorem all_cost {s k : ℕ} (hk : 1000000000 ≤ k) {A : Finset ℕ}
 /-- Lower bound for r times the retained fraction of the Euler mass.
 A price certificate r ≤ d · margin leaves at least M/d candidates. -/
 private def margin (s i r : ℕ) : ℚ :=
-  r * (1 - fee true s - 1/10000) - (∑ j ∈ range i, rate s j) * (1000001/1000000)
+  r * (1 - coarseFee true s - 1/10000) - (∑ j ∈ range i, rate s j) * (1000001/1000000)
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-private theorem prices : 3 ≤ 90 * margin 409 357 3 ∧ 2 ≤ 220 * margin 251 161 2 := by
+private theorem prices : 3 ≤ 48 * margin 376 325 3 ∧ 2 ≤ 68 * margin 251 161 2 := by
   decide +kernel
 
 private theorem extract {k x i s r d c : ℕ} (hr : 0 < r)
     (hi : i+42 ≤ s) (hbudget : (r:ℚ) ≤ d * margin s i r)
-    (hd : 139*40*d ≤ 100*c*s) (hk : 1000000000 ≤ k) (hx : 0 < x)
+    (hd : 139*40*d ≤ 100*c*s) (hk : 20000000 ≤ k) (hx : 0 < x)
     (hlog : s*k ≤ Nat.log 2 x) {A B : Finset ℕ}
     (ha : ∀ m ∈ A, ∀ p ∈ through (2^(40*k)), ¬p ∣ m)
     (hB : ∀ m ∈ A, (m.primeFactors.filter (· ≤ 2^((i+40)*k))).card < r → m ∈ B)
-    (hroot : (1 - fee true s - 1/10000) * (x * density (through (2^(40*k)))) ≤ A.card)
+    (hroot : (1 - coarseFee true s - 1/10000) * (x * density (through (2^(40*k)))) ≤ A.card)
     (hc : ∀ t p : ℕ, t+2 ≤ s → p.Prime → p ≤ 2^(t*k) →
       ((A.filter (p ∣ ·)).card : ℚ) ≤
-        (1+fee false (s-t)) * (x * density (through (2^(40*k)))) / p) :
+        (1+coarseFee false (s-t)) * (x * density (through (2^(40*k)))) / p) :
     x ≤ c * Nat.log 2 x * B.card := by
   let S := through (2^(40*k))
   let M := (x:ℚ) * density S
@@ -219,11 +219,11 @@ private structure Plan where
   β : ℕ
 
 private def Plan.valid (w : Plan) : Prop :=
-  202 ≤ w.s ∧ 0 < w.v ∧ w.v ≤ 2*w.u ∧
-  (1000*w.s+1)*w.v ≤ 1000*w.b*w.u ∧ w.b ≤ w.s+76 ∧
+  202 ≤ w.s ∧ w.s ≤ 500 ∧ 0 < w.v ∧ (1000000+20010000*w.s)*w.v ≤ 10000000000*w.u ∧
+  (20*w.s+1)*w.v ≤ 20*w.b*w.u ∧ w.b ≤ w.s+78 ∧
   w.i+42 ≤ w.s ∧ 0 < w.r ∧ w.r ≤ 3 ∧ 139*40*w.d ≤ 100*w.c*w.s ∧
   w.b ≤ 40*w.e ∧ 2*w.b ≤ 160+w.i*(5-w.r) ∧ 0 < w.β ∧
-  (1000*w.s+1)*w.α ≤ 1000*(w.i+40)*w.β
+  (20*w.s+1)*w.α ≤ 20*(w.i+40)*w.β
 
 private instance (w : Plan) : Decidable w.valid := by
   unfold Plan.valid
@@ -240,7 +240,7 @@ private theorem qualify {w : Plan} (hw : w.valid) {n x k m : ℕ}
     (hs : Squarefree m) (ha : ∀ p ∈ through (2^(40*k)), ¬p ∣ m)
     (hc : (m.primeFactors.filter (· ≤ 2^((w.i+40)*k))).card < w.r) :
     Meets w n x m := by
-  obtain ⟨_,_,_,_,_,_,_,hr,_,hemin,hsize,hβ,_⟩ := hw
+  obtain ⟨_,_,_,_,_,_,_,_,hr,_,hemin,hsize,hβ,_⟩ := hw
   let S := m.primeFactors.filter (· ≤ 2^((w.i+40)*k))
   let T := m.primeFactors.filter (fun p => ¬p ≤ 2^((w.i+40)*k))
   have he : S.card + T.card = m.primeFactors.card := card_filter_add_card_filter_not _
@@ -310,23 +310,22 @@ private theorem qualify {w : Plan} (hw : w.valid) {n x k m : ℕ}
 private theorem deliver (w : Plan) (hv : w.valid) (hprice : (w.r:ℚ) ≤ w.d * margin w.s w.i w.r)
     (G : ℕ → ℕ → ℕ → Prop) [∀ n x m, Decidable (G n x m)]
     (hG : ∀ n x m, Meets w n x m → G n x m) :
-    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ a x q r : ℕ, 0 < q → Nat.Coprime r q →
+    ∀ n : ℕ, 10^10 ≤ Nat.log 2 n → ∀ a x q r : ℕ, 0 < q → Nat.Coprime r q →
       n^2 ≤ a → a+x*q ≤ n^2+2*n → n^w.u ≤ x^w.v →
       x ≤ w.c * Nat.log 2 x *
         ((Ioc a (a+x*q)).filter (fun m => G n x m ∧ m ≡ r [MOD q])).card := by
-  obtain ⟨H,h⟩ := adaptive_class_cost
-  refine ⟨scaleThreshold H w.s,?_⟩
+  have h := adaptive_class_cost 1000000 (by decide)
   intro n hn a x q r hq hcop ha hx hw
-  have ⟨hs,hv',huv,hb,hb',hi,hr,_,hd,_,_,_,hsize⟩ := hv
+  have ⟨hs,hcap,hv',huv,hb,hb',hi,hr,_,hd,_,_,_,hsize⟩ := hv
   obtain ⟨k,T,hk,hl,hlog,hwide,hn',hhi,ht⟩ :=
-    choose_scale (by omega : 0 < w.s) hv' huv hb hb' hn hw
+    choose_scale (by omega : 0 < w.s) hcap hv' huv hb hb' hn hw
   obtain ⟨A,hA,hroot,hchild⟩ := h k w.s n a x q r hk hs hl ha hx hwide hq hcop
   have hpos : 0 < x := lt_of_lt_of_le (by positivity) hl
   have hpow : x^w.α ≤ (2^((w.i+40)*k))^w.β := by
     refine (Nat.pow_le_pow_left hhi.le _).trans ?_
     rw [← pow_mul,← pow_mul]
     apply Nat.pow_le_pow_right (by decide)
-    apply Nat.le_of_mul_le_mul_left _ (by decide : 0 < 1000)
+    apply Nat.le_of_mul_le_mul_left _ (by decide : 0 < 20)
     linarith only [Nat.mul_le_mul_right w.α ht, Nat.mul_le_mul_right k hsize]
   have hcut : 2^((w.i+40)*k) ≤ n := by
     apply Nat.le_of_mul_le_mul_left _ (by decide : 0 < 2)
@@ -335,7 +334,7 @@ private theorem deliver (w : Plan) (hv : w.valid) (hprice : (w.r:ℚ) ≤ w.d * 
     rw [mul_comm 2, ← pow_succ]
     have htt := Nat.mul_le_mul_right k hi
     rw [add_mul] at htt
-    have hlen : (w.i+40)*k+1 ≤ H+w.s*k := by rw [add_mul]; omega
+    have hlen : (w.i+40)*k+1 ≤ 1000000+w.s*k := by rw [add_mul]; omega
     exact (Nat.pow_le_pow_right (by decide : 0 < 2) hlen).trans (hl.trans hu)
   refine extract hr hi hprice hd hk hpos hlog (fun m hm => (hA m hm).2.2.2) ?_ hroot hchild
   intro m hm hc
@@ -371,16 +370,16 @@ def goodResidue (n a x q r : ℕ) :=
 def sparseResidue (n a x q r : ℕ) :=
   (Ioc a (a+x*q)).filter (fun m => Sparse n x m ∧ m ≡ r [MOD q])
 
-/-- Every reduced progression of at least n^(15/16) positions in a large
+/-- Every reduced progression of at least n^(13/14) positions in a large
 square window contains many squarefree P₃s having a prime above x^(33/34).
 In particular, x = n applies separately on either half of the window. -/
 theorem large_factor_P3_mod :
-    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ a x q r : ℕ, 0 < q → Nat.Coprime r q →
-      n^2 ≤ a → a+x*q ≤ n^2+2*n → n^15 ≤ x^16 →
-      x ≤ 13 * Nat.log 2 x * (goodResidue n a x q r).card := by
+    ∀ n : ℕ, 10^10 ≤ Nat.log 2 n → ∀ a x q r : ℕ, 0 < q → Nat.Coprime r q →
+      n^2 ≤ a → a+x*q ≤ n^2+2*n → n^13 ≤ x^14 →
+      x ≤ 8 * Nat.log 2 x * (goodResidue n a x q r).card := by
   refine deliver {
-    s := 409, b := 437, i := 357, r := 3, d := 90, c := 13,
-    u := 15, v := 16, e := 11, α := 33, β := 34 } (by decide) ?_ Qualifies ?_
+    s := 376, b := 405, i := 325, r := 3, d := 48, c := 8,
+    u := 13, v := 14, e := 11, α := 33, β := 34 } (by decide) ?_ Qualifies ?_
   · simpa only [Nat.cast_ofNat] using prices.1
   · rintro n x m ⟨hs,hc,hl,hp,_⟩
     exact ⟨hs,hc,hl,hp⟩
@@ -388,11 +387,11 @@ theorem large_factor_P3_mod :
 /-- A shorter progression suffices for many squarefree P₃s whose
 three-factor case must have at least two prime factors above x^(4/5). -/
 theorem sparse_factor_P3_mod :
-    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ a x q r : ℕ, 0 < q → Nat.Coprime r q →
+    ∀ n : ℕ, 10^10 ≤ Nat.log 2 n → ∀ a x q r : ℕ, 0 < q → Nat.Coprime r q →
       n^2 ≤ a → a+x*q ≤ n^2+2*n → n^11 ≤ x^14 →
-      x ≤ 49 * Nat.log 2 x * (sparseResidue n a x q r).card := by
+      x ≤ 16 * Nat.log 2 x * (sparseResidue n a x q r).card := by
   refine deliver {
-    s := 251, b := 320, i := 161, r := 2, d := 220, c := 49,
+    s := 251, b := 320, i := 161, r := 2, d := 68, c := 16,
     u := 11, v := 14, e := 8, α := 4, β := 5 } (by decide) ?_ Sparse ?_
   · simpa only [Nat.cast_ofNat] using prices.2
   · rintro n x m ⟨hs,hc,hl,_,hp⟩

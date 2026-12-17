@@ -82,80 +82,34 @@ private def bundle (n : ℕ) (P : Finset ℕ) (w : ℕ → ℚ) (D : ℕ)
       sift_insert hS hp hf]
   separate d _ _ _ hp hf := separate _ _ d hp hf
 
-private theorem exact_seed (n : ℕ) (P : Finset ℕ) (w : ℕ → ℚ) (D : ℕ)
-    (hw : ∀ p ∈ P, 0 ≤ w p) {d : ℕ} (hd : 0 < d) {S : Finset ℕ} (hS : primes S)
-    (hprod : d * (∏ p ∈ S, p) ≤ D) :
-    let F := bundle n P w D hw
-    |F.count d S - F.mass/d * density S| ≤ F.loss d S := by
-  intro F
-  induction S using Finset.induction_on generalizing d with
-  | empty =>
-    have h₁ : 1 ∈ labels D d ∅ := by
-      refine mem_filter.mpr ⟨mem_Icc.mpr ⟨le_rfl, (Nat.le_div_iff_mul_le hd).mpr ?_⟩, ?_⟩
-      · simpa only [prod_empty,mul_one,one_mul] using hprod
-      · simp
-    have hc := single_le_sum (f := fun m => |charges n P w (d*m)|)
-      (fun _ _ => abs_nonneg _) h₁
-    simp only [mul_one] at hc
-    rw [density,prod_empty,mul_one]
-    exact hc
-  | @insert p S hf ih =>
-    have hp := hS p (mem_insert_self _ _)
-    have hT : primes S := fun q h => hS q (mem_insert_of_mem h)
-    rw [prod_insert hf,← mul_assoc] at hprod
-    have hbase := ih hd hT ((Nat.mul_le_mul_right _ (Nat.le_mul_of_pos_right d hp.pos)).trans hprod)
-    have hchild := ih (Nat.mul_pos hd hp.pos) hT hprod
-    have he : F.count d (insert p S) - F.mass/d * density (insert p S) =
-        F.count d S - F.mass/d * density S -
-          (F.count (d*p) S - F.mass/(d*p:ℕ) * density S) := by
-      rw [← F.split d hT hp hf,density_insert hf,Nat.cast_mul,div_mul_eq_div_div]
-      ring
-    rw [he]
-    exact (abs_sub _ _).trans ((add_le_add hbase hchild).trans (F.separate d hT hp hf))
-
-private theorem product_bound {k cap : ℕ} (ht : k ≤ cap) {S : Finset ℕ}
-    (hS : primes S) (hb : ∀ p ∈ S, p ≤ 2^k) :
-    (∏ p ∈ S, p) ≤ 2^(cap*2^cap) := by
-  have hc := card_le_card (show S ⊆ Ioc 0 (2^k) from
-    fun p h => mem_Ioc.mpr ⟨(hS p h).pos, hb p h⟩)
-  rw [Nat.card_Ioc,Nat.sub_zero] at hc
-  calc
-    _ ≤ ∏ _ ∈ S, 2^k := prod_le_prod (fun _ _ => Nat.zero_le _) hb
-    _ = 2^(k*S.card) := by rw [prod_const, ← Nat.pow_mul]
-    _ ≤ _ := Nat.pow_le_pow_right (by decide)
-      (Nat.mul_le_mul ht (hc.trans (Nat.pow_le_pow_right (by decide) ht)))
-
 /-- The same signed profile works with a level of distribution D rather
 than an interval length. The one aggregate absolute divisor remainder is
 paid only once. All outer labels and their nonnegative weights are arbitrary. -/
-theorem aggregate_profile : ∃ H : ℕ, ∀ k s n D : ℕ, 40 ≤ k → 2 ≤ s →
-    2^(H + k*s/40) ≤ D → ∀ (P : Finset ℕ) (w : ℕ → ℚ), (∀ p ∈ P, 0 ≤ w p) →
+theorem aggregate_profile (H : ℕ) (hH : 1000000 ≤ H) :
+    ∀ k s n D : ℕ, 40 ≤ k → 2 ≤ s →
+    2^(H + k*s/80) ≤ D → ∀ (P : Finset ℕ) (w : ℕ → ℚ), (∀ p ∈ P, 0 ≤ w p) →
     ∀ S : Finset ℕ, (∀ p ∈ S, p.Prime ∧ p ≤ 2^k) →
     let M := X n P w * density S
     let E := ∑ d ∈ Icc 1 D, |B n P w d ∅ - X n P w/d|
     (1-fee true s)*M - E ≤ B n P w 1 S ∧ B n P w 1 S ≤ (1+fee false s)*M + E := by
-  obtain ⟨cap,hcap⟩ : ∃ cap : ℕ, 10000000 ≤ cap := ⟨10000000, le_rfl⟩
-  refine ⟨cap*2^cap, ?_⟩
   intro k s n D hk hs hD P w hw S hS
   let F := bundle n P w D hw
-  have seed (l : ℕ) (_hl : 40 ≤ l) (ht : l ≤ cap) (T : Finset ℕ) (hT : primes T)
-      (hb : ∀ p ∈ T, p ≤ 2 ^ l) (neg : Bool) (u d : ℕ) (_hu : 2 ≤ u) (hd : 0 < d)
-      (hy : 2 ^ (cap*2^cap + l*u/40) ≤ F.budget/d) :
-      |F.count d T - F.mass/d * density T| ≤
-        fee neg u * (F.mass/d * density T) + F.loss d T := by
-    have hc : (∏ p ∈ T, p) ≤ 2^(cap*2^cap + l*u/40) :=
-      (product_bound ht hT hb).trans (Nat.pow_le_pow_right (by decide) (Nat.le_add_right _ _))
-    have hr : 2^(cap*2^cap + l*u/40)*d ≤ D := by
-      change 2 ^ (cap*2^cap + l*u/40) ≤ (D:ℚ)/d at hy
-      rw [le_div_iff₀ (by positivity)] at hy
-      exact_mod_cast hy
-    have hprod : d * (∏ p ∈ T, p) ≤ D := by
-      rw [mul_comm]
-      exact (Nat.mul_le_mul_right d hc).trans hr
-    exact (exact_seed n P w D hw hd hT hprod).trans
-      (le_add_of_nonneg_left (mul_nonneg (fee_nonneg _ _) (mul_nonneg
-        (div_nonneg F.mass_nonneg (Nat.cast_nonneg _)) (density_pos hT).le)))
-  have he := F.root hcap seed hk hs (by exact_mod_cast hD : 2^(cap*2^cap+k*s/40) ≤ (D:ℚ))
+  have start : F.Start := by
+    intro u d hd hy
+    have hu : (1:ℚ) ≤ F.budget/d :=
+      (one_le_pow₀ (by norm_num : (1:ℚ) ≤ 2)).trans hy
+    change 1 ≤ (D:ℚ)/d at hu
+    rw [le_div_iff₀ (by positivity),one_mul] at hu
+    have h₁ : 1 ∈ labels D d ∅ := by
+      refine mem_filter.mpr ⟨mem_Icc.mpr ⟨le_rfl, (Nat.le_div_iff_mul_le hd).mpr ?_⟩, ?_⟩
+      · rw [one_mul]; exact_mod_cast hu
+      · simp
+    have hc := single_le_sum (f := fun m => |charges n P w (d*m)|)
+      (fun _ _ => abs_nonneg _) h₁
+    simp only [mul_one] at hc
+    exact (mul_nonpos_of_nonneg_of_nonpos (by positivity) (sub_nonpos.mpr hc)).trans
+      (mul_nonneg (by norm_num) (div_nonneg F.mass_nonneg (Nat.cast_nonneg _)))
+  have he := F.root hH start hk hs (by exact_mod_cast hD : 2^(H+k*s/80) ≤ (D:ℚ))
     (P := S) (fun p h => (hS p h).1) (fun p h => (hS p h).2)
   have hc : F.loss 1 S ≤ ∑ d ∈ Icc 1 D, |B n P w d ∅ - X n P w/d| := by
     change expense D (charges n P w) 1 S ≤ _

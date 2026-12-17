@@ -4,7 +4,7 @@ import Legendre.AdaptiveClass
 # Many squarefree four-almost-primes with large least prime factor
 
 The signed sieve is already positive at 83/40. On a segment containing
-x terms of a reduced class, use a level just above n^(10/21). Even when
+x terms of a reduced class, use a level just above n^(31/65). Even when
 x is only n^(99/100), this leaves a strict margin for the fixed overhead.
 Charge square divisors at a coarser scale, using a single cofactor
 projection for the whole square window.
@@ -15,20 +15,20 @@ namespace Legendre.LinearSieve
 open Legendre.Rough Legendre.Repeated
 
 /-- Labels in the specified class with at most four prime factors (counted
-with multiplicity) and no prime factor as small as n^(10/21). -/
+with multiplicity) and no prime factor as small as n^(31/65). -/
 def four (n a x q r : ℕ) :=
   (Ioc a (a+x*q)).filter fun m =>
-    m ≡ r [MOD q] ∧ Squarefree m ∧ n^10 < m.minFac^21 ∧ m.primeFactorsList.length ≤ 4
+    m ≡ r [MOD q] ∧ Squarefree m ∧ n^31 < m.minFac^65 ∧ m.primeFactorsList.length ≤ 4
 
 private theorem scale {j : ℕ} (hj : 24 ≤ j) : 4000*(8*j+7) ≤ 2^j := by
   induction j, hj using Nat.le_induction with
   | base => decide
   | succ j hj ih => rw [pow_succ]; omega
 
-private theorem width {n x H t : ℕ} (ht : 10000000000 + 1000*H ≤ t)
+private theorem width {n x t : ℕ} (ht : 10000000000 ≤ t)
     (hlo : 2^t ≤ n) (hhi : n < 2^(t+1)) (hx : n^99 ≤ x^100) :
-    let k := (10*(t+1)+20)/21
-    2 ^ (H + k*83/40) ≤ x ∧ n ≤ x * 2^(t/8) := by
+    let k := (31*(t+1)+64)/65
+    2 ^ (1000000 + k*166/80) ≤ x ∧ n ≤ x * 2^(t/8) := by
   intro k
   have hh : (2^t)^99 ≤ x^100 := (Nat.pow_le_pow_left hlo _).trans hx
   rw [← Nat.pow_mul] at hh
@@ -69,16 +69,16 @@ private theorem loss {t n x : ℕ} (ht : 10000000000 ≤ t)
     _ = z*x := by unfold z; rw [two_mul,pow_add]; ring
 
 private theorem properties {n t k m : ℕ} (ht : 10000000000 ≤ t)
-    (hk : k = (10*(t+1)+20)/21) (hn : 1 ≤ n) (hhi : n < 2^(t+1))
+    (hk : k = (31*(t+1)+64)/65) (hn : 1 ≤ n) (hhi : n < 2^(t+1))
     (hlo : n^2 < m) (hm : m ≤ n^2+2*n) (h : ∀ p ∈ through (2^k), ¬p ∣ m) :
-    n^10 < m.minFac^21 ∧ m.primeFactorsList.length ≤ 4 := by
+    n^31 < m.minFac^65 ∧ m.primeFactorsList.length ≤ 4 := by
   have hprime (p : ℕ) (hp : p.Prime) (hd : p ∣ m) : 2^k < p := by
     by_contra! hle
     exact h p (mem_filter.mpr ⟨mem_Ioc.mpr ⟨hp.pos,hle⟩,hp⟩) hd
   have hmin := hprime _ (Nat.minFac_prime (by nlinarith : m ≠ 1)) (Nat.minFac_dvd m)
   constructor
-  · refine (Nat.pow_lt_pow_left hhi (by decide : 10 ≠ 0)).trans_le ?_
-    refine le_trans ?_ (Nat.pow_le_pow_left hmin.le 21)
+  · refine (Nat.pow_lt_pow_left hhi (by decide : 31 ≠ 0)).trans_le ?_
+    refine le_trans ?_ (Nat.pow_le_pow_left hmin.le 65)
     rw [← Nat.pow_mul, ← Nat.pow_mul]
     exact Nat.pow_le_pow_right (by decide) (by omega)
   · have hl := List.pow_card_le_prod m.primeFactorsList (2^k) (fun p h =>
@@ -92,53 +92,51 @@ private theorem properties {n t k m : ℕ} (ht : 10000000000 ≤ t)
     have hbase : 1 < (2:ℕ)^k := one_lt_pow₀ (by decide) (by omega)
     exact Nat.le_of_lt_succ ((pow_lt_pow_iff_right₀ hbase).mp he)
 
-private theorem main_term {x k t c : ℕ} (hk : 1000000000 ≤ k) (ht : 2*k ≤ t)
-    (hc : (1-fee true 83)*((x:ℚ)*density (through (2^k))) ≤ c) :
-    x ≤ 19*t*c := by
-  have hd := Mertens.euler_lower hk
-  have hh : 37/1000 ≤ 1 - fee true 83 := by decide +kernel
+private theorem main_term {x k t c : ℕ} (hk : 1000000000 ≤ k) (ht : 100*k ≤ 48*t)
+    (hc : (1-coarseFee true 83)*((x:ℚ)*density (through (2^k))) ≤ c) :
+    2*x ≤ 13*t*c := by
+  have hd := Mertens.euler_lower (k := k) (by omega)
+  have hh : 103/1000 ≤ 1 - coarseFee true 83 := by decide +kernel
   have hs : primes (through (2^k)) := fun _ h => (mem_filter.mp h).2
   have hm := (mul_le_mul_of_nonneg_right hh
     (mul_nonneg (Nat.cast_nonneg x) (density_pos hs).le)).trans hc
-  have hx : (x:ℚ) ≤ 38*k*c := by
+  have hx : 2*(x:ℚ) ≤ 27*k*c := by
     linarith only [mul_le_mul_of_nonneg_left hd (Nat.cast_nonneg (α := ℚ) x),
       mul_le_mul_of_nonneg_left hm (Nat.cast_nonneg (α := ℚ) k), Nat.cast_nonneg (α := ℚ) x]
-  exact le_trans (by exact_mod_cast hx : x ≤ 38*k*c) (Nat.mul_le_mul_right _ (by omega))
+  exact le_trans (by exact_mod_cast hx : 2*x ≤ 27*k*c) (Nat.mul_le_mul_right _ (by omega))
 
-/-- In every sufficiently large square window, in *every* segment of x
+/-- For floor(log₂ n) ≥ 10¹⁰, in *every* segment of x
 terms of a reduced class with x^100 ≥ n^99, the count is at least
-x / (20 floor(log₂ n)). The estimate is uniform in the step and residue. -/
-theorem many_squarefree_four : ∃ N : ℕ, ∀ n a x q r : ℕ, N ≤ n →
+x / (7 floor(log₂ n)). The estimate is uniform in the step and residue. -/
+theorem many_squarefree_four (n a x q r : ℕ) (ht : 10000000000 ≤ Nat.log 2 n) :
     n^2 ≤ a → a+x*q ≤ n^2+2*n → n^99 ≤ x^100 → 0 < q → Nat.Coprime r q →
-    x ≤ 20 * Nat.log 2 n * (four n a x q r).card := by
-  obtain ⟨H,h⟩ := profile
-  refine ⟨2^(10000000000+1000*H), ?_⟩
-  intro n a x q r hn hlo hhi hx hq hr
+    x ≤ 7 * Nat.log 2 n * (four n a x q r).card := by
+  have h := profile 1000000 le_rfl
+  intro hlo hhi hx hq hr
   let t := Nat.log 2 n
-  let k := (10*(t+1)+20)/21
+  let k := (31*(t+1)+64)/65
   let z := 2^(2*(t/8))
-  have hn' : 1 ≤ n := (Nat.one_le_pow _ _ (by decide : 0 < 2)).trans hn
-  have ht : 10000000000+1000*H ≤ t := Nat.le_log_of_pow_le (by decide : 1 < 2) hn
+  have hn' : 1 ≤ n := le_trans (by omega : 1 ≤ Nat.log 2 n) (Nat.log_le_self 2 n)
   have hk : 1000000000 ≤ k := by unfold k; omega
   have hl : 2^t ≤ n := Nat.pow_log_le_self _ (by omega)
   have hu : n < 2^(t+1) := Nat.lt_pow_succ_log_self (by decide : 1 < 2) n
   obtain ⟨hclock,hrel⟩ := width ht hl hu hx
-  have hy : 2^(H + k*83/40) ≤ x := hclock
+  have hy : 2^(1000000 + k*166/80) ≤ x := hclock
   have hqa : q ≤ a := by
     have hxl : 2 ≤ x := (one_lt_pow₀ (by decide : 1 < (2:ℕ))
-      (show H+k*83/40 ≠ 0 by omega)).trans_le hy
+      (show 1000000+k*166/80 ≠ 0 by omega)).trans_le hy
     have := Nat.mul_le_mul_right q hxl
     have := Nat.le_self_pow (by decide : 2 ≠ 0) n
     omega
   obtain ⟨b,f,hf,hs⟩ := progression_lift x r (2^k) hq hqa hr
   let S := through (2^k)
   let A := sift S b (b+x)
-  have hA : x ≤ 19*t*A.card := by
+  have hA : 2*x ≤ 13*t*A.card := by
     have he := aligned_add b x
     have hS : ∀ p ∈ S, p.Prime ∧ p ≤ 2^k := fun p hp =>
       ⟨(mem_filter.mp hp).2,(mem_Ioc.mp (mem_filter.mp hp).1).2⟩
     exact main_term hk (by unfold k; omega)
-      (h k (by omega) 83 _ _ _ (by decide) he (by exact_mod_cast hy) S hS).1
+      (h k (by omega) 166 _ _ _ (by decide) he (by exact_mod_cast hy) S hS).1
   have hcard : (A.image f).card = A.card := by
     refine card_image_of_injOn ?_
     intro u hu v hv
@@ -169,7 +167,7 @@ theorem many_squarefree_four : ∃ N : ℕ, ∀ n a x q r : ℕ, N ≤ n →
     ((card_union_le _ _).trans (Nat.add_le_add_left card_image_le _))
   rw [hcard] at hc
   have hb : 1000*t*(hits n z n).card ≤ x := loss (by omega) hl hrel
-  change x ≤ 20*t*(four n a x q r).card
-  linarith only [hA, Nat.mul_le_mul_left (19*t) hc, hb, Nat.zero_le x]
+  change x ≤ 7*t*(four n a x q r).card
+  linarith only [hA, Nat.mul_le_mul_left (13*t) hc, hb, Nat.zero_le x]
 
 end Legendre.LinearSieve

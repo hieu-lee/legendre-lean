@@ -145,6 +145,19 @@ private lemma moment_bound (k u : ℕ) : moment (2^u) k ≤ ((u:ℚ)+1)^(2^k) :=
     rw [pow_succ (2:ℕ) k,pow_mul]
     exact (moment_step _ _).trans (pow_le_pow_left₀ (moment_nonneg _ _) ih _)
 
+/-- The twofold reciprocal-lcm sum costs three harmonic factors. -/
+theorem lcm_two (u : ℕ) :
+    (∑ a ∈ Ioc 0 (2^u), ∑ b ∈ Ioc 0 (2^u), 1 / ((a.lcm b):ℚ)) ≤ ((u:ℚ)+1)^3 := by
+  let D := 2^u
+  calc
+    _ ≤ ∑ a ∈ Ioc 0 D, price 1 a * moment D 0 := by
+      refine sum_le_sum fun a ha => ?_
+      simpa only [price,pow_zero] using lcm_step D 0 (mem_Ioc.mp ha).1
+    _ = moment D 1 * moment D 0 := by rw [←sum_mul]; rfl
+    _ ≤ ((u:ℚ)+1)^(2^1) * ((u:ℚ)+1)^(2^0) :=
+      mul_le_mul (moment_bound _ _) (moment_bound _ _) (moment_nonneg _ _) (by positivity)
+    _ = _ := by ring
+
 /-- The fourfold reciprocal-lcm sum costs fifteen harmonic factors. -/
 theorem lcm_four (u : ℕ) :
     (∑ a ∈ Ioc 0 (2^u), ∑ b ∈ Ioc 0 (2^u), ∑ c ∈ Ioc 0 (2^u), ∑ d ∈ Ioc 0 (2^u),

@@ -111,15 +111,15 @@ private theorem joint_identity {d c : ℕ} (hd : 0 < d) (hc : 0 < c) (n U : ℕ)
   push_cast
   ring
 
-private noncomputable def target (n : ℕ) := ⌊(2*n:ℝ)*Real.log 2⌋₊
+noncomputable def target (n : ℕ) := ⌊(2*n:ℝ)*Real.log 2⌋₊
 
-private theorem target_upper (n : ℕ) : (target n:ℚ) ≤ (7/5:ℚ)*n := by
-  have hlog : Real.log 2 ≤ 7/10 := by
+theorem target_upper (n : ℕ) : (target n:ℚ) ≤ (1387/1000:ℚ)*n := by
+  have hlog : Real.log 2 ≤ 1387/2000 := by
     refine (Real.log_le_iff_le_exp (by norm_num)).mpr
-      (le_trans ?_ (Real.sum_le_exp_of_nonneg (by norm_num : (0:ℝ) ≤ 7/10) 4))
+      (le_trans ?_ (Real.sum_le_exp_of_nonneg (by norm_num : (0:ℝ) ≤ 1387/2000) 6))
     norm_num [Finset.sum_range_succ,Nat.factorial]
   have h₀ : (0:ℝ) ≤ Real.log 2 := Real.log_nonneg (by norm_num)
-  have he : (target n:ℝ) ≤ (7/5:ℝ)*n := by
+  have he : (target n:ℝ) ≤ (1387/1000:ℝ)*n := by
     refine (Nat.floor_le (by positivity : 0 ≤ (2*n:ℝ)*Real.log 2)).trans ?_
     linarith only [mul_le_mul_of_nonneg_left hlog (Nat.cast_nonneg (α:=ℝ) n)]
   apply (Rat.cast_le (K:=ℝ)).mp
@@ -147,27 +147,24 @@ private theorem main_error {a b d c r n : ℕ} (ha : 2^r ≤ a) (hb : 2*a ≤ b)
   rw [abs_le]
   constructor <;> linarith only [hleft,hright,h₁,h₂,hx]
 
-private theorem box_error {r n U d c : ℕ} (hr : 3 ≤ r)
-    (hu : 2^(132*r) ≤ U) (hu' : U ≤ n)
-    (hd : 0 < d) (hc : 0 < c) (hd' : d ≤ 2^(32*r)) (hc' : c ≤ 2^(32*r)) :
-    let V := (1200:ℚ)*(33*r+1)
+/-- Joint divisor counts at adaptive width. Large second-coordinate
+moduli do not require a matching lower bound on U. -/
+theorem box_error {r s g n U d c : ℕ} (hr : 3 ≤ r)
+    (hn : 2^(2*s+2*r) ≤ n) (hu : U ≤ n)
+    (hd : 0 < d) (hc : 0 < c) (hd' : 2^r*d ≤ U) (hc' : c*2^r ≤ 2^g) (hg : g ≤ s) :
+    let V := (1200:ℚ)*(g+1)
     |((joint (strip n U) Sigma.fst Sigma.snd d c).card:ℚ) - target n/((d:ℚ)*c)| ≤
-      (V*n/2^r)/((d:ℚ)*c) + V*n/2^(65*r) := by
-  have hn := hu.trans hu'
-  have hn' := (Nat.pow_le_pow_right (by decide : 0 < 2) (show r ≤ 132*r by omega)).trans hn
-  have ha : 2^r ≤ U/d := by
-    rw [Nat.le_div_iff_mul_le hd]
-    refine le_trans (Nat.mul_le_mul_left _ hd') (le_trans ?_ hu)
-    rw [←pow_add]
-    exact Nat.pow_le_pow_right (by decide) (by omega)
-  have hdU : d ≤ U := hd'.trans ((Nat.pow_le_pow_right (by decide) (by omega)).trans hu)
+      (V*n/2^r)/((d:ℚ)*c) + V*n/2^s := by
+  have hn' := (Nat.pow_le_pow_right (by decide : 0 < 2) (show r ≤ 2*s+2*r by omega)).trans hn
+  have ha := (Nat.le_div_iff_mul_le hd).mpr hd'
+  have hdU := (Nat.le_mul_of_pos_left d (by positivity)).trans hd'
   obtain ⟨_,h₂,h₃,_⟩ := divided_box hd hdU
   have hmain := main_error ha h₂ h₃ hn' hd hc
   have hn₁ : (1:ℝ) ≤ n := by exact_mod_cast (Nat.one_le_pow _ _ (by decide : 0 < 2)).trans hn
   have htop : (n:ℝ)^2 + 2*n ≤ 4*n^2 := by nlinarith
   have hlow : (n:ℝ)^2 ≤ (n:ℝ)^2 + 2*n := le_add_of_nonneg_right (by positivity)
-  have h₀ := endpoint_bound hr hu hu' hd hc hd' hc' le_rfl (hlow.trans htop)
-  have h₁ := endpoint_bound hr hu hu' hd hc hd' hc' hlow htop
+  have h₀ := endpoint_bound hr hn hu hd hc hdU hc' hg le_rfl (hlow.trans htop)
+  have h₁ := endpoint_bound hr hn hu hd hc hdU hc' hg hlow htop
   dsimp only
   apply (Rat.cast_le (K:=ℝ)).mp
   push_cast
@@ -175,24 +172,32 @@ private theorem box_error {r n U d c : ℕ} (hr : 3 ≤ r)
   refine (abs_add_le _ _).trans ((add_le_add hmain
     ((abs_sub _ _).trans (add_le_add h₀ h₁))).trans ?_)
   have ha : (0:ℝ) ≤ n/2^r/((d:ℝ)*c) := by positivity
-  have hb : (0:ℝ) ≤ n/2^(65*r) := by positivity
-  conv_rhs => rw [mul_div_assoc,mul_div_assoc,mul_div_assoc (1200*(33*(r:ℝ)+1)) (n:ℝ)]
-  linarith only [ha,hb,mul_nonneg ha (Nat.cast_nonneg (α:=ℝ) r),
-    mul_nonneg hb (Nat.cast_nonneg (α:=ℝ) r)]
+  have hb : (0:ℝ) ≤ n/2^s := by positivity
+  conv_rhs => rw [mul_div_assoc,mul_div_assoc,mul_div_assoc (1200*((g:ℝ)+1)) (n:ℝ)]
+  linarith only [ha,hb,mul_nonneg ha (Nat.cast_nonneg (α:=ℝ) g),
+    mul_nonneg hb (Nat.cast_nonneg (α:=ℝ) g)]
 
 /-- A two-coordinate upper sieve for *all* rough representations in
 the dyadic box, without primality or squarefreeness assumptions. -/
 theorem rough_box {r n U : ℕ} (hr : 3 ≤ r)
-    (hu : 2^(132*r) ≤ U) (hu' : U ≤ n)
+    (hn : 2^(132*r) ≤ n) (hu : 2^(33*r) ≤ U) (hu' : U ≤ n)
     {R : Finset (Σ _ : ℕ, ℕ)} (hs : R ⊆ strip n U)
     (hR : ∀ z ∈ R, ∀ p ∈ Rough.through (2^(16*r)), ¬p ∣ z.1 ∧ ¬p ∣ z.2) :
     (R.card:ℚ) ≤ (7/5*n)/(Density.mass (2^(16*r)))^2 +
       1200*(33*r+1)*n/2^r * ((16*(r:ℚ)+1)^15+1) := by
   let V := (1200:ℚ)*(33*r+1)
   have he : (2^(16*r):ℕ)^2 = 2^(32*r) := by rw [←pow_mul]; congr 1; omega
+  have hmod (d : ℕ) (hd : d ≤ (2^(16*r))^2) : 2^r*d ≤ 2^(33*r) := by
+    refine le_trans (Nat.mul_le_mul_left _ (hd.trans_eq he)) ?_
+    rw [←pow_add,show r+32*r=33*r by omega]
+  have hn' : 2^(2*(65*r)+2*r) ≤ n := by rwa [show 2*(65*r)+2*r=132*r by omega]
   have hc := tensor_bound (k:=16*r) (by omega) _ _ _ _
     (X:=target n) (A:=V*n/2^r) (B:=V*n/2^(65*r)) (by unfold V; positivity) hs hR
-    (fun d c hd hc hd' hc' => box_error hr hu hu' hd hc (by rwa [←he]) (by rwa [←he]))
+    (fun d c hd hc hd' hc' => by
+      have hh := box_error hr hn' hu' hd hc ((hmod _ hd').trans hu)
+        (by rw [Nat.mul_comm]; exact hmod c hc' : c*2^r ≤ 2^(33*r)) (by omega)
+      push_cast at hh
+      exact hh)
   refine hc.trans ?_
   have hpow : V*n/2^(65*r)*(2:ℚ)^(4*(16*r)) = V*n/2^r := by
     rw [show 65*r = r+4*(16*r) by omega,pow_add]
@@ -200,6 +205,37 @@ theorem rough_box {r n U : ℕ} (hr : 3 ≤ r)
   rw [hpow]
   push_cast
   unfold V
-  linarith only [div_le_div_of_nonneg_right (target_upper n) (sq_nonneg (Density.mass (2^(16*r))))]
+  have htarget : (target n:ℚ) ≤ 7/5*n := by
+    linarith only [target_upper n,Nat.cast_nonneg (α:=ℚ) n]
+  linarith only [div_le_div_of_nonneg_right htarget (sq_nonneg (Density.mass (2^(16*r))))]
+
+/-- Sieving just the second coordinate permits doubling the exponent
+of the sieve cutoff, uniformly for U between 2^r and n. -/
+theorem single_box {r k n U : ℕ} (hr : 3 ≤ r) (hk : 4 ≤ k)
+    (hn : 2^(4*k+4*r) ≤ n) (hu : 2^r ≤ U) (hu' : U ≤ n)
+    {R : Finset (Σ _ : ℕ, ℕ)} (hs : R ⊆ strip n U)
+    (hR : ∀ z ∈ R, ∀ p ∈ Rough.through (2^k), ¬p ∣ z.2) :
+    (R.card:ℚ) ≤ (1387/1000*n)/Density.mass (2^k) +
+      1200*(2*k+r+1)*n/2^r * (((k:ℚ)+1)^3+1) := by
+  let V := (1200:ℚ)*(2*k+r+1)
+  have hn' : 2^(2*(2*k+r)+2*r) ≤ n := by rwa [show 2*(2*k+r)+2*r=4*k+4*r by omega]
+  have hc := single_bound hk _ _ Sigma.fst _
+    (X:=target n) (A:=V*n/2^r) (B:=V*n/2^(2*k+r)) (by unfold V; positivity) hs hR
+    (fun c hc hc' => by
+      have hh := box_error hr hn' hu' (by decide : 0 < 1) hc (by simpa using hu)
+        (by rw [←pow_mul,Nat.mul_comm k] at hc'
+            rw [pow_add]
+            exact Nat.mul_le_mul_right _ hc') le_rfl
+      push_cast at hh
+      simpa only [one_mul,V] using hh)
+  have hpow : V*n/2^(2*k+r)*(2:ℚ)^(2*k) = V*n/2^r := by
+    rw [pow_add]
+    field_simp
+  rw [hpow] at hc
+  have hm : 0 ≤ Density.mass (2^k) := by
+    linarith only [Density.mass_lower hk,Nat.cast_nonneg (α:=ℚ) k]
+  refine hc.trans ?_
+  unfold V
+  linarith only [div_le_div_of_nonneg_right (target_upper n) hm]
 
 end Legendre.PairSieve

@@ -6,7 +6,7 @@ import Legendre.Million
 #print axioms Legendre.conjecture_iff_tail
 #print axioms Legendre.conjecture_iff_rootStep
 #print axioms Legendre.conjecture_of_additive_bound
-#print axioms Legendre.exists_many_primes_gt
+#print axioms Legendre.many_primes_in_some_window
 #print axioms Legendre.holdsAt_up_to_65536
 #print axioms Legendre.holdsWithin_up_to_65536
 #print axioms Legendre.sharp_offset_up_to_65536
@@ -25,8 +25,6 @@ import Legendre.Million
 #print axioms Legendre.Cofactor.holdsAt_iff
 #print axioms Legendre.Cofactor.conjecture_iff
 #print axioms Legendre.Density.rich_progressions_per_band
-#print axioms Legendre.Density.recurring_rich_progressions
-#print axioms Legendre.Density.fixed_step_many_primes
 #print axioms Legendre.holdsAt_up_to_1048576
 #print axioms Legendre.sharp_offset_up_to_1048576
 #print axioms Legendre.Height.distinct_large_factors
@@ -51,9 +49,16 @@ import Legendre.Million
 #print axioms Legendre.Density.rich_pairs_per_band
 #print axioms Legendre.Density.close_pairs_per_band
 #print axioms Legendre.Density.two_spacings
-#print axioms Legendre.Density.recurring_rich_pairs
-#print axioms Legendre.Density.recurring_two_spacings
-#print axioms Legendre.Density.bounded_step_many_primes
+#print axioms Legendre.Density.anchor_density
+#print axioms Legendre.Spectral.majorant_bias
+#print axioms Legendre.Oscillation.correlation
+#print axioms Legendre.Oscillation.cofactor_energy
+#print axioms Legendre.Oscillation.cofactor_bound
+#print axioms Legendre.Oscillation.prime_mask
+#print axioms Legendre.Oscillation.total_movement
+#print axioms Legendre.Oscillation.quiet_band
+#print axioms Legendre.Oscillation.power_runs
+#print axioms Legendre.Oscillation.consecutive_many_primes
 #print axioms Legendre.Profiles.square_mass
 #print axioms Legendre.Profiles.prime_rich_fourteenth
 #print axioms Legendre.Profiles.rich_fourteenth_density
@@ -135,3 +140,9 @@ import Legendre.Million
 #print axioms Legendre.Two.avoiding_all_P2
 #print axioms Legendre.Two.coprime_packet
 #print axioms Legendre.Two.coprime_squarefree_P2
+#print axioms Legendre.Density.weight_mean
+#print axioms Legendre.PairSieve.cross_bound
+#print axioms Legendre.PairSieve.staircase
+#print axioms Legendre.PairSieve.staircase_box
+#print axioms Legendre.Strip.stair_block
+#print axioms Legendre.Strip.stair_count
