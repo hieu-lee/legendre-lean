@@ -255,20 +255,22 @@ private lemma scale_large {x : ℕ} (hx : 4096 ≤ Nat.log 2 x + 2) : 1048576 �
   exact (Nat.pow_le_pow_right (by decide : 0 < 2)
     (by omega : 20 ≤ Nat.log 2 x)).trans (Nat.pow_log_le_self 2 h0)
 
-private lemma threshold_count {x a k : ℕ} (hx : 4096 ≤ Nat.log 2 x + 2)
-    (ha : a*k = 700) (hc : 40*a ≤ 224532) :
+private lemma threshold_count {x a k c : ℕ} (hx : 4096 ≤ Nat.log 2 x + 2)
+    (ha : ∀ u : ℕ, k*u < c*x → 700*u ≤ a*x) (hc : 40*a ≤ 224532) :
     67388*x ≤ 210000 + 56*a*x +
-      (224532-40*a) * (Chebyshev.richBlock x (2*x) k).card := by
+      (224532-40*a) * #{n ∈ Ico x (2*x) |
+        c*x ≤ k*(Nat.log 2 x+2)*(windowPrimes n).card} := by
   let L := Nat.log 2 x + 2
   have h0 := scale_large hx
   have he : 100 * (∑ n ∈ Ico x (2*x), Spectral.excess L n) ≤ x^2 :=
     Spectral.total_excess (by nlinarith) (by omega) le_rfl hx
   have hi : 700*L * (∑ n ∈ Ico x (2*x), ticket x n * (windowPrimes n).card) ≤
-      56*a*x^3 + (224532-40*a)*x^2*(Chebyshev.richBlock x (2*x) k).card + 6*x^3 := by
+      56*a*x^3 + (224532-40*a)*x^2*#{n ∈ Ico x (2*x) |
+        c*x ≤ k*(Nat.log 2 x+2)*(windowPrimes n).card} + 6*x^3 := by
     rw [mul_sum]
     calc
       _ ≤ ∑ n ∈ Ico x (2*x), (a*x*ticket x n +
-          (if x ≤ k*L*(windowPrimes n).card then (224532-40*a)*x^2 else 0) +
+          (if c*x ≤ k*L*(windowPrimes n).card then (224532-40*a)*x^2 else 0) +
           567*x*Spectral.excess L n) := by
         refine sum_le_sum fun n hn => ?_
         have ht' : ticket x n ≤ 81*x := by
@@ -283,15 +285,13 @@ private lemma threshold_count {x a k : ℕ} (hx : 4096 ≤ Nat.log 2 x + 2)
             Nat.mul_le_mul_right (Spectral.excess L n) ht', Nat.mul_le_mul_left (a*x) ht,
             congrArg (fun m => m*x^2) (Nat.sub_add_cancel hc)]
         · rename_i h
-          have hh := Nat.mul_le_mul_left a (le_of_not_ge h)
-          rw [← Nat.mul_assoc, ← Nat.mul_assoc,ha] at hh
+          have hh := ha (L*(windowPrimes n).card) (by rw [← mul_assoc]; exact lt_of_not_ge h)
           nlinarith only [Nat.mul_le_mul_right (ticket x n) hh,Nat.zero_le (x*Spectral.excess L n)]
       _ ≤ _ := by
         rw [sum_add_distrib, sum_add_distrib, ← mul_sum, ← sum_filter,
           sum_const, Nat.nsmul_eq_mul, ← mul_sum]
-        unfold Chebyshev.richBlock
         change _ ≤ 56*a*x^3 + (224532-40*a)*x^2 * #{n ∈ Ico x (2*x) |
-          x ≤ k*L*(windowPrimes n).card} + 6*x^3
+          c*x ≤ k*L*(windowPrimes n).card} + 6*x^3
         nlinarith only [Nat.mul_le_mul_left (a*x) (ticket_total (by omega : 37 ≤ x)),
           Nat.mul_le_mul_left x he,Nat.zero_le (x^3)]
   have hl := ticket_mass (by omega : 4096 ≤ x)
@@ -303,7 +303,8 @@ private lemma threshold_count {x a k : ℕ} (hx : 4096 ≤ Nat.log 2 x + 2)
 dyadic band meet the threshold of `x/(4(⌊log₂ x⌋+2))` primes. -/
 theorem prime_rich_fraction {x : ℕ} (hx : 4096 ≤ Nat.log 2 x + 2) :
     13*x < 50*(richWindows x).card := by
-  have h := threshold_count hx (by decide : 175*4=700) (by decide)
+  have h := threshold_count (k:=4) (a:=175) (c:=1) hx (by intro u h; omega) (by decide)
+  simp only [one_mul] at h
   change 67388*x ≤ 210000 + 56*175*x + (224532-40*175)*(richWindows x).card at h
   have := scale_large hx
   omega
@@ -312,7 +313,17 @@ theorem prime_rich_fraction {x : ℕ} (hx : 4096 ≤ Nat.log 2 x + 2) :
 of the square windows qualify in every sufficiently large dyadic band. -/
 theorem lower_threshold_density {x : ℕ} (hx : 4096 ≤ Nat.log 2 x + 2) :
     29*x < 100*(Chebyshev.richBlock x (2*x) 25).card := by
-  have h := threshold_count hx (by decide : 28*25=700) (by decide)
+  unfold Chebyshev.richBlock
+  have h := threshold_count (k:=25) (a:=28) (c:=1) hx (by intro u h; omega) (by decide)
+  simp only [one_mul] at h
+  have := scale_large hx
+  omega
+
+/-- Extra margin in the prime threshold for propagation to consecutive rows. -/
+theorem anchor_density {x : ℕ} (hx : 4096 ≤ Nat.log 2 x + 2) :
+    2509*x < 10000*#{n ∈ Ico x (2*x) |
+      12*x ≤ 35*(Nat.log 2 x+2)*(windowPrimes n).card} := by
+  have h := threshold_count (k:=35) (a:=240) (c:=12) hx (by intro u h; omega) (by decide)
   have := scale_large hx
   omega
 

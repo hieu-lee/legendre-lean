@@ -12,7 +12,7 @@ open Finset
 namespace Legendre.PairSieve
 open Density Rough
 
-private theorem power_floor {j : ℕ} (hj : 16 ≤ j) : 32*(j+1) ≤ 2^j := by
+theorem power_floor {j : ℕ} (hj : 16 ≤ j) : 32*(j+1) ≤ 2^j := by
   induction j,hj using Nat.le_induction with
   | base => decide
   | succ j _ ih => rw [pow_succ]; omega
@@ -88,6 +88,7 @@ theorem dyadic_rough_box {n j : ℕ} (ht : 100000 ≤ j) (hu : j ≤ Nat.log 2 n
   have hr : 512 ≤ r := by unfold r; omega
   have h₂ : 2^(132*r) ≤ (2:ℕ)^j := Nat.pow_le_pow_right (by decide) (by unfold r; omega)
   have h₃ := Nat.pow_le_of_le_log hn hu
-  exact convert_bound hr (by unfold r; omega) (rough_box (by omega) h₂ h₃ hs hR)
+  exact convert_bound hr (by unfold r; omega) (rough_box (by omega)
+    (h₂.trans h₃) ((Nat.pow_le_pow_right (by decide) (by omega)).trans h₂) h₃ hs hR)
 
 end Legendre.PairSieve

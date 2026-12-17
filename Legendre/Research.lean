@@ -212,27 +212,5 @@ theorem many_primes_in_some_window {x r k : ℕ}
   have hcap' := Nat.mul_le_mul_left (r + 1) hcap
   nlinarith only [hlo, hr, hmain, hcap']
 
-private theorem square_le_two_pow (r : ℕ) (hr : 4 ≤ r) : r ^ 2 ≤ 2 ^ r := by
-  induction r, hr using Nat.le_induction with
-  | base => decide
-  | succ r hr ih =>
-    rw [pow_succ (2 : ℕ) r]
-    nlinarith
-
-/-- Arbitrarily far out there are square windows with arbitrarily many
-distinct primes. In particular no fixed bound on the number of primes per
-window can hold beyond any cutoff. -/
-theorem exists_many_primes_gt (N k : ℕ) :
-    ∃ n : ℕ, N < n ∧ k < (windowPrimes n).card := by
-  let r := N + k + 4
-  have hr : 4 ≤ r := by dsimp [r]; omega
-  have hk : (k + 1) * (r + 1) < 2 ^ r := by
-    apply lt_of_lt_of_le _ (square_le_two_pow r hr)
-    have h : k + 2 ≤ r := by dsimp [r]; omega
-    nlinarith
-  have hnr : N < r := by dsimp [r]; omega
-  have hrx : r < 2 ^ r := Nat.lt_two_pow_self
-  obtain ⟨n, hxn, _, hcard⟩ := many_primes_in_some_window (by omega) le_rfl hk
-  exact ⟨n, (hnr.trans hrx).trans_le hxn, hcard⟩
 
 end Legendre

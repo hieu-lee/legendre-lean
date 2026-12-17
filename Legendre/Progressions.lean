@@ -2,11 +2,11 @@ import Legendre.BandDensity
 import Mathlib.Combinatorics.Additive.Corner.Roth
 
 /-!
-# Recurring arithmetic progressions of prime-rich square windows
+# Arithmetic progressions of prime-rich windows in every sufficiently large band
 
-A common step can be fixed *before* specifying the height and the required
-number of primes per window. For any requested scale s ≥ 1, this step may be
-chosen to be a multiple of s, bounded by an absolute constant times s.
+For any scale s ≥ 1, every sufficiently large dyadic band admits a step
+that is a multiple of s and is bounded by an absolute constant times s.
+For consecutive runs in selected bands, see Legendre.PrimeRuns.
 
 The progression is in the window **indices**, not in the prime witnesses.
 The constant from Roth's theorem is effective but enormous.
@@ -155,133 +155,5 @@ The bound B does not depend on either s or x. -/
 theorem rich_progressions_per_band {s x : ℕ} (hs : 0 < s) (hx : s * progressionBound ≤ x) :
     ∃ d ∈ Ioc 0 progressionBound, x ≤ 36 * progressionBound * (richStarts x (s*d)).card :=
   abundant_step bound_pos (Nat.le_succ _) hs hx
-
-/-- A single multiplier occurs at arbitrarily large dyadic scales.
-The multiplier is chosen before the lower bound on the exponent. -/
-private lemma fixed_multiplier {P : ℕ → ℕ → Prop} (B : ℕ)
-    (h : ∀ N : ℕ, ∃ d ∈ Ioc 0 B, ∃ r : ℕ, N ≤ r ∧ P d r) :
-    ∃ d ∈ Ioc 0 B, ∀ N : ℕ, ∃ r : ℕ, N ≤ r ∧ P d r := by
-  induction B with
-  | zero =>
-    obtain ⟨d,hd,_⟩ := h 0
-    simp at hd
-  | succ B ih =>
-    by_cases hlast : ∀ N : ℕ, ∃ r : ℕ, N ≤ r ∧ P (B+1) r
-    · exact ⟨B+1,mem_Ioc.mpr (by omega), hlast⟩
-    push Not at hlast
-    obtain ⟨N,hN⟩ := hlast
-    have hsmall : ∀ K : ℕ, ∃ d ∈ Ioc 0 B, ∃ r : ℕ, K ≤ r ∧ P d r := by
-      intro K
-      obtain ⟨d,hd,r,hr,hp⟩ := h (max K N)
-      have hne : d ≠ B+1 := by
-        intro he
-        subst d
-        exact hN r (by omega) hp
-      obtain ⟨hd0,hd1⟩ := mem_Ioc.mp hd
-      exact ⟨d,mem_Ioc.mpr (by omega),r,by omega,hp⟩
-    obtain ⟨d,hd,hr⟩ := ih hsmall
-    exact ⟨d,mem_Ioc.mpr ⟨(mem_Ioc.mp hd).1, (mem_Ioc.mp hd).2.trans (Nat.le_succ _)⟩,hr⟩
-
-/-- A fixed spacing occurs with positive proportion in arbitrarily high bands.
-For any s ≥ 1 it can be chosen to be a multiple of s, at most B*s, where
-B is the same explicit constant for all s. -/
-theorem recurring_rich_progressions (s : ℕ) (hs : 0 < s) :
-    ∃ d ∈ Ioc 0 progressionBound, ∀ N : ℕ, ∃ r : ℕ, N ≤ r ∧
-      2 ^ r ≤ 36 * progressionBound * (richStarts (2 ^ r) (s*d)).card := by
-  apply fixed_multiplier
-  intro N
-  let r := max N (s * progressionBound)
-  have hr : s * progressionBound ≤ 2 ^ r :=
-    (le_max_right _ _).trans (Nat.lt_two_pow_self.le)
-  obtain ⟨d,hd,h⟩ := rich_progressions_per_band hs hr
-  exact ⟨d,hd,r,le_max_left _ _,h⟩
-
-private lemma rich_many {r k n c y : ℕ} (hr : 2*c*k+4 ≤ r)
-    (hn : n ∈ Chebyshev.richBlock (2^r) y c) :
-    k < (windowPrimes n).card := by
-  have hs : ∀ j : ℕ, 4 ≤ j → j ^ 2 ≤ 2 ^ j := by
-    intro j hj
-    induction j, hj using Nat.le_induction with
-    | base => decide
-    | succ j hj ih =>
-      rw [pow_succ (2 : ℕ) j]
-      nlinarith
-  have hb : c*(r+2)*k < 2 ^ r := by
-    refine lt_of_lt_of_le ?_ (hs r (by omega))
-    nlinarith only [Nat.mul_le_mul_right (r+2) hr, Nat.zero_le r, Nat.zero_le (r^2)]
-  have hc := (mem_filter.mp hn).2
-  rw [Nat.log_pow (by decide : 1 < 2)] at hc
-  exact Nat.lt_of_mul_lt_mul_left (hb.trans_le hc)
-
-/-- There is a fixed positive step such that three square windows at that
-spacing simultaneously contain arbitrarily many primes, arbitrarily far out. -/
-theorem fixed_step_many_primes :
-    ∃ d : ℕ, 0 < d ∧ ∀ N k : ℕ, ∃ n : ℕ, N < n ∧
-      k < (windowPrimes n).card ∧ k < (windowPrimes (n+d)).card ∧
-      k < (windowPrimes (n+2*d)).card := by
-  obtain ⟨d,hd,h⟩ := recurring_rich_progressions 1 (by decide)
-  refine ⟨d,(mem_Ioc.mp hd).1,?_⟩
-  intro N k
-  obtain ⟨r, hr, hc⟩ := h (max N (8*k+4))
-  rw [one_mul] at hc
-  have hn : 0 < (richStarts (2^r) d).card :=
-    Nat.pos_of_mul_pos_left (lt_of_lt_of_le (by positivity) hc)
-  obtain ⟨n,hmem⟩ := card_pos.mp hn
-  obtain ⟨ha,hb,hc⟩ := mem_filter.mp hmem
-  have hnr := (mem_Ico.mp (mem_filter.mp ha).1).1
-  have hrk : 8*k+4 ≤ r := (le_max_right _ _).trans hr
-  exact ⟨n, ((le_max_left _ _).trans hr).trans_lt (Nat.lt_two_pow_self.trans_le hnr),
-    rich_many (c := 4) hrk ha, rich_many (c := 4) hrk hb, rich_many (c := 4) hrk hc⟩
-
-private lemma recurring_pairs {s B C Y : ℕ}
-    (h : ∀ {x : ℕ}, C*s ≤ x → 4096 ≤ Nat.log 2 x + 2 →
-      ∃ d ∈ Ioc 0 B, x < C * (richPairs x (Y*x) 25 (s*d)).card) :
-    ∃ d ∈ Ioc 0 B, ∀ N : ℕ, ∃ r : ℕ, N ≤ r ∧
-      2^r < C * (richPairs (2^r) (Y*2^r) 25 (s*d)).card := by
-  apply fixed_multiplier
-  intro N
-  let r := max N (max 4096 (C*s))
-  have hr : C*s ≤ 2^r :=
-    ((le_max_right _ _).trans (le_max_right _ _)).trans (Nat.lt_two_pow_self.le)
-  have hl : 4096 ≤ Nat.log 2 (2^r) + 2 := by
-    rw [Nat.log_pow (by decide : 1 < 2)]
-    unfold r
-    omega
-  obtain ⟨d,hd,h⟩ := h hr hl
-  exact ⟨d,hd,r,le_max_left _ _,h⟩
-
-/-- For every step scale, a single spacing from its first three multiples
-recurs with positive proportion in arbitrarily high dyadic bands. -/
-theorem recurring_rich_pairs (s : ℕ) :
-    ∃ d ∈ Ioc 0 3, ∀ N : ℕ, ∃ r : ℕ, N ≤ r ∧
-      2^r < 100 * (richPairs (2^r) (2*2^r) 25 (s*d)).card :=
-  recurring_pairs close_pairs_per_band
-
-/-- On widening the block to five dyadic bands, a single one of the first
-two spacings suffices, again chosen before the requested height. -/
-theorem recurring_two_spacings (s : ℕ) :
-    ∃ d ∈ Ioc 0 2, ∀ N : ℕ, ∃ r : ℕ, N ≤ r ∧
-      2^r < 200 * (richPairs (2^r) (32*2^r) 25 (s*d)).card :=
-  recurring_pairs two_spacings
-
-/-- There is a fixed positive multiple of `s`, at most `2s`, for which
-both square windows contain arbitrarily many primes, arbitrarily far out.
-For `s=1` the fixed gap between their indices is at most two. -/
-theorem bounded_step_many_primes (s : ℕ) (hs : 0 < s) :
-    ∃ d : ℕ, 0 < d ∧ s ∣ d ∧ d ≤ 2*s ∧ ∀ N k : ℕ, ∃ n : ℕ, N < n ∧
-      k < (windowPrimes n).card ∧ k < (windowPrimes (n+d)).card := by
-  obtain ⟨d,hd,h⟩ := recurring_two_spacings s
-  obtain ⟨hd0,hd2⟩ := mem_Ioc.mp hd
-  refine ⟨s*d, Nat.mul_pos hs hd0, dvd_mul_right _ _,
-    (Nat.mul_le_mul_left s hd2).trans_eq (Nat.mul_comm _ _), ?_⟩
-  intro N k
-  obtain ⟨r, hr, hc⟩ := h (max N (50*k+4))
-  have hn := Nat.pos_of_mul_pos_left (lt_of_le_of_lt (Nat.zero_le _) hc)
-  obtain ⟨n,hmem⟩ := card_pos.mp hn
-  obtain ⟨ha,hb⟩ := mem_filter.mp hmem
-  have hnr := (mem_Ico.mp (mem_filter.mp ha).1).1
-  have hrk : 50*k+4 ≤ r := (le_max_right _ _).trans hr
-  exact ⟨n, ((le_max_left _ _).trans hr).trans_lt (Nat.lt_two_pow_self.trans_le hnr),
-    rich_many (c := 25) hrk ha, rich_many (c := 25) hrk hb⟩
 
 end Legendre.Density

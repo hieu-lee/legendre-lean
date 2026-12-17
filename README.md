@@ -26,17 +26,17 @@ build may require network access to fetch Lean and Mathlib.
   record for computer verification.
 - `Legendre/Reduction.lean` proves exact and sufficient conditions on
   consecutive prime gaps, including the implication from Andrica's bound.
-- `Legendre/Research.lean` proves that arbitrarily late square intervals
-  contain arbitrarily many primes.
+- [PrimeRuns](Legendre/PrimeRuns.lean) proves that, however far out you
+  start, there are arbitrarily long runs of **consecutive** square windows
+  with arbitrarily many primes in every window.
 - `Legendre/Density.lean` controls the prime count in each window using
   `Legendre/Selberg.lean`. `Legendre/BandDensity.lean` combines this with a
   lower bound on the total number of primes in a block.
 - `Legendre/Cofactor.lean` gives an exact prime-count identity from
   Möbius inversion, without assuming a prime-distribution estimate.
-- `Legendre/Progressions.lean` proves that one fixed positive step works
-  for arbitrarily late triples of square windows containing as many primes
-  as requested in each window. For pairs a single fixed step of **one or
-  two** suffices. These are gaps in window indices, not between primes.
+- [Progressions](Legendre/Progressions.lean) proves a different guarantee:
+  many triples at a bounded common spacing in **every** sufficiently
+  large band. The spacing is between window indices, not prime witnesses.
 - [State of the art](docs/state-of-the-art.md) reports external work separately
   from what this repository verifies.
 - [OpenAI math source review](docs/openai-math.md) identifies the exact
@@ -76,6 +76,12 @@ upload, while protected-`master` status checks control what can land.
 
 ## Theoretical square-window bounds
 
+- **Consecutive runs in selected bands.** For any integers `d ≥ 1` and
+  `N ≥ 0`, there are `j, K > N` with `(j+2)^d ≤ K^(4d+1)`. Put `x = 2^j`.
+  More than `x/4` indices in `[x,2x)` start a run of `K` consecutive
+  windows in the band, each with at least `x / (3(j+2))` primes. Runs may
+  overlap. This does **not** assert the same for every band or window.
+  See [the proof](docs/prime-rich-windows.md#consecutive-runs-in-selected-bands).
 - `BandDensity` proves that at least one in 18 windows in every index
   block `[x, 2x)` contains at least `x / (4(⌊log₂ x⌋ + 2))` primes.
   The fraction exceeds 1/11 for `x ≥ 4096`. For `L = ⌊log₂ x⌋ + 2 ≥ 4096`
@@ -116,64 +122,70 @@ small prime certificates, with no extension of the finite search.
 [SharpWindow](Legendre/SharpWindow.lean) also gives squarefree counts
 at a variable dyadic cutoff, starting at `n = 32,768`.
 
-### Counts in sufficiently large windows
+### Counts with an explicit cutoff
 
-Write `Pⱼ` for an integer with **at most** `j` prime factors, counted with
+Put `t = ⌊log₂ n⌋`. Unless a higher threshold is specified, the results in
+this section hold for **every `t ≥ 10¹⁰`**, equivalently `n ≥ 2^(10¹⁰)`.
+This is a theoretical bound, far beyond the finite certificates. Write
+`Pⱼ` for an integer with **at most** `j` prime factors, counted with
 multiplicity.
 
 - [Two](Legendre/Two.lean) (`Legendre.Two.many_squarefree_P2`):
-  every sufficiently large open square window contains at least
-  **`n / (6 ⌊log₂ n⌋)` squarefree P₂s**. Every prime factor is greater
-  than `n^(1/3)`. None has a divisor in `(n/C, Cn]`, where
-  `C = 2^⌊⌊log₂ n⌋ / 42500⌋`. A qualifying integer can be a prime or a
-  product of two distinct primes. The direct witness is `eventual_squarefree_P2`.
-- The same candidates can also avoid a chosen family of primes up to
-  `n^(3/4)`, with at least `n(t−70L)/(6t²)` remaining, where
-  `t = ⌊log₂ n⌋` and `L = ∑ ⌊log₂ p⌋/p` over the family
-  (`avoiding_squarefree_P2`). For example, at least
-  `n / (12 ⌊log₂ n⌋)` remain when avoiding the primes in any band
-  `(2^l, 2^u]` with `0 ≤ l ≤ u`, `4u ≤ 3⌊log₂ n⌋`, and
-  `142(u−l) ≤ ⌊log₂ n⌋` (`avoiding_band_P2`).
+  every open square window contains at least
+  **`n / (4t)` squarefree P₂s**. Every prime factor is greater than
+  `n^(1/3)`. None has a divisor in `(n/C, Cn]`, where
+  `C = 2^⌊t / 10000⌋` and `C^10001 > n`. A qualifying integer can be a
+  prime or a product of two distinct primes. The direct witness is
+  `eventual_squarefree_P2`.
+- [Two](Legendre/Two.lean) also counts candidates avoiding two chosen
+  prime families `P` up to `n^(3/4)` and `Q` up to `n^(5/13)`. At least
+  `n(t−48L(P)−21L(Q))/(4t²)` remain, where `L(S) = ∑_{p∈S} ⌊log₂ p⌋/p`
+  (`avoiding_squarefree_P2`). In particular, at least `n/(8t)` remain
+  after excluding all primes in `(2^l, 2^u]` with `0 ≤ l ≤ u` and either
+  `4u ≤ 3t, 97(u−l) ≤ t` or `13u ≤ 5t, 43(u−l) ≤ t` (`avoiding_band_P2`).
   [AnyMask](Legendre/AnyMask.lean) extends the bound to primes up to
   `Cn`, with a separate price for factors above `n^(3/4)`.
 - [Coprime](Legendre/Coprime.lean) (`coprime_squarefree_P2`):
-  at least **`n / (139t)`** of the same P₂s have every prime factor
-  greater than **`n^(347/1000)`**. Among them one can choose more than
-  `n^(347/1000) / 3058` pairwise coprime integers. The theorem permits
-  any rational exponent in `[1/3, 73/210)` with adjusted constants.
+  at least **`n / (33t)`** of the same P₂s have every prime factor
+  greater than **`n^(3/8)`**. Among them one can choose more than
+  `n^(3/8) / 363` pairwise coprime integers. The theorem permits
+  any rational exponent in `[1/3, 8/21)` with adjusted constants and
+  an explicit parameter-dependent threshold.
 - [Balanced](Legendre/Balanced.lean) (`avoiding_shells_P2`):
-  write `t = ⌊log₂ n⌋`. Choose **any** set of at most `t / 2760`
-  indices `0 ≤ j ≤ t`. At least `n / (12t)` of the same P₂s avoid
-  every prime in all the chosen bins `(2^j, 2^(j+1)]`.
+  choose **any** set of at most `t / 744` indices `0 ≤ j ≤ t`.
+  At least `n / (8t)` of the same P₂s avoid every prime in all the
+  chosen bins `(2^j, 2^(j+1)]`.
 - [PowerSplit](Legendre/PowerSplit.lean) (`power_split`):
-  for positive integers `a,b` with `1/b + 202/a < 1/6`, at least
-  `n / (bt)` of the same P₂s are **prime or split as** `pq` with
-  `p < n^(1−1/a)` and `q > n^(1+1/a)`. For instance, take
-  `(a,b) = (1220,1000)` or `(1430,40)`.
+  for positive integers `a,b` with
+  `1/b + 93·max(1/a − 1/10000, 0) < 1/4`, at least `n / (bt)` of
+  the same P₂s are **prime or split as** `pq` with `p < n^(1−1/a)`
+  and `q > n^(1+1/a)` beyond an explicit parameter-dependent cutoff.
+  The examples `(a,b) = (359,5000)` and `(400,40)` both work for
+  `t ≥ 10¹⁰`.
 
 The other bounds also control subintervals and residue classes.
 For a reduced class `r mod q` with `q > 0`, consider an
 interval `(a, a + xq]` inside the open square window. It contains exactly
 `x` positions in that class. The bounds below are uniform in the starting
-point, modulus and residue once `n` is sufficiently large.
+point, modulus and residue for `t ≥ 10¹⁰`.
 
 - [Richert](Legendre/Richert.lean) (`short_squarefree_P3_mod`):
-  if `n^8 ≤ x^11`, at least `x / (24 ⌊log₂ x⌋)` positions are squarefree
+  if `n^13 ≤ x^18`, at least `x / (20 ⌊log₂ x⌋)` positions are squarefree
   P₃s whose prime divisors all exceed `n^(1/7)`. In particular, for every
-  `q^11 ≤ n^3`, each reduced class in the **full** square window contains
-  at least `n / (24 q ⌊log₂(2n)⌋)` such numbers (`residue_squarefree_P3`).
+  `q^18 ≤ n^5`, each reduced class in the **full** square window contains
+  at least `n / (20 q ⌊log₂(2n)⌋)` such numbers (`residue_squarefree_P3`).
 - [Unbalanced](Legendre/Unbalanced.lean) (`large_factor_P3_mod`):
-  if `n^15 ≤ x^16`, at least `x / (13 ⌊log₂ x⌋)` positions are squarefree
+  if `n^13 ≤ x^14`, at least `x / (8 ⌊log₂ x⌋)` positions are squarefree
   P₃s with all prime factors above `n^(1/11)` and **one above `x^(33/34)`**.
 - The second [Unbalanced](Legendre/Unbalanced.lean) bound
   (`sparse_factor_P3_mod`) requires only `n^11 ≤ x^14`. At least
-  `x / (49 ⌊log₂ x⌋)` positions are squarefree P₃s with all prime factors
+  `x / (16 ⌊log₂ x⌋)` positions are squarefree P₃s with all prime factors
   above `n^(1/8)` and **at most one at or below `x^(4/5)`**.
   Thus if there are three prime factors then two exceed `x^(4/5)`.
   Each bound applies with `x = n` to either half of a square window.
 - [Four](Legendre/Four.lean) (`many_squarefree_four`):
-  if `n^99 ≤ x^100`, at least `x / (20 ⌊log₂ n⌋)` positions are squarefree
-  P₄s whose prime divisors all exceed `n^(10/21)`. This requires more
+  if `n^99 ≤ x^100`, at least `x / (7 ⌊log₂ n⌋)` positions are squarefree
+  P₄s whose prime divisors all exceed `n^(31/65)`. This requires more
   positions but gives a substantially larger least prime factor.
 
 These results neither produce a prime in every window nor extend the

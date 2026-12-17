@@ -25,7 +25,7 @@ instance (n a m : ℕ) : Decidable (PowerSplit n a m) := by
 def splitValues (n a : ℕ) := (good n).filter (PowerSplit n a)
 
 private def lowerBin (t a : ℕ) := t - t/a - 1
-private def bins (t a : ℕ) := Icc (lowerBin t a) t
+private def bins (t a : ℕ) := Icc (lowerBin t a) (t-t/10000)
 
 private theorem lower_bound {t a : ℕ} (ht : 0 < t) (ha : 1 < a) :
     lowerBin t a * a < t*(a-1) := by
@@ -38,7 +38,7 @@ private theorem lower_bound {t a : ℕ} (ht : 0 < t) (ha : 1 < a) :
   omega
 
 private theorem smaller_prime {n p a : ℕ} (hn : 0 < n) (ht : 0 < Nat.log 2 n)
-    (ha : 1 < a) (hp : p.Prime) (hu : p ≤ n)
+    (ha : 1 < a) (hp : p.Prime) (hu : p ≤ n/Strip.radius n (2*n))
     (hf : p ∉ (bins (Nat.log 2 n) a).biUnion (fun j => shell j (j+1))) :
     p^a < n^(a-1) := by
   let t := Nat.log 2 n
@@ -48,8 +48,13 @@ private theorem smaller_prime {n p a : ℕ} (hn : 0 < n) (ht : 0 < Nat.log 2 n)
     let j := Nat.log 2 (p-1)
     have hp0 := hp.one_lt
     have hj₁ : l ≤ j := Nat.le_log_of_pow_le (by decide) (by omega)
-    have hj₂ : j ≤ t := Nat.log_mono_right (by omega)
     have hp₁ : 2^j ≤ p-1 := Nat.pow_log_le_self _ (by omega)
+    have hj₂ : j ≤ t-t/10000 := by
+      rw [Strip.full_radius hn,Nat.le_div_iff_mul_le (by positivity)] at hu
+      have hh := (Nat.mul_le_mul_right _ (hp₁.trans (Nat.sub_le p 1))).trans hu
+      rw [←pow_add] at hh
+      have : j+t/10000 ≤ t := Nat.le_log_of_pow_le (by decide) hh
+      omega
     have hp₂ : p-1 < 2^(j+1) := Nat.lt_pow_succ_log_self (by decide) _
     exact hf (mem_biUnion.mpr ⟨j,mem_Icc.mpr ⟨hj₁,hj₂⟩,
       mem_filter.mpr ⟨mem_Ioc.mpr ⟨by omega,by omega⟩,hp⟩⟩)
@@ -73,7 +78,11 @@ private theorem surviving_pair {n m a : ℕ} (hn : 0 < n) (ht : 0 < Nat.log 2 n)
   have hp' : m.minFac ≤ n := by
     have hs := (Nat.minFac_sq_le_self hm0 h).trans_lt hu
     exact Nat.le_of_lt_succ ((Nat.pow_lt_pow_iff_left (by decide : 2 ≠ 0)).mp hs)
-  have hc := smaller_prime hn ht ha hp hp' (fun hs => hf _ hs hd)
+  have hcut : m.minFac ≤ n/Strip.radius n (2*n) := by
+    by_contra! hsmall
+    have hr : 0 < Strip.radius n (2*n) := by unfold Strip.radius; positivity
+    exact hg.2.2.2 _ (mem_Ioc.mpr ⟨hsmall,hp'.trans (Nat.le_mul_of_pos_left n hr)⟩) hd
+  have hc := smaller_prime hn ht ha hp hcut (fun hs => hf _ hs hd)
   have hmem := (Nat.mem_primeFactorsList hm0.ne').mpr ⟨hp,hd⟩
   have he := List.prod_erase hmem
   rw [Nat.prod_primeFactorsList hm0.ne'] at he
@@ -99,57 +108,57 @@ private theorem surviving_pair {n m a : ℕ} (hn : 0 < n) (ht : 0 < Nat.log 2 n)
         _ = _ := by rw [←pow_add,←pow_mul]; congr 1; omega
     exact (Nat.pow_lt_pow_left hl (by omega : a ≠ 0)).not_ge htop
 
-private theorem eligibility {t a : ℕ} (ht : 1000 ≤ t) (ha : 1212 < a) :
-    ∀ j ∈ bins t a, j ≤ t ∧ (230 ≤ 202 ∨ 201*t^2 ≤ j^2*202) := by
-  intro j hj
-  obtain ⟨hl,hu⟩ := mem_Icc.mp hj
-  refine ⟨hu,Or.inr ?_⟩
-  have hh : 499*t ≤ 500*j := by
-    have hv : 1000 ≤ a := by omega
-    have hs := Nat.div_le_div_left (a:=t) hv (by decide : 0 < 1000)
-    unfold lowerBin at hl
-    omega
-  linarith only [Nat.pow_le_pow_left hh 2, Nat.zero_le (j^2)]
+private theorem bin_price (t a : ℕ) :
+    a*10000*(bins t a).card ≤ (10000-a)*t + 3*a*10000 := by
+  by_cases h : lowerBin t a ≤ t-t/10000
+  · have hh : (bins t a).card + t/10000 ≤ t/a+2 := by
+      rw [bins,Nat.card_Icc]
+      unfold lowerBin at *
+      omega
+    linarith only [Nat.mul_le_mul_left (a*10000) hh,
+      Nat.mul_le_mul_left 10000 (Nat.mul_div_le t a),
+      Nat.mul_le_mul_left a (Nat.lt_div_mul_add (a:=t) (by decide : 0 < 10000)),
+      Nat.mul_le_mul_right t (by omega : 10000 ≤ a+(10000-a))]
+  · rw [bins,Icc_eq_empty_of_lt (lt_of_not_ge h),card_empty,mul_zero]
+    exact Nat.zero_le _
 
-private theorem split_price {t n a b y : ℕ} (ha : 1212 < a) (ht : 2424*a*b ≤ t)
-    (ht' : 0 < t) (hc : 1212*b+6*a < a*b)
-    (h : n*t ≤ 6*t^2*y + 6*n*202*(bins t a).card) :
-    n ≤ b*t*y := by
-  have hh : (bins t a).card ≤ t/a+2 := by
-    rw [bins,Nat.card_Icc,lowerBin]
-    generalize t/a = q
-    omega
-  have he : a*(bins t a).card ≤ t+2*a := by
-    refine (Nat.mul_le_mul_left _ hh).trans ?_
-    rw [mul_add,mul_comm a 2]
-    exact Nat.add_le_add_right (Nat.mul_div_le t a) _
-  apply Nat.le_of_mul_le_mul_left _ (show 0 < 6*a*t by positivity)
-  have hc' : 1212*b+6*a+1 ≤ a*b := hc
-  linarith only [Nat.mul_le_mul_left (a*b) h, Nat.mul_le_mul_left (1212*n*b) he,
-    Nat.mul_le_mul_left (n*t) hc', Nat.mul_le_mul_left n ht]
-
-/-- For every pair of positive integers a,b with 1/b + 202/a < 1/6,
-at least n/(b floor(log₂ n)) values in every sufficiently large window
-are prime or split as p q with p < n^(1−1/a), q > n^(1+1/a). Each
-is squarefree with all prime factors greater than n^(1/3). -/
-theorem power_split {a b : ℕ} (hc : 1212*b+6*a < a*b) :
-    ∃ N : ℕ, ∀ n ≥ N, n ≤ b*Nat.log 2 n*(splitValues n a).card := by
-  obtain ⟨T,h⟩ := avoiding_shells_cost
-  refine ⟨2^(T+1000+2424*a*b),?_⟩
-  intro n hn
-  have ht := Nat.le_log_of_pow_le (by decide : 1 < 2) hn
-  have hn' : 0 < n := lt_of_lt_of_le (by positivity) hn
-  have ha : 1212 < a := by
+/-- For every pair of positive integers a,b with
+1/b + 93·max(1/a − 1/10000, 0) < 1/4, at least n/(b floor(log₂ n))
+values in each window past the explicit threshold are prime or split as
+p q with p < n^(1−1/a), q > n^(1+1/a). Each is squarefree with all
+prime factors greater than n^(1/3). The second threshold term covers
+rounding at the two ends of the interval of deleted bins. -/
+theorem power_split {a b : ℕ} (hc : 372*b*(10000-a)+4*a*10000 < a*b*10000)
+    (n : ℕ) (hn : max effective
+      (1116*a*b*10000 / (a*b*10000 - (372*b*(10000-a)+4*a*10000)) + 1) ≤ Nat.log 2 n) :
+    n ≤ b*Nat.log 2 n*(splitValues n a).card := by
+  obtain ⟨heff,ht⟩ := max_le_iff.mp hn
+  have ht' : 0 < Nat.log 2 n := lt_of_lt_of_le (by decide : 0 < effective) heff
+  have hn' : 0 < n := Nat.pos_of_ne_zero (by intro h; simp [h] at ht')
+  have ha : 1 < a := by
     by_contra! h
-    have := Nat.mul_le_mul_right b h
-    omega
+    linarith only [hc,Nat.mul_le_mul_right b h,
+      Nat.mul_le_mul_left b (by omega : 9999 ≤ 10000-a),Nat.zero_le a,Nat.zero_le b]
   have hsub : avoiding n ((bins (Nat.log 2 n) a).biUnion fun j => shell j (j+1)) ⊆
       splitValues n a := by
     intro m hm
     obtain ⟨hg,hf⟩ := mem_filter.mp hm
-    exact mem_filter.mpr ⟨hg,surviving_pair hn' (by omega) (by omega) hg hf⟩
-  have hcost := h n (by omega) _ _ (eligibility (by omega) ha)
-  exact (split_price ha (by omega) (by omega) hc hcost).trans
-    (Nat.mul_le_mul_left _ (card_le_card hsub))
+    exact mem_filter.mpr ⟨hg,surviving_pair hn' ht' ha hg hf⟩
+  have h := avoiding_shells_cost n heff (bins (Nat.log 2 n) a)
+    (fun _ hj => (mem_Icc.mp hj).2.trans (Nat.sub_le _ _))
+  let t := Nat.log 2 n
+  have hprice : 1116*a*b*10000 +
+      (372*b*(10000-a)+4*a*10000)*t ≤ a*b*10000*t := by
+    have hh := (Nat.div_lt_iff_lt_mul (Nat.sub_pos_of_lt hc)).mp
+      (show 1116*a*b*10000 / (a*b*10000 - (372*b*(10000-a)+4*a*10000)) < t from ht)
+    rw [Nat.mul_sub] at hh
+    rw [mul_comm _ t,mul_comm (a*b*10000) t]
+    omega
+  refine le_trans ?_ (Nat.mul_le_mul_left _ (card_le_card hsub))
+  apply Nat.le_of_mul_le_mul_left _ (show 0 < 4*a*10000*t by unfold t; positivity)
+  unfold t at *
+  linarith only [Nat.mul_le_mul_left (a*b*10000) h,
+    Nat.mul_le_mul_left (372*n*b) (bin_price (Nat.log 2 n) a),
+    Nat.mul_le_mul_left n hprice]
 
 end Legendre.Two

@@ -24,7 +24,7 @@ private theorem active_of_dvd {n p m : ℕ}
   have hc : 0 < Strip.radius n (2*n) := by unfold Strip.radius; positivity
   exact hsep p (mem_Ioc.mpr ⟨(Nat.div_lt_iff_lt_mul hc).mpr (by rwa [mul_comm]),hu⟩) hd
 
-private theorem upper_factor {n p : ℕ} (hn : 0 < n) (ht : 100000000000 ≤ Nat.log 2 n)
+private theorem upper_factor {n p : ℕ} (hn : 0 < n) (ht : 10000000000 ≤ Nat.log 2 n)
     (hp : p.Prime) (hl : n^3 < p^4) (hu : Strip.radius n (2*n)*p ≤ n) :
     6 * (((good n).filter (p ∣ ·)).card:ℚ) ≤
       35 * n * (1 / ((p:ℚ)*↑(Nat.log 2 n-Nat.log 2 p))) := by
@@ -35,7 +35,7 @@ private theorem upper_factor {n p : ℕ} (hn : 0 < n) (ht : 100000000000 ≤ Nat
   have hp' := Nat.pow_log_le_self 2 hp.pos.ne'
   have hp₁ := Nat.lt_pow_succ_log_self (by decide : 1 < 2) p
   rw [Strip.full_radius hn] at hu
-  have hj : t/42500+j ≤ t := by
+  have hj : t/10000+j ≤ t := by
     refine Nat.le_log_of_pow_le (by decide : 1 < 2) ?_
     rw [pow_add]
     exact (Nat.mul_le_mul_left _ hp').trans hu
@@ -70,26 +70,27 @@ private theorem upper_factor {n p : ℕ} (hn : 0 < n) (ht : 100000000000 ≤ Nat
 /-- Every prime through Cn may be prescribed, including any prime up to n.
 Free exclusions below the least-factor floor and inside the central
 band are omitted from both sums. The family may depend on the window. -/
-theorem avoiding_all_P2 :
-    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ P : Finset ℕ,
+theorem avoiding_all_P2 (n : ℕ) (heff : effective ≤ Nat.log 2 n) :
+    ∀ P : Finset ℕ,
       (∀ p ∈ P, p.Prime ∧ p ≤ Strip.radius n (2*n)*n) →
       let t := (Nat.log 2 n : ℚ)
-      let L := (active n P).filter (fun p => p^4 ≤ n^3)
-      (n:ℚ)*(t-70*logMass L-35*t^2*upperMass n P) ≤ 6*t^2*(avoiding n P).card := by
-  obtain ⟨N,h⟩ := avoiding_squarefree_P2
-  refine ⟨N+2^(N+100000000000),?_⟩
-  intro n hn P hp t L
+      let L := (active n P).filter (fun p => p^4 ≤ n^3 ∧ n^5 < p^13)
+      let Q := (active n P).filter (fun p => p^13 ≤ n^5)
+      (n:ℚ)*(t-48*logMass L-21*logMass Q-(70/3)*t^2*upperMass n P) ≤ 4*t^2*(avoiding n P).card := by
+  intro P hp t L Q
   let U := (active n P).filter (fun p => n^3 < p^4)
   let F := fun p : ℕ => (good n).filter (p ∣ ·)
-  have hn' : 2^(N+100000000000) ≤ n := (Nat.le_add_left _ _).trans hn
-  have hn0 := (Nat.pow_pos (by decide : 0 < 2)).trans_le hn'
-  have ht : 100000000000 ≤ Nat.log 2 n := (Nat.le_add_left _ N).trans
-    (Nat.le_log_of_pow_le (by decide : 1 < 2) hn')
-  have hl := h n ((Nat.le_add_right _ _).trans hn) L (by
+  have hn0 : 0 < n := lt_of_lt_of_le (by decide : 0 < 2)
+    (Nat.log_pos_iff.mp (lt_of_lt_of_le (by decide) heff)).1
+  have ht : 10000000000 ≤ Nat.log 2 n := le_trans (by decide) heff
+  have hl := avoiding_squarefree_P2 n heff L Q (by
+    intro p hl
+    obtain ⟨ha,hp'⟩ := mem_filter.mp hl
+    exact ⟨(hp p (mem_filter.mp ha).1).1,hp'.1⟩) (by
     intro p hl
     obtain ⟨ha,hp'⟩ := mem_filter.mp hl
     exact ⟨(hp p (mem_filter.mp ha).1).1,hp'⟩)
-  have hcov : avoiding n L ⊆ avoiding n P ∪ U.biUnion F := by
+  have hcov : avoiding n (L ∪ Q) ⊆ avoiding n P ∪ U.biUnion F := by
     intro m hm
     obtain ⟨hg,hfree⟩ := mem_filter.mp hm
     by_cases h : ∀ p ∈ P, ¬p ∣ m
@@ -98,10 +99,15 @@ theorem avoiding_all_P2 :
     obtain ⟨p,hp',hd⟩ := h
     have ha : p ∈ active n P := mem_filter.mpr
       ⟨hp',active_of_dvd hg (hp p hp').1 hd (hp p hp').2⟩
-    have hu : n^3 < p^4 := lt_of_not_ge (fun hh => hfree _ (mem_filter.mpr ⟨ha,hh⟩) hd)
+    have hu : n^3 < p^4 := by
+      by_contra! hh
+      refine hfree p (mem_union.mpr ?_) hd
+      rcases le_or_gt (p^13) (n^5) with h|h
+      · exact Or.inr (mem_filter.mpr ⟨ha,h⟩)
+      · exact Or.inl (mem_filter.mpr ⟨ha,hh,h⟩)
     exact mem_union_right _ (mem_biUnion.mpr
       ⟨p,mem_filter.mpr ⟨ha,hu⟩,mem_filter.mpr ⟨hg,hd⟩⟩)
-  have hc : ((avoiding n L).card:ℚ) ≤
+  have hc : ((avoiding n (L ∪ Q)).card:ℚ) ≤
       (avoiding n P).card + ∑ p ∈ U, ((F p).card:ℚ) := by
     exact_mod_cast (card_le_card hcov).trans
       ((card_union_le _ _).trans (Nat.add_le_add_left card_biUnion_le _))
@@ -112,7 +118,7 @@ theorem avoiding_all_P2 :
     obtain ⟨h,h₁⟩ := mem_filter.mp h
     obtain ⟨hp',_,h₂⟩ := mem_filter.mp h
     exact upper_factor hn0 ht (hp p hp').1 h₁ h₂
-  change (n:ℚ)*(t-70*logMass L) ≤ 6*t^2*(avoiding n L).card at hl
+  change (n:ℚ)*(t-48*logMass L-21*logMass Q) ≤ 4*t^2*(avoiding n (L ∪ Q)).card at hl
   linarith only [hl,mul_le_mul_of_nonneg_left hc (sq_nonneg t),
     mul_le_mul_of_nonneg_left hu (sq_nonneg t)]
 

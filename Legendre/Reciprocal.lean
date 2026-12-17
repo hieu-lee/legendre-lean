@@ -213,6 +213,25 @@ theorem second_derivative {U a b : ℕ} (hU : 0 < U) (ha : U ≤ a) (hb : b ≤ 
   apply le_of_eq
   field_simp
 
+private theorem low_cell {U a b : ℕ} (hU : 0 < U)
+    (ha : U ≤ a) (hb : b ≤ 2*U) {L : ℝ} (hL : 0 < L) (h : 2*L ≤ U) :
+    ‖∑ u ∈ Ioc a b, e (L * U / u)‖ ≤ 2/(L/(6*U)) := by
+  have hp : (0:ℝ) < U := by exact_mod_cast hU
+  refine middle (k:=0) hL (by positivity) hU ha hb ?_
+  intro u
+  simp only [Nat.cast_zero,sub_zero]
+  refine ⟨fun hu => ⟨hu, ?_, ?_⟩,fun h => h.1⟩
+  · obtain ⟨hl,hh⟩ := mem_Ioc.mp hu
+    have h₁ : (u:ℝ) ≤ 2*U := by exact_mod_cast hh.trans hb
+    have h₂ : (1:ℝ) ≤ U := by exact_mod_cast hU
+    have h₃ := (hU.trans_le ha).trans hl
+    rw [drop_eq _ _ h₃]
+    field_simp
+    nlinarith only [mul_le_mul h₁ (by linarith : (u:ℝ)+1 ≤ 3*U)
+      (by positivity) (by positivity)]
+  · refine (drop_range hL hU (ha.trans (mem_Ioc.mp hu).1.le)).2.trans ?_
+    field_simp
+    linarith
 
 /-- Reciprocal wave in a frequency band. Small drops use the zero
 Kusmin–Landau cell directly; on larger drops the second derivative suffices. -/
@@ -223,23 +242,7 @@ theorem band_phase {U F a b : ℕ} (hU : 0 < U) (hF : 0 < F)
   have hp : (0:ℝ) < U := by exact_mod_cast hU
   have hL : 0 < L := by linarith only [hlo,show (0:ℝ) < (F:ℝ)^2 by positivity]
   rcases le_total (2*L) (U:ℝ) with h|h
-  · have hc : ‖∑ u ∈ Ioc a b, e (L * U / u)‖ ≤ 2/(L/(6*U)) := by
-      refine middle (k:=0) hL (by positivity) hU ha hb ?_
-      intro u
-      simp only [Nat.cast_zero,sub_zero]
-      refine ⟨fun hu => ⟨hu, ?_, ?_⟩,fun h => h.1⟩
-      · obtain ⟨hl,hh⟩ := mem_Ioc.mp hu
-        have h₁ : (u:ℝ) ≤ 2*U := by exact_mod_cast hh.trans hb
-        have h₂ : (1:ℝ) ≤ U := by exact_mod_cast hU
-        have h₃ := (hU.trans_le ha).trans hl
-        rw [drop_eq _ _ h₃]
-        field_simp
-        nlinarith only [mul_le_mul h₁ (by linarith : (u:ℝ)+1 ≤ 3*U)
-          (by positivity) (by positivity)]
-      · refine (drop_range hL hU (ha.trans (mem_Ioc.mp hu).1.le)).2.trans ?_
-        field_simp
-        linarith
-    refine hc.trans ?_
+  · refine (low_cell hU ha hb hL h).trans ?_
     field_simp
     linarith
   · have hX : 0 < √L := Real.sqrt_pos.mpr hL
@@ -253,5 +256,36 @@ theorem band_phase {U F a b : ℕ} (hU : 0 < U) (hF : 0 < F)
     refine (second_derivative hU ha hb hL).trans ?_
     rw [le_div_iff₀ (by positivity)]
     linarith only [h₂,mul_le_mul_of_nonneg_right h₁ (show 0 ≤ (F:ℝ)^2 by positivity)]
+
+/-- A uniform estimate in a whole frequency band. At low frequencies,
+the phase increments stay strictly inside the first cell, so that the
+first derivative pays less than the second-derivative tail would. -/
+theorem frequency_band {U a b : ℕ} (hU : 0 < U) (ha : U ≤ a) (hb : b ≤ 2*U)
+    {L W : ℝ} (hW : 0 < W) (hwide : 32 * (U:ℝ) ≤ W^2)
+    (hsmall : (U:ℝ) ≤ W*L) (hbig : L ≤ W^2) :
+    ‖∑ u ∈ Ioc a b, e (L * U / u)‖ ≤ 33*W := by
+  have hp : (0:ℝ) < U := by exact_mod_cast hU
+  have hL : 0 < L := pos_of_mul_pos_right (hp.trans_le hsmall) hW.le
+  by_cases hs : 2*L ≤ U
+  · refine (low_cell hU ha hb hL hs).trans ?_
+    field_simp
+    linarith only [hsmall,hp]
+  let X := Real.sqrt L
+  have hX : 0 < X := Real.sqrt_pos.mpr hL
+  have hx : X^2 = L := Real.sq_sqrt hL.le
+  have h₁ : X ≤ W := (Real.sqrt_le_iff).mpr ⟨hW.le,hbig⟩
+  have h₂ : (U:ℝ) ≤ W*X := by
+    apply le_of_sq_le_sq _ (by positivity)
+    rw [mul_pow,hx]
+    linarith only [mul_le_mul hwide (le_of_not_ge hs) hp.le (sq_nonneg _),
+      sq_nonneg (U:ℝ),mul_nonneg (sq_nonneg W) hL.le]
+  have h₃ : X + U/X ≤ W + U/W := by
+    field_simp
+    linarith only [mul_nonneg (sub_nonneg.mpr h₁) (sub_nonneg.mpr h₂)]
+  have h₄ : 32*((U:ℝ)/W) ≤ W := by
+    rw [← mul_div_assoc,div_le_iff₀ hW,←pow_two]
+    exact hwide
+  exact (second_derivative hU ha hb hL).trans (show 32*(X+U/X) ≤ 33*W by
+    linarith only [h₃,h₄])
 
 end Legendre.Reciprocal

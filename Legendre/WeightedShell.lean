@@ -197,7 +197,7 @@ private theorem total_rate {P : Finset ℕ} (k : ℕ) :
   exact sum_congr rfl fun p _ => by split <;> simp
 
 private theorem total_toll :
-    sliceRate 30*toll 30 + ∑ i ∈ range 30, delta i * toll i ≤ (283/250:ℚ) := by
+    sliceRate 30*toll 30 + ∑ i ∈ range 30, delta i * toll i ≤ (4441/4000:ℚ) := by
   decide +kernel
 
 /-- The total dyadic Richert budget with step-dependent precision. -/
@@ -205,7 +205,7 @@ theorem weighted_budget {k : ℕ} (hk : 100000 ≤ k)
     {P : Finset ℕ} (hp : ∀ p ∈ P, p.Prime ∧ 2^(40*k) < p ∧ p ≤ 2^(195*k))
     {u : ℕ → ℚ} (h : ∀ p ∈ P, ∀ j : ℕ, j ≤ 30 → p ≤ 2 ^ ((195-5*j)*k) →
       u p ≤ sliceRate j) :
-    (∑ p ∈ P, u p * ((fee (195*k) p : ℚ) / p)) ≤ (195:ℚ)*k*(283/250) := by
+    (∑ p ∈ P, u p * ((fee (195*k) p : ℚ) / p)) ≤ (195:ℚ)*k*(4441/4000) := by
   calc
     _ ≤ ∑ p ∈ P, rate k p 30 * ((fee (195*k) p : ℚ) / p) := by
       exact sum_le_sum fun p hh => mul_le_mul_of_nonneg_right

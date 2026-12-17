@@ -5,9 +5,9 @@ import Legendre.Repeated
 /-!
 # A fixed power saving on the central divisor band
 
-With k = ⌊log₂ n⌋, choose the full-window radius 2^⌊k/42500⌋.
+With k = ⌊log₂ n⌋, choose the full-window radius 2^⌊k/10000⌋.
 The shell bound controls the loss by an amount linear in the depth.
-The full-window loss costs at most one thousandth of the Euler mass
+The full-window loss costs at most 1/425 of the Euler mass
 used by the two-almost-prime extraction.
 -/
 
@@ -15,15 +15,15 @@ open Finset Legendre.Rough
 namespace Legendre.Strip
 
 /-- The multiplicative radius for a budget of x positions in the window. -/
-def radius (n x : ℕ) := 2^(x * Nat.log 2 n / (n*85000))
+def radius (n x : ℕ) := 2^(x * Nat.log 2 n / (n*20000))
 
 theorem full_radius {n : ℕ} (hn : 0 < n) :
-    radius n (2*n) = 2^(Nat.log 2 n / 42500) := by
-  rw [radius,show n*85000=2*n*42500 by ring,Nat.mul_div_mul_left _ _ (by positivity)]
+    radius n (2*n) = 2^(Nat.log 2 n / 10000) := by
+  rw [radius,show n*20000=2*n*10000 by ring,Nat.mul_div_mul_left _ _ (by positivity)]
 
 /-- The full-window radius exceeds a fixed positive power of n. -/
 theorem power_radius {n : ℕ} (hn : 0 < n) (hl : 10000000000 ≤ Nat.log 2 n) :
-    n < radius n (2*n) ^ 42501 := by
+    n < radius n (2*n) ^ 10001 := by
   rw [full_radius hn,←pow_mul]
   exact (Nat.lt_pow_succ_log_self (by decide : 1 < 2) n).trans_le
     (Nat.pow_le_pow_right (by decide) (by omega))
@@ -42,19 +42,18 @@ def retain (n x : ℕ) (S : Finset ℕ) := S.filter (separated n x)
 divisor in (n/C,n], for C the radius at x positions. -/
 theorem balanced_loss {n x : ℕ} (hn : 0 < n) (hlarge : 10000000000 ≤ Nat.log 2 n)
     (hx₀ : n ≤ x) (hx : x ≤ 2*n) :
-    400 * Nat.log 2 n *
-      (band n (16*(Nat.log 2 n/134)) (n/radius n x) n).card ≤ x := by
+    200 * Nat.log 2 n *
+      (band n (1023*(Nat.log 2 n/4100)) (n/radius n x) n).card ≤ x := by
   let k := Nat.log 2 n
-  let J := x*k/(n*85000)
+  let J := x*k/(n*20000)
   have hk : 10000000000 ≤ k := hlarge
-  have hj : J*(n*85000) ≤ x*k := Nat.div_mul_le_self _ _
-  have hcap : J*42500 ≤ k := by
+  have hj : J*(n*20000) ≤ x*k := Nat.div_mul_le_self _ _
+  have hcap : J*10000 ≤ k := by
     apply Nat.le_of_mul_le_mul_left _ (show 0 < 2*n by positivity)
     linarith only [hj,Nat.mul_le_mul_right k hx]
-  have hcount : k^2 * (band n (16*(k/134)) (n/2^J) n).card ≤ 210*(J+1)*n :=
-    count (by omega) (by omega) ((Nat.pow_le_pow_right (by decide)
-      (show J+132*(16*(k/134)/16) ≤ k by omega)).trans (Nat.pow_log_le_self _ hn.ne'))
-  change 400*k*(band n (16*(k/134)) (n/2^J) n).card ≤ x
+  have hcount : k^2 * (band n (1023*(k/4100)) (n/2^J) n).card ≤ 93*(J+1)*n :=
+    stair_count (by omega) (by omega)
+  change 200*k*(band n (1023*(k/4100)) (n/2^J) n).card ≤ x
   apply Nat.le_of_mul_le_mul_left _ (show 0 < k by omega)
   linarith only [hcount,hj,Nat.mul_le_mul hx₀ hk,Nat.zero_le n]
 
@@ -79,9 +78,9 @@ private theorem central {n x w : ℕ} (lo : n^2 < w) (hi : w ≤ n^2+2*n)
 the other conditions imposed by the sieve finding S. -/
 theorem retain_loss {n x : ℕ} (hn : 0 < n) (hl : 10000000000 ≤ Nat.log 2 n)
     (hx₀ : n ≤ x) (hx : x ≤ 2*n) (S : Finset ℕ)
-    (hS : S ⊆ sift (through (2^(16*(Nat.log 2 n/134)))) (n^2) (n^2+2*n)) :
-    400 * Nat.log 2 n * (S.card-(retain n x S).card) ≤ x := by
-  let U := band n (16*(Nat.log 2 n/134)) (n/radius n x) n
+    (hS : S ⊆ sift (through (2^(1023*(Nat.log 2 n/4100)))) (n^2) (n^2+2*n)) :
+    200 * Nat.log 2 n * (S.card-(retain n x S).card) ≤ x := by
+  let U := band n (1023*(Nat.log 2 n/4100)) (n/radius n x) n
   have hsub : S ⊆ retain n x S ∪ U := by
     intro w hw
     by_cases hg : separated n x w
@@ -96,14 +95,13 @@ theorem retain_loss {n x : ℕ} (hn : 0 < n) (hl : 10000000000 ≤ Nat.log 2 n)
 
 open Legendre.Repeated
 
-/-- At the P₂ level the loss of central divisors is at most 1/800
+/-- At the P₂ level the loss of central divisors is at most 1/425
 of the full Euler mass. -/
 theorem clean_loss :
-    ∃ K : ℕ, ∀ k n : ℕ, K ≤ k → 2^(10000*k) ≤ n → n < 2^(10001*k) →
+    ∀ k n : ℕ, 1000000 ≤ k → 2^(10000*k) ≤ n → n < 2^(10001*k) →
       let A := clean n (2^(3334*k))
-      800 * ((A.card:ℚ) - (retain n (2*n) A).card) ≤
+      425 * ((A.card:ℚ) - (retain n (2*n) A).card) ≤
         (2:ℚ)*n*density (through (2^(3334*k))) := by
-  refine ⟨10000000000,?_⟩
   intro k n hk hn hu
   let A := clean n (2^(3334*k))
   let t := Nat.log 2 n
@@ -112,8 +110,8 @@ theorem clean_loss :
   have ht' : t < 10001*k := Nat.log_lt_of_lt_pow
     ((Nat.pow_pos (by decide : 0 < 2)).trans_le hn).ne' hu
   have hn0 := (Nat.pow_pos (by decide : 0 < 2)).trans_le hn
-  have hlarge : 10000000000 ≤ Nat.log 2 n := hk.trans ((Nat.le_mul_of_pos_left _ (by decide)).trans ht)
-  have hs : A ⊆ sift (through (2^(16*(t/134)))) (n^2) (n^2+2*n) := by
+  have hlarge : 10000000000 ≤ Nat.log 2 n := by unfold t at ht; omega
+  have hs : A ⊆ sift (through (2^(1023*(t/4100)))) (n^2) (n^2+2*n) := by
     intro w hw
     obtain ⟨hI,hg⟩ := mem_filter.mp (mem_filter.mp hw).1
     refine mem_filter.mpr ⟨hI,?_⟩
@@ -128,13 +126,13 @@ theorem clean_loss :
   push_cast [Nat.cast_sub hcount] at hq
   have hd : 1 ≤ (139/100:ℚ)*((3334*k:ℕ):ℚ)*D := Mertens.euler_lower (by omega)
   have hd' : 0 ≤ D := (density_pos (fun _ hp => (mem_filter.mp hp).2)).le
-  have he : (800:ℚ) ≤ 400*t*D := by
-    have hh : (1112:ℚ)*((3334*k:ℕ):ℚ) ≤ 400*t := by
-      exact_mod_cast (show 1112*(3334*k) ≤ 400*t by omega)
+  have he : (425:ℚ) ≤ 200*t*D := by
+    have hh : (591:ℚ)*((3334*k:ℕ):ℚ) ≤ 200*t := by
+      exact_mod_cast (show 591*(3334*k) ≤ 200*t by omega)
     linarith only [hd,mul_le_mul_of_nonneg_right hh hd']
   have hc : (0:ℚ) ≤ A.card - ((retain n (2*n) A).card:ℚ) :=
     sub_nonneg.mpr (Nat.cast_le.mpr hcount)
-  change 800*((A.card:ℚ) - (retain n (2*n) A).card) ≤ 2*(n:ℚ)*D
+  change 425*((A.card:ℚ) - (retain n (2*n) A).card) ≤ 2*(n:ℚ)*D
   unfold t at he
   linarith only [mul_le_mul_of_nonneg_right he hc, mul_le_mul_of_nonneg_right hq hd']
 

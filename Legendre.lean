@@ -5,6 +5,7 @@ import Legendre.Research
 import Legendre.Density
 import Legendre.Cofactor
 import Legendre.Progressions
+import Legendre.PrimeRuns
 import Legendre.Chebyshev
 import Legendre.Height
 import Legendre.WheelCount
