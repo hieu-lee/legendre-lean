@@ -238,9 +238,9 @@ private theorem separated_quotients {n i b c K : ℕ} (ht : effective ≤ Nat.lo
   linarith only [Nat.mul_le_mul_left y hsep,hb,hy,hh]
 
 /-- Every sufficiently large index has many primes in its square
-window, or many disjoint prime-rich quotient intervals. For example
-(i,b,j,c,K) = (4,9,158,166,2000000) gives h^14 < x^5, where x is
-the left endpoint. This does not assert which alternative holds. -/
+window, or many disjoint prime-rich quotient intervals. Raising the
+least-factor exponent i/b increases the guaranteed number of intervals
+at fixed c and decreases the exponent (b-i)/(2b-i) controlling h. -/
 theorem prime_or_clusters (i b j c K : ℕ) (hcut : HighCut i b j)
     (hexp : 13*b ≤ 30*i) (hk : Strip.Allowed K)
     (hpay : 3789000*K + 1141*j*c*K + 178083000*c ≤ 203220*c*K)

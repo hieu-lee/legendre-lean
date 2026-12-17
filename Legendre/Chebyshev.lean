@@ -631,7 +631,7 @@ theorem occupied_tenth_density (x : ℕ) :
     rw [show (windowPrimes n).card = 0 by omega, mul_zero] at hrich
     omega
   by_cases hp : 1 ≤ x
-  · have hh := holdsAt_up_to_65536 x hp (by omega)
+  · have hh := (holdsWithin_up_to_65536 x hp (by omega)).holdsAt
     have hmem : x ∈ (Ico x ((11 * x + 9) / 10)).filter
         (fun n => (windowPrimes n).Nonempty) :=
       mem_filter.mpr ⟨mem_Ico.mpr ⟨le_rfl, by omega⟩, holdsAt_iff_windowPrimes_nonempty.mp hh⟩

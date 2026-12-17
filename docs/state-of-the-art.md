@@ -28,9 +28,11 @@ authors, not theorems imported or independently checked in this repository.
   [Iwaniec and Laborde (1981), Theorem 2](https://doi.org/10.5802/aif.848)
   give a number with at most two prime factors in every interval
   $(X-X^{9/20}, X]$ for sufficiently large $X$. This is an external result
-  on shorter intervals. The [local theorem](short-interval-sieve.md)
-  instead counts squarefree P₂s in full square windows with least prime
-  factor above $n^{1/3}$, with an excluded central divisor band.
+  on shorter intervals. The [local theorems](short-interval-sieve.md)
+  give at least $n/(460\lfloor\log_2 n\rfloor)$ squarefree P₂s in every
+  full square window for $n\ge 2^{3278}$, with least prime factor above
+  $n^{2/9}$. For $\lfloor\log_2 n\rfloor\ge 10^{10}$ a stronger count
+  also excludes a central divisor band and raises the floor to $n^{1/3}$.
   The separate P₃ and P₄ results handle
   prescribed residues and translated subintervals.
 

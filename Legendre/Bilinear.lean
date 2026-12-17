@@ -246,14 +246,14 @@ private theorem total (θ : ℕ → ℕ → ℝ) {U V F j q : ℕ} (hq : 0 < q) 
 /-- Simultaneous denominator/frequency sum. The sharp interval in the
 first variable is allowed to depend on both labels. -/
 theorem coherent (θ : ℕ → ℕ → ℝ) {U V F H q : ℕ} (hq : 0 < q) (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
-    (hH : 0 < H) (hf : F^2 ≤ V*H) {Y : ℝ} (hlo : 4*(U:ℝ)*V^2*F^2 ≤ Y)
+    (hH : 0 < H) {C : ℝ} (hc : 0 ≤ C) (hc₂ : harmonic H ≤ C^2) (hf : F^2 ≤ V*H) {Y : ℝ} (hlo : 4*(U:ℝ)*V^2*F^2 ≤ Y)
     (hhi : 64*Y*q*F^6 ≤ (U:ℝ)^3*V^2)
     (hsize : 256*(q:ℝ)^2*F^4 ≤ U) {α : ℕ → ℂ} {β : ℕ × ℕ → ℂ}
     (ha : ∀ u ∈ Ioc U (2*U), ‖α u‖ ≤ 1)
     (hb : ∀ z ∈ (Icc 1 H) ×ˢ (Ioc V (2*V)), ‖β z‖ ≤ 1) (A B : ℕ × ℕ → ℕ) :
     ‖∑ u ∈ Ioc U (2*U), α u * ∑ z ∈ (Icc 1 H) ×ˢ (Ioc V (2*V)),
       if u ∈ Ioc (A z) (B z) then β z * (e (z.1*θ (u%q) z.2) * e (z.1 * (Y/((u:ℝ)*z.2)))) else 0‖ ≤
-      32*U*V*H/(F:ℝ)*harmonic H := by
+      32*U*V*H/(F:ℝ)*C := by
   let s := Ioc U (2*U)
   let S := (Icc 1 H) ×ˢ (Ioc V (2*V))
   let f := joint q θ Y A B β
@@ -299,8 +299,7 @@ theorem coherent (θ : ℕ → ℕ → ℝ) {U V F H q : ℕ} (hq : 0 < q) (hU :
         (fun z hz => (mem_product.mp (mem_filter.mp hz).1).2)
         (fun z hz => (mem_filter.mp hz).2)
         (fun z hz => hb z (mem_filter.mp hz).1) A B)) (by positivity)
-  have hh := harmonic_one hH
-  have h₀ : 0 ≤ harmonic H := by linarith
+  have h₀ := zero_le_one.trans (harmonic_one hH)
   change ‖∑ u ∈ s, α u * ∑ z ∈ S, f u z‖ ≤ _
   rw [hw,div_mul_eq_mul_div,le_div_iff₀ (by positivity),mul_comm]
   apply le_of_sq_le_sq _ (by positivity)
@@ -310,17 +309,17 @@ theorem coherent (θ : ℕ → ℕ → ℝ) {U V F H q : ℕ} (hq : 0 < q) (hU :
     (hcs.trans (mul_le_mul_of_nonneg_left hs (by positivity))) (by positivity)).trans ?_
   rw [← mul_assoc]
   refine (mul_le_mul_of_nonneg_right hj (by positivity)).trans ?_
-  have hhh : 980*harmonic H ≤ 1024*(harmonic H)^2 := by nlinarith
+  have hhh : 980*harmonic H ≤ 1024*C^2 := by linarith only [hc₂,h₀]
   linarith only [mul_le_mul_of_nonneg_right hhh (by positivity : 0 ≤ ((U:ℝ)*V*H)^2)]
 
 /-- Frequency average, uniform in the whole prefix length. -/
 theorem mean_wave (θ : ℕ → ℕ → ℝ) {U V F H q : ℕ} (hq : 0 < q) (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
-    (hH : 0 < H) (hf : F^2 ≤ V*H) {Y : ℝ} (hlo : 4*(U:ℝ)*V^2*F^2 ≤ Y)
+    (hH : 0 < H) {C : ℝ} (hc : 0 ≤ C) (hc₂ : harmonic H ≤ C^2) (hf : F^2 ≤ V*H) {Y : ℝ} (hlo : 4*(U:ℝ)*V^2*F^2 ≤ Y)
     (hhi : 64*Y*q*F^6 ≤ (U:ℝ)^3*V^2)
     (hsize : 256*(q:ℝ)^2*F^4 ≤ U) {α β : ℕ → ℂ}
     (ha : ∀ u ∈ Ioc U (2*U), ‖α u‖ ≤ 1) (hb : ∀ v ∈ Ioc V (2*V), ‖β v‖ ≤ 1) :
     (∑ h ∈ Icc 1 H, ‖∑ z ∈ (Ioc U (2*U)) ×ˢ (Ioc V (2*V)),
-      α z.1 * β z.2 * e (h * (Y/((z.1:ℝ)*z.2) + θ (z.1%q) z.2))‖) ≤ 32*U*V*H/(F:ℝ)*harmonic H := by
+      α z.1 * β z.2 * e (h * (Y/((z.1:ℝ)*z.2) + θ (z.1%q) z.2))‖) ≤ 32*U*V*H/(F:ℝ)*C := by
   let W := fun h : ℕ => ∑ z ∈ (Ioc U (2*U)) ×ˢ (Ioc V (2*V)),
     α z.1 * β z.2 * e (h * (Y/((z.1:ℝ)*z.2) + θ (z.1%q) z.2))
   let γ := fun h => conj (W h) / (‖W h‖:ℂ)
@@ -345,7 +344,7 @@ theorem mean_wave (θ : ℕ → ℕ → ℝ) {U V F H q : ℕ} (hq : 0 < q) (hU 
       abs_of_nonneg (show 0 ≤ ∑ h ∈ Icc 1 H, ‖W h‖ by positivity)]
   change (∑ h ∈ Icc 1 H, ‖W h‖) ≤ _
   rw [hw]
-  refine le_trans (le_of_eq ?_) (coherent θ hq hU hV hF hH hf hlo hhi hsize ha hb'
+  refine le_trans (le_of_eq ?_) (coherent θ hq hU hV hF hH hc hc₂ hf hlo hhi hsize ha hb'
     (fun _ => U) (fun _ => 2*U))
   congr 1
   simp only [W,sum_product,mul_sum]

@@ -1,16 +1,13 @@
 import Legendre
 import Legendre.Million
 
-#print axioms Legendre.holdsAt_up_to_10000
+#print axioms Legendre.holdsWithin_up_to_10000
 #print axioms Legendre.sharp_offset_up_to_10000
-#print axioms Legendre.conjecture_iff_tail
 #print axioms Legendre.conjecture_iff_rootStep
 #print axioms Legendre.conjecture_of_additive_bound
 #print axioms Legendre.many_primes_in_some_window
-#print axioms Legendre.holdsAt_up_to_65536
 #print axioms Legendre.holdsWithin_up_to_65536
 #print axioms Legendre.sharp_offset_up_to_65536
-#print axioms Legendre.conjecture_iff_tail_65536
 #print axioms Legendre.Chebyshev.prime_rich_eighth_block
 #print axioms Legendre.Chebyshev.prime_rich_tenth_block
 #print axioms Legendre.Chebyshev.rich_tenth_density
@@ -26,7 +23,10 @@ import Legendre.Million
 #print axioms Legendre.Cofactor.conjecture_iff
 #print axioms Legendre.Density.rich_progressions_per_band
 #print axioms Legendre.holdsAt_up_to_1048576
+#print axioms Legendre.conjecture_iff_tail_1048576
 #print axioms Legendre.sharp_offset_up_to_1048576
+#print axioms Legendre.Contact.many_large_factors
+#print axioms Legendre.Contact.many_large_places
 #print axioms Legendre.Height.distinct_large_factors
 #print axioms Legendre.Height.majority_large_places
 #print axioms Legendre.Height.majority_large_factors
@@ -90,8 +90,6 @@ import Legendre.Million
 #print axioms Legendre.WeightedLabels.bad_cost
 #print axioms Legendre.Richert.short_squarefree_P3_mod
 #print axioms Legendre.Richert.residue_squarefree_P3
-#print axioms Legendre.Richert.eventual_squarefree_P3_mod
-#print axioms Legendre.Richert.short_squarefree_P3
 #print axioms Legendre.Unbalanced.large_factor_P3_mod
 #print axioms Legendre.Unbalanced.sparse_factor_P3_mod
 #print axioms Legendre.OddLoss.clean_loss
@@ -124,15 +122,15 @@ import Legendre.Million
 #print axioms Legendre.Reciprocal.wave_correction
 #print axioms Legendre.Reciprocal.saw_bound
 #print axioms Legendre.Reciprocal.interval_bound
-#print axioms Legendre.Reciprocal.dyadic_shifted
+#print axioms Legendre.Reciprocal.dyadic_sum_bound
 #print axioms Legendre.LinearSieve.aggregate_discrepancy
 #print axioms Legendre.LinearSieve.divisor_remainder
+#print axioms Legendre.LinearSieve.ap_divisor_remainder_at
 #print axioms Legendre.LinearSieve.ap_divisor_remainder
 #print axioms Legendre.LinearSieve.aggregate_profile
 #print axioms Legendre.LinearSieve.aggregate_profile_coprime
 #print axioms Legendre.Level.shell_ratio
 #print axioms Legendre.LinearSieve.calibrated
-#print axioms Legendre.LinearSieve.lifted_base
 #print axioms Legendre.LinearSieve.segment_data
 #print axioms Legendre.LinearSieve.lift_samples
 #print axioms Legendre.LinearSieve.progression_data
@@ -151,6 +149,13 @@ import Legendre.Million
 #print axioms Legendre.Strip.clean_loss
 #print axioms Legendre.LinearSieve.switched_lower
 #print axioms Legendre.LinearSieve.Switch.upper
+#print axioms Legendre.Profile.rankin_full
+#print axioms Legendre.LinearSieve.precision_seed
+#print axioms Legendre.LinearSieve.precisionFee_le
+#print axioms Legendre.LinearSieve.precision_rule
+#print axioms Legendre.LinearSieve.Family.root_at
+#print axioms Legendre.Two.early_segment_P2
+#print axioms Legendre.Two.early_squarefree_P2
 #print axioms Legendre.Two.weighted_labels
 #print axioms Legendre.Two.weighted_high
 #print axioms Legendre.Two.short_profile
@@ -161,7 +166,6 @@ import Legendre.Million
 #print axioms Legendre.Two.dense_class_P2
 #print axioms Legendre.Two.residue_squarefree_P2
 #print axioms Legendre.Two.dense_residue_P2
-#print axioms Legendre.Two.eventual_squarefree_P2_mod
 #print axioms Legendre.Two.medium_squarefree_P2
 #print axioms Legendre.Two.dense_short_squarefree_P2
 #print axioms Legendre.Two.raised_short_squarefree_P2
@@ -173,7 +177,6 @@ import Legendre.Million
 #print axioms Legendre.Two.split_label
 #print axioms Legendre.Two.avoiding_band_P2
 #print axioms Legendre.Two.many_squarefree_P2
-#print axioms Legendre.Two.eventual_squarefree_P2
 #print axioms Legendre.Strip.block
 #print axioms Legendre.Two.factor_hits
 #print axioms Legendre.Two.divisor_labels
@@ -187,7 +190,6 @@ import Legendre.Million
 #print axioms Legendre.Two.avoiding_quarter_P2
 #print axioms Legendre.Two.quarter_power_split
 #print axioms Legendre.Two.avoiding_all_P2
-#print axioms Legendre.Two.avoiding_full
 #print axioms Legendre.Two.coprime_packet
 #print axioms Legendre.Two.packet_of_count
 #print axioms Legendre.Two.high_coprime_P2

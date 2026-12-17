@@ -85,16 +85,16 @@ private def bundle (a x : ℕ) (P : Finset ℕ) (w : ℕ → ℚ) (D : ℕ)
 /-- The same signed profile works with a level of distribution D rather
 than an interval length. The one aggregate absolute divisor remainder is
 paid only once. All outer labels and their nonnegative weights are arbitrary. -/
-theorem aggregate_profile_coprime (q : ℕ) (H : ℕ) (hH : 1000000 ≤ H) :
-    ∀ k s a x D : ℕ, 40 ≤ k → 2 ≤ s →
+theorem aggregate_profile_at (q : ℕ) {H k s : ℕ} {seed : Seed} (hH : Ready H k s seed) :
+    ∀ a x D : ℕ, 40 ≤ k → 2 ≤ s →
     2^(H + k*s/320) ≤ D → ∀ (P : Finset ℕ) (w : ℕ → ℚ), (∀ p ∈ P, 0 ≤ w p) →
     ∀ S : Finset ℕ, (∀ p ∈ S, p.Prime ∧ p ≤ 2^k) → (∀ p ∈ S, Nat.Coprime p q) →
     let M := X x P w * density S
     let E := ∑ d ∈ Icc 1 D with Nat.Coprime d q, |B a x P w d ∅ - X x P w/d|
     (1-fine_fee true s)*M - E ≤ B a x P w 1 S ∧ B a x P w 1 S ≤ (1+fine_fee false s)*M + E := by
-  intro k s a x D hk hs hD P w hw S hS hq
+  intro a x D hk hs hD P w hw S hS hq
   let F := bundle a x P w D hw
-  have start : F.Start := by
+  have start : F.Start seed.rate := by
     intro u d hd hy
     have hu : (1:ℚ) ≤ F.budget/d :=
       (one_le_pow₀ (by norm_num : (1:ℚ) ≤ 2)).trans hy
@@ -109,7 +109,7 @@ theorem aggregate_profile_coprime (q : ℕ) (H : ℕ) (hH : 1000000 ≤ H) :
     simp only [mul_one] at hc
     exact (mul_nonpos_of_nonneg_of_nonpos (by positivity) (sub_nonpos.mpr hc)).trans
       (mul_nonneg (by norm_num) (div_nonneg F.mass_nonneg (Nat.cast_nonneg _)))
-  have he := F.root hH start hk hs (by exact_mod_cast hD : 2^(H+k*s/320) ≤ (D:ℚ))
+  have he := F.root_at hH start hk hs (by exact_mod_cast hD : 2^(H+k*s/320) ≤ (D:ℚ))
     (P := S) (fun p h => (hS p h).1) (fun p h => (hS p h).2)
   have hc : F.loss 1 S ≤ ∑ d ∈ Icc 1 D with Nat.Coprime d q, |B a x P w d ∅ - X x P w/d| := by
     change expense D (charges a x P w) 1 S ≤ _
@@ -122,6 +122,17 @@ theorem aggregate_profile_coprime (q : ℕ) (H : ℕ) (hH : 1000000 ≤ H) :
     have hpS := hs (List.mem_toFinset.mpr ((Nat.mem_primeFactorsList hm0).mpr ⟨hp,hd⟩))
     exact hp.coprime_iff_not_dvd.mp (hq p hpS)
   exact ⟨(sub_le_sub_left hc _).trans he.1,he.2.trans (add_le_add_right hc _)⟩
+
+/-- Uniform version for arbitrary mask sizes and precisions. -/
+theorem aggregate_profile_coprime (q : ℕ) (H : ℕ) (hH : 1000000 ≤ H) :
+    ∀ k s a x D : ℕ, 40 ≤ k → 2 ≤ s →
+    2^(H + k*s/320) ≤ D → ∀ (P : Finset ℕ) (w : ℕ → ℚ), (∀ p ∈ P, 0 ≤ w p) →
+    ∀ S : Finset ℕ, (∀ p ∈ S, p.Prime ∧ p ≤ 2^k) → (∀ p ∈ S, Nat.Coprime p q) →
+    let M := X x P w * density S
+    let E := ∑ d ∈ Icc 1 D with Nat.Coprime d q, |B a x P w d ∅ - X x P w/d|
+    (1-fine_fee true s)*M - E ≤ B a x P w 1 S ∧ B a x P w 1 S ≤ (1+fine_fee false s)*M + E := by
+  intro k s
+  exact aggregate_profile_at q (seed:=.uniform) (Or.inl hH)
 
 /-- Without a restriction on the prime mask, take the auxiliary modulus one. -/
 theorem aggregate_profile (H : ℕ) (hH : 1000000 ≤ H) :

@@ -47,7 +47,55 @@ survivors at any admissible dyadic cutoff, starting at index 32,768.
 
 ## Counts with an explicit cutoff
 
-### Squarefree P₂s in every sufficiently large window
+### A direct P₂ sieve from n = 2^3278
+
+Write `t = ⌊log₂ n⌋`. For **every `t ≥ 3278`**, the theorem
+[`Legendre.Two.early_segment_P2`](../Legendre/EarlyTwo.lean) gives at least
+`x/(920t)` squarefree P₂s in any `(a,a+x]` with `n² ≤ a`, `a+x ≤ n²+2n`
+and `n ≤ x`. Each prime factor exceeds `n^(2/9)`. The full-window theorem
+`early_squarefree_P2` gives at least `n/(460t)` such integers. The smaller cutoff comes from
+using one sieve threshold for the entire argument.
+
+1. Set `k = ⌊3144t/3278⌋` and `l = ⌈739k/3144⌉`. Remove primes
+   through `2^l` and write `M = x V(l)`, where `V(l) = ∏_{p ≤ 2^l} (1−1/p)`.
+   The inequalities `2(t+1) ≤ 9l` and `t V(l) ≥ 2.9` hold throughout.
+2. For primes through `2^16`, the [signed sieve](../Legendre/LinearSieve.lean)
+   charges division by `p` at its bit length `i = ⌊log₂ p⌋+1`. With
+   `Q = 117/115`, each such prime contributes a factor `1 + Q^(9i)/p`
+   to the error estimate. [SmallEuler](../Legendre/SmallEuler.lean)
+   rounds each increment up and bounds the full product by 3220.
+   The Rankin estimate earns `9s/20` exponent units at precision
+   `s/320`. This pays for the signed error with an 88-bit starting reserve.
+   The [precision profile](../Legendre/PrecisionFee.lean) caps the step
+   parameter at 1920. Its error bounds interpolate between 161 knots
+   before switching to a geometric tail at step 2560. Regenerate the
+   knots with `python3 scripts/precision_fees.py`. Lean checks both
+   signs at each step and proves the recurrence throughout the tail.
+   With the [Euler scale](../Legendre/EulerScale.lean), the reserve
+   `⌊187k/3144⌋ + ⌈3s/400⌉` covers the starting cost, rounding and
+   `7912 + k − 3144` precision steps. At the root, `s = 1332`.
+   Removing repeated factors leaves at least `0.98500 M` labels.
+3. Charge a divisor prime `p` the positive part of `k − ⌊log₂ p⌋`.
+   The 220 slices use edge exponents `⌈e_j k/3144⌉` with
+   `e_j = 3144 − ⌊2405j/220⌋`. Rounding up preserves the upper bounds
+   on logarithms. Each slice uses the better orientation of the
+   [bilinear estimate](../Legendre/Dyadic.lean). The frequency margin
+   `h = 67 + 4⌊t/3510⌋` gives a remainder at most
+   `x/(68000t) ≤ M/197200` per slice. The total charge is at most
+   `0.89911 k M`. Run `python3 scripts/early_quotes.py` to regenerate
+   the logarithm bounds. Lean checks the exponential series, slice
+   inequalities and combined price using exact rational arithmetic.
+4. Any remaining label with at least three factors pays at least
+   `3k − 2(t+1) ≥ 2871k/3144`. Thus at most `0.98461 M` labels can
+   have three or more factors. The surplus is at least `M/2650`,
+   which gives the claimed count.
+
+These certificates bound sieve costs. They enumerate no square windows.
+The comparison with [Iwaniec and Laborde, Theorem 2](https://doi.org/10.5802/aif.848)
+is between different guarantees. Their result treats shorter intervals
+for sufficiently large arguments. Here the threshold and count are explicit.
+
+### Larger counts with a central divisor exclusion
 
 Let `t = ⌊log₂ n⌋`. A squarefree P₂ is a prime or a product of two
 distinct primes. For every `t ≥ 10¹⁰` and every `(a,a+x]` in the open
@@ -69,11 +117,11 @@ require `t ≥ 11·10⁹`; the remaining rows require only `t ≥ 10¹⁰`.
 | `n^(31/32)` | `x/(12t)` | `n^(20/63)` |
 | `n^(59/60)` | `x/(6t)` | `n^(13/40)` |
 | `n^(99/100)` | `x/(5t)` | `n^(20/61)` |
-| `n` | `x/(19t)` | `n^(3/7)` |
-| `n` | `x/(26t)` | `n^(13/30)` |
-| `n` | `x/(29t)` | `n^(10/23)` |
-| `n` | `x/(30t)` | `n^(37/85)` |
-| `n` | `x/(166t)` | `n^(444500/1000001)` (above `n^(4/9)`) |
+| `n` | `x/(19t)` | `n^(429000/1000001)` |
+| `n` | `x/(26t)` | `n^(433700/1000001)` |
+| `n` | `x/(29t)` | `n^(435000/1000001)` |
+| `n` | `x/(30t)` | `n^(435400/1000001)` |
+| `n` | `x/(166t)` | `n^(444500/1000001)` |
 
 #### Discrepancy on a segment
 
@@ -108,21 +156,30 @@ Choose integers `r ≥ 0` and `k ≥ 800` so that `n ≤ x·2^r`,
    give a correlation bound `48U/F²`.
 
    [IntervalWave](../Legendre/IntervalWave.lean) compares the endpoints
-   `X ≤ Y` **before** bounding low frequencies. The order-`F` sine wave
-   differs from its order-`H` counterpart by coefficients bounded by
-   `1/H`. Differentiating the latter cancels its harmonic denominator.
-   Thus the low-frequency contribution is proportional to the interval
-   width `Y−X`. For `1 ≤ H ≤ F`, `F² ≤ VH`, `4UV²F² ≤ X`,
-   `64YqF⁶ ≤ U³V²` and `256q²F⁴ ≤ U`, where `q = 1` for ordinary
-   intervals and `q` is the modulus for progressions, the discrepancy is at most
-   `1024(UV/H + (Y−X)H/F) H_F²`. It suffices to control two frequency
-   sums, of lengths `H` and `F`; the former requirement `F² ≤ V`
-   for every prefix is unnecessary.
-   [Dyadic](../Legendre/Dyadic.lean) takes `U = 2^i`, `V = 2^j`,
-   `g = ⌊k/3⌋−1`, `H = 2^max(0,i+j+g+r−t)` and `F = 2^g H` on
-   the oscillatory boxes. The two error terms are then each at most
-   `x/2^g` before the common factor. Summing the boxes gives the stated
-   remainder.
+   `X ≤ Y` before bounding low frequencies. Going from order `H` to
+   `F` by successive doublings costs at most `64 UV C/F` per step,
+   including the last partial doubling. Here `C ≥ √H_F` bounds the
+   square root of the harmonic sum retained by Cauchy–Schwarz.
+   Each full doubling increases the harmonic sum by at least `1/2`.
+   Differentiating the order-`H` wave cancels the harmonic denominator
+   in each sine coefficient. For `1 ≤ H ≤ F`, `F² ≤ VH`, `4UV²F² ≤ X`,
+   `64YqF⁶ ≤ U³V²` and `256q²F⁴ ≤ U`, the discrepancy is bounded by
+   `1024 A C H_F` when `UV/F ≤ A` and `(Y−X)H/F ≤ A`. The latter
+   condition drops out at `H = 1` because the first wave vanishes.
+   Here `q = 1` for ordinary intervals and `q` is the progression modulus
+   otherwise.
+
+   [Dyadic](../Legendre/Dyadic.lean) sets `U = 2^i` and `V = 2^j`.
+   In the orientation with `i < u` and `j < v`, put `a = u−1−i`,
+   `b = v−1−j` and take
+   `g = min(h−9+⌊a/2⌋+⌊b/2⌋, h+⌊a/2⌋)`.
+   The oscillatory boxes use `H = 2^max(0,i+j+r−t)`,
+   `F = 2^(i+j+g+r−t)` and `A = (Y−X)/2^g`.
+   This works when `3u+4v+6(h−9)+6r+4 ≤ 4t` and `u+2h+r ≤ t+1`.
+   With `c = 1 + ⌊512/⌊√(t+1)⌋⌋`, we can take `C = (t+1)c/1024`.
+   Geometric summation gives a total at most
+   `c(t+2049)(t+1)² x/2^h`. The large-index schedule takes
+   `h = ⌊k/3⌋−1`. The early sieve uses the separate margin above.
 3. [DivisorSieve](../Legendre/DivisorSieve.lean) carries the aggregate
    error through the signed sieve. At each split, the two children use
    disjoint sets of divisor labels. Thus an error is not paid twice.
@@ -171,7 +228,8 @@ brings it to at least `6999.98k`. The aggregate estimate
 Its multiplier is at most `2.070`. Subtraction and the Euler-product
 lower bound give the rate `(203220−1141j)x/(3789000t)`.
 The selected exponent `i/b` must satisfy `1/3 ≤ i/b ≤ 100(4287+j)/1000001`.
-The five length-`n` rows above use `j = 0,47,61,66,158`, respectively.
+The five length-`n` rows use `j = 3,50,63,67,158`, respectively.
+Each takes the largest allowed numerator for `b = 1000001` and that `j`.
 
 #### Central divisors and forbidden factors
 
@@ -186,11 +244,13 @@ exceed `n^(1/4)`, by [Quarter](../Legendre/Quarter.lean).
 
 For the second row, `high_separated_P2` gives `x/(ct)` for any
 `c` satisfying `3789000 K + 1141 j c K + 178083000 c ≤ 203220 c K`.
-Taking `K = 10000` gives `c = 21,29,739` for floors `3/7,13/30,4/9`
-respectively. With `K = 2000000`, `c = 166` works at the `4/9` floor
-and even at `444500/1000001`. Hence the full window contains at least
-`n/(83t)` labels above either floor, avoiding every divisor in
-`(n/D,Dn]` with `D = 2^⌊t/2000000⌋`.
+The five length-`n` rows also admit central divisor exclusions with
+`K = 473692,405443,261185,376497,1526006`, respectively. For example,
+the full window contains at least `n/(83t)` labels above the last
+factor floor, avoiding every divisor in `(n/D,Dn]` with `D = 2^⌊t/1526006⌋`.
+For the wider exclusion at `K = 10000`, the choices `j = 4,47,158`
+give `c = 21,29,739` at floors `429100/1000001`, `433400/1000001`
+and `444500/1000001`, respectively.
 
 A central divisor forces a factorization `n² < dq ≤ n²+2n` with
 `n/Cₓ < d ≤ n`. The two factors inherit the candidate's roughness.
@@ -240,8 +300,8 @@ the higher least-factor floor.
 
 For a high floor `n^(i/b)` and parameters as in `high_separated_P2`,
 `high_coprime_P2` gives more than `2n^(i/b)/(11c)` pairwise coprime
-labels. Examples are `2n^(13/30)/319` at `K = 10000` and
-`n^(4/9)/913` at `K = 2000000`.
+labels. Examples are `2n^(433400/1000001)/319` at `K = 10000` and
+`n^(444500/1000001)/913` at `K = 1526006`.
 
 #### Prime-rich quotient intervals
 
@@ -252,9 +312,9 @@ lie between the squares, or more than `n^(i/b)/(22c)` distinct primes
 `X = ⌊n²/p⌋`, `Y = ⌊(n²+2n)/p⌋` and `H = ⌊n/p⌋`. Each interval
 contains at least `H/(2ct)` primes and has `Y−X ≤ 2H+2` and
 `C ≤ H < X^((b−i)/(2b−i))`. The gap between intervals is at least
-`2C(C−1)`. For `(i,b,j,c,K) = (4,9,158,166,2000000)` this gives
-at least `n/(166t)` primes or more than `n^(4/9)/3652` disjoint
-intervals with `H^14 < X^5` and at least `H/(332t)` primes each.
+`2C(C−1)`. For `(i,b,j,c,K) = (444500,1000001,158,166,1526006)` this gives
+at least `n/(166t)` primes or more than `n^(444500/1000001)/3652` disjoint
+intervals with `H^1555502 < X^555501` and at least `H/(332t)` primes each.
 
 Indeed, write each surviving composite as `pq` with `p` the least
 prime factor. Three logarithmic ranges bound the reciprocal sum of
@@ -404,8 +464,8 @@ suffices. The two alternatives give separate lower counts:
    already imply `q ≤ 2^(r+1)`, the distribution level is unchanged.
 4. The resulting sample meets the same [shell estimates](../Legendre/Buchstab.lean)
    as an ordinary segment. The ordinary weighted P₂ schedule then
-   applies without changing its prices. The direct full-window
-   witness is `Legendre.Two.eventual_squarefree_P2_mod`.
+   applies without changing its prices. The full-window counts are
+   `Legendre.Two.residue_squarefree_P2` and `Legendre.Two.dense_residue_P2`.
 
 ### The P₃ count
 

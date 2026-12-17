@@ -163,19 +163,4 @@ theorem dense_residue_P2 {n q u : ℕ} (ht : 11000000000 ≤ Nat.log 2 n)
   simp only [Nat.mul_assoc] at h ⊢
   omega
 
-/-- A direct witness statement, independent of the counting definitions. -/
-theorem eventual_squarefree_P2_mod {n q u : ℕ} (ht : 11000000000 ≤ Nat.log 2 n)
-    (hq : 0 < q) (hu : Nat.Coprime u q) (hsmall : q^25 ≤ n) :
-    ∃ m : ℕ, n^2 < m ∧ m < (n+1)^2 ∧ m ≡ u [MOD q] ∧ Squarefree m ∧
-      m.primeFactorsList.length ≤ 2 ∧ ∀ p : ℕ, p.Prime → p ∣ m → n^5 < p^16 := by
-  have hc := residue_squarefree_P2 ht hq hu hsmall
-  have hn : 0 < n := by have := ht.trans (Nat.log_le_self _ _); omega
-  obtain ⟨m,hm⟩ := card_pos.mp (Nat.pos_of_mul_pos_left (hn.trans_le hc))
-  obtain ⟨hm,hres⟩ := mem_filter.mp hm
-  obtain ⟨hi,hs,hfew,hfac⟩ := mem_filter.mp hm
-  obtain ⟨hlo,hhi⟩ := mem_Ioc.mp hi
-  refine ⟨m,hlo,by nlinarith only [hhi],hres,hs,hfew,?_⟩
-  intro p hp hdiv
-  exact hfac.trans_le (Nat.pow_le_pow_left (Nat.minFac_le_of_dvd hp.two_le hdiv) _)
-
 end Legendre.Two

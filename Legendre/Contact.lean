@@ -147,22 +147,6 @@ theorem many_large_factors {n : ℕ} (hn : 8192 ≤ n) :
   (many_large_places hn).trans_le
     (Nat.mul_le_mul_left _ (places_le_labels (le_cutoff hn)))
 
-/-- The simpler threshold `n⌊log₂ n⌋/2` holds from `2^21` onward. -/
-theorem half_log_large_factors {n : ℕ} (hn : 2097152 ≤ n) :
-    n < 2 * (largeLabels n (n * Nat.log 2 n / 2)).card := by
-  have hl : 21 ≤ Nat.log 2 n := Nat.le_log_of_pow_le (by decide) hn
-  have hL : n * Nat.log 2 n / 2 ≤ cutoff n := by
-    have hmul := Nat.mul_le_mul_right n
-      (by omega : 4 * Nat.log 2 n ≤ 5 * Nat.log 2 n - 21)
-    rw [Nat.mul_assoc, Nat.mul_comm (Nat.log 2 n) n] at hmul
-    unfold cutoff
-    omega
-  have hlow : n ≤ n * Nat.log 2 n / 2 := by
-    have := Nat.mul_le_mul_left n hl
-    omega
-  exact (many_places_below_cutoff (by omega : 8192 ≤ n) hL).trans_le
-    (Nat.mul_le_mul_left _ (places_le_labels hlow))
-
 /-- Integers of the square window with an explicitly bounded prime cofactor:
 `m = k p` and `(5⌊log₂ n⌋ − 21) k < 8(n+2)`. -/
 def smallCofactorLabels (n : ℕ) : Finset ℕ :=

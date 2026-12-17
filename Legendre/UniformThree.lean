@@ -105,7 +105,7 @@ theorem squarefree_P3 (n : ℕ) (hn : 1 ≤ n) :
     ∃ m : ℕ, n^2 < m ∧ m < (n+1)^2 ∧ Squarefree m ∧ n < m.minFac^8 ∧
       m.primeFactorsList.length ≤ 3 := by
   by_cases h : n ≤ 65536
-  · obtain ⟨p,hp,lo,hi⟩ := Legendre.holdsAt_up_to_65536 n hn h
+  · obtain ⟨p,hp,lo,hi,_⟩ := Legendre.holdsWithin_up_to_65536 n hn h
     refine ⟨p,lo,hi,?_,?_,?_⟩
     · rw [Nat.squarefree_iff_nodup_primeFactorsList hp.ne_zero,
         Nat.primeFactorsList_prime hp]

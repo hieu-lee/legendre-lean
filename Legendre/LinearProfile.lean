@@ -110,7 +110,7 @@ theorem fine_fee_nonneg (neg : Bool) (s : ℕ) : 0 ≤ fine_fee neg s :=
 theorem fee_nonneg (neg : Bool) (s : ℕ) : 0 ≤ fee neg s :=
   fine_fee_nonneg _ _
 
-private theorem tail {s : ℕ} (hs : 2560 ≤ s) (neg : Bool) :
+theorem fine_fee_tail {s : ℕ} (hs : 2560 ≤ s) (neg : Bool) :
     fine_fee neg s = 1/100000 * (319/320:ℚ)^(s-2560) := by
   rw [fine_fee,top,bottom,if_pos hs,if_pos hs,div_pow]
   push_cast
@@ -170,7 +170,7 @@ private theorem paid_node {neg : Bool} {i : ℕ} (hl : 16 ≤ i) (hu : i ≤ 128
     paid neg (20*i) ≤ 40 * weight i 0 * knot neg i := by
   rcases hu.eq_or_lt with rfl|h
   · have he : knot neg 128 = 10000 := by cases neg <;> decide +kernel
-    rw [paid,tail (by decide),he,weight]
+    rw [paid,fine_fee_tail (by decide),he,weight]
     norm_num
   have hh : active neg i := ⟨hl,h,hg⟩
   simpa only [add_zero] using (paid_cell hh (m:=0) (by decide)).trans_le (boundary hh)
@@ -343,7 +343,7 @@ theorem fee_seed {s : ℕ} (hs : 2 ≤ s) (neg : Bool) :
     exact one_le_pow₀ (by norm_num)
   have hc : (1:ℚ) ≤ 1/100000*(319/320)^3*(117/115)^640*16 := by decide +kernel
   have he := hc.trans (le_mul_of_one_le_right (by positivity) hh)
-  rw [tail (by omega),show s/4=640+a by unfold a;omega,pow_add]
+  rw [fine_fee_tail (by omega),show s/4=640+a by unfold a;omega,pow_add]
   have hw : (319/320:ℚ)^(3+4*a) ≤ (319/320:ℚ)^(s-2560) :=
     pow_le_pow_of_le_one (by norm_num) (by norm_num) (by unfold a; omega)
   rw [pow_add] at hw
@@ -375,12 +375,12 @@ private theorem tail_payment {s : ℕ} (hs : 2560 ≤ s) (neg : Bool) :
     fine_fee (!neg) (s-320) ≤ 6 * fine_fee neg s := by
   by_cases hu : s < 2880
   · have hh := near_tail (s:=s-320) (by omega) (by omega) (!neg)
-    rw [tail hs]
+    rw [fine_fee_tail hs]
     refine hh.trans (le_trans (by decide +kernel :
       (1/50000:ℚ) ≤ 6*(1/100000*(319/320)^320)) ?_)
     exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
       (pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)) (by norm_num)) (by norm_num)
-  rw [tail (by omega),tail hs,show s-2560 = s-320-2560+320 by omega,pow_add]
+  rw [fine_fee_tail (by omega),fine_fee_tail hs,show s-2560 = s-320-2560+320 by omega,pow_add]
   have hp := le_mul_of_one_le_right
     (by positivity : 0 ≤ (1/100000:ℚ)*(319/320)^(s-320-2560))
     (by decide +kernel : (1:ℚ) ≤ 6*(319/320)^320)
@@ -408,7 +408,7 @@ theorem fee_rule {s : ℕ} (hs : 2 ≤ s) (neg : Bool) :
       rw [allowance,d,min_eq_right (by omega : 2560 ≤ s)]
       norm_num
     have hnext : fine_fee neg (s+1) = fine_fee neg s * (319/320) := by
-      rw [tail (by omega),tail (by omega),show s+1-2560 = s-2560+1 by omega,pow_succ,mul_assoc]
+      rw [fine_fee_tail (by omega),fine_fee_tail (by omega),show s+1-2560 = s-2560+1 by omega,pow_succ,mul_assoc]
     rw [ha,hnext]
     linarith only [tail_payment (by omega : 2560 ≤ s) neg, fine_fee_nonneg neg s]
 

@@ -28,3 +28,6 @@ axiom audit of those proofs. None is imported as an assumption in this project.
 
 Comparator challenge files specify target statements; they should not be
 confused with proof entry points.
+
+The [square-window transfer review](sieve-transfers.md) checks these methods
+and Alpöge's recent proofs against the explicit two-factor sieve.

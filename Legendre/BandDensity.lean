@@ -134,7 +134,7 @@ private lemma tiny_rich {x : ℕ} (hx : x < 25) :
   have hsub : Ico x (2*x) ⊆ richWindows x := by
     intro m hm
     obtain ⟨hl,hu⟩ := mem_Ico.mp hm
-    have hp := holdsAt_up_to_65536 m (by omega) (by omega)
+    have hp := (holdsWithin_up_to_65536 m (by omega) (by omega)).holdsAt
     exact mem_filter.mpr ⟨hm, ht.trans (Nat.le_mul_of_pos_right _
       (card_pos.mpr (holdsAt_iff_windowPrimes_nonempty.mp hp)))⟩
   have hc := card_le_card hsub

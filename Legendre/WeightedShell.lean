@@ -92,20 +92,16 @@ theorem exp_quote {v d : ℚ} (hv : 0 < v) (hd : 0 ≤ d)
   apply le_trans _ (Real.sum_le_exp_of_nonneg (by exact_mod_cast hd : (0:ℝ) ≤ d) 12)
   exact_mod_cast hh
 
-/-- A rational upper certificate for a scaled logarithmic shell.
-The truncated positive exponential series certifies the logarithm,
-and the small final term pays the binary rounding cost. -/
-theorem budget_quote {k b l : ℕ} (hk : 100000 ≤ k) (hl : 4 ≤ l) (hlb : l ≤ b)
-    {q : ℚ} (hq : 0 ≤ q)
+/-- A rational logarithm quote with an explicit rounding allowance.
+Keep the width factor b−l in the correction for short terminal shells. -/
+theorem budget_quote_at {k b l : ℕ} (hl : 0 < l) (hk : 0 < k) (hlb : l ≤ b)
+    {ε q : ℚ} (he : 12 * ((b:ℚ)-l) ≤ 5 * ε * b * l * k) (hq : 0 ≤ q)
     (ht : (b:ℚ)/l ≤ ∑ t ∈ range 12, q ^ t / (Nat.factorial t : ℚ))
     {P : Finset ℕ} (hp : ∀ p ∈ P, p.Prime ∧ 2 ^ (l*k) < p) :
-    budget P (b*k) ≤ (b:ℚ)*k*(q - 1 + (l:ℚ)/b + 1/100000) := by
-  have hl' : (4:ℝ) ≤ l := by exact_mod_cast hl
-  have hb' : (l:ℝ) ≤ b := by exact_mod_cast hlb
-  have hk' : (100000:ℝ) ≤ k := by exact_mod_cast hk
-  have hk0 : 0 < (k:ℝ) := by linarith
-  have hl0 : 0 < (l:ℝ) := by linarith
-  have hb0 : 0 < (b:ℝ) := by linarith
+    budget P (b*k) ≤ (b:ℚ)*k*(q - 1 + (l:ℚ)/b + ε) := by
+  have hk0 : 0 < (k:ℝ) := by exact_mod_cast hk
+  have hl0 : 0 < (l:ℝ) := by exact_mod_cast hl
+  have hb0 : 0 < (b:ℝ) := by exact_mod_cast hl.trans_le hlb
   have hlog : Real.log ((b:ℝ)/l) ≤ q := by
     have hv : 0 < (b:ℚ)/l := by
       exact div_pos (by exact_mod_cast (show 0 < b by omega)) (by exact_mod_cast (show 0 < l by omega))
@@ -115,15 +111,30 @@ theorem budget_quote {k b l : ℕ} (hk : 100000 ≤ k) (hl : 4 ≤ l) (hlb : l �
   have h := budget_bound (Nat.mul_pos (by omega) (by omega)) (Nat.mul_le_mul_right k hlb) hp
   have hr : ((b*k:ℕ):ℝ)/(l*k:ℕ) = (b:ℝ)/l := by push_cast; field_simp
   rw [hr] at h
-  have hy : (budget P (b*k) : ℝ) ≤ (b:ℝ)*k*((q:ℝ) - 1 + (l:ℝ)/b + 1/100000) := by
+  have hy : (budget P (b*k) : ℝ) ≤ (b:ℝ)*k*((q:ℝ) - 1 + (l:ℝ)/b + (ε:ℝ)) := by
     refine h.trans ((sub_le_sub_right (mul_le_mul_of_nonneg_left hlog (Nat.cast_nonneg _)) _).trans ?_)
     push_cast
     field_simp
-    have hc := mul_le_mul hl' hk' (by norm_num) hl0.le
-    nlinarith only [mul_le_mul_of_nonneg_left hc hb0.le, hb0, hl0]
+    have hc : 12 * ((b:ℝ)-l) ≤ 5 * (ε:ℝ) * b * l * k := by exact_mod_cast he
+    linarith only [hc]
   apply (Rat.cast_le (K:=ℝ)).mp
   push_cast
   exact hy
+
+/-- A rational upper certificate for a scaled logarithmic shell.
+The truncated positive exponential series certifies the logarithm,
+and the small final term pays the binary rounding cost. -/
+theorem budget_quote {k b l : ℕ} (hk : 100000 ≤ k) (hl : 4 ≤ l) (hlb : l ≤ b)
+    {q : ℚ} (hq : 0 ≤ q)
+    (ht : (b:ℚ)/l ≤ ∑ t ∈ range 12, q ^ t / (Nat.factorial t : ℚ))
+    {P : Finset ℕ} (hp : ∀ p ∈ P, p.Prime ∧ 2 ^ (l*k) < p) :
+    budget P (b*k) ≤ (b:ℚ)*k*(q - 1 + (l:ℚ)/b + 1/100000) := by
+  refine budget_quote_at (by omega) (by omega) hlb ?_ hq ht hp
+  have h₁ : (4:ℚ) ≤ l := by exact_mod_cast hl
+  have h₂ : (100000:ℚ) ≤ k := by exact_mod_cast hk
+  linarith only [mul_le_mul_of_nonneg_left
+    (mul_le_mul h₁ h₂ (by norm_num) (Nat.cast_nonneg _)) (Nat.cast_nonneg (α:=ℚ) b),
+    Nat.cast_nonneg (α:=ℚ) b,Nat.cast_nonneg (α:=ℚ) l]
 
 /-- Summing the log-mass bound up to each intermediate exponent. -/
 private theorem moment {l b : ℕ} (hlb : l ≤ b) {P : Finset ℕ}

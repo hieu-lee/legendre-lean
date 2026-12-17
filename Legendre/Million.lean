@@ -124,8 +124,7 @@ theorem holdsWithin_up_to_1048576 (n : ℕ) (hn : 1 ≤ n) (hmax : n ≤ 1048576
 
 /-- Legendre's conjecture verified over the stated finite range. -/
 theorem holdsAt_up_to_1048576 (n : ℕ) (hn : 1 ≤ n) (hmax : n ≤ 1048576) : HoldsAt n := by
-  obtain ⟨p, hp, hlo, hhi, _⟩ := holdsWithin_up_to_1048576 n hn hmax
-  exact ⟨p, hp, hlo, hhi⟩
+  exact (holdsWithin_up_to_1048576 n hn hmax).holdsAt
 
 namespace Million
 

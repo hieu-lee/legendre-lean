@@ -331,8 +331,8 @@ private theorem high_rate (i b j : ℕ) (hcut : HighCut i b j)
   exact lifted_rate hk hlow hj hM hmass h₁ h₂ h₃
     (lifted_charge seg htop hu hi hpow) hden
 
-/-- A range of minimum-factor guarantees. At (i,b,j)=(3,7,0)
-one can take c=19; at (4,9,158) one can take c=166. -/
+/-- At fixed count, the largest admissible factor exponent is obtained
+by taking the largest affordable j and setting i/b = 100(4287+j)/1000001. -/
 theorem high_segment_P2 (i b j c : ℕ) (hcut : HighCut i b j)
     (hpay : 3789000+1141*j*c ≤ 203220*c)
     {n a x : ℕ} (ht : 10000000000 ≤ Nat.log 2 n)
