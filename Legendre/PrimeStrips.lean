@@ -37,7 +37,7 @@ private lemma segment_sub {k j q : ℕ} (h : q ∈ segment k j) :
   exact mem_filter.mpr ⟨mem_Ioc.mpr ⟨lt_of_le_of_lt (one_le_pow₀ (by decide)) h₁,h₂⟩,hu⟩
 
 private def stage (r j u : ℕ) :=
-  (Ioc (2^(2^r)) (2^(2*j-(6*u+4*r)))).filter Nat.Prime
+  (Ioc (2^(2^r)) (2^(2*j-(6*u+6*r)))).filter Nat.Prime
 
 private def piece (r j h : ℕ) :=
   if h+2 = r then stage r j (2^r)
@@ -81,9 +81,9 @@ private lemma rounded_le {r q M : ℕ} (hq : q ∈ cofactors (2^r) M) (j : ℕ) 
     he.le.trans (Nat.pow_log_le_self _ hf.ne_zero)⟩,hu⟩
 
 private lemma discarded {r j q : ℕ} (hq : q ∈ cofactors (2^r) (4^(j+1))) :
-    ((2^r:ℕ):ℚ)*size (multipliers (2^r) q \ rounded r j q) ≤ 29+4*r := by
+    ((2^r:ℕ):ℚ)*size (multipliers (2^r) q \ rounded r j q) ≤ 29+6*r := by
   let b := Nat.log 2 q.minFac
-  let m := 2*j-(6*4+4*r)
+  let m := 2*j-(6*4+6*r)
   let l := min (b-1) m
   have hc := cofactor_min hq
   have hb : b ≤ 2*(j+1) := by
@@ -92,14 +92,14 @@ private lemma discarded {r j q : ℕ} (hq : q ∈ cofactors (2^r) (4^(j+1))) :
   have hb' : 1 ≤ b := by
     exact (Nat.one_le_pow _ _ (by decide : 0 < 2)).trans
       (Nat.le_log_of_pow_le (by decide : 1 < 2) hc.2.1.le)
-  have hl : q.minFac ≤ 2^(l+(27+4*r)) := by
+  have hl : q.minFac ≤ 2^(l+(27+6*r)) := by
     refine (Nat.lt_pow_succ_log_self (by decide : 1 < 2) q.minFac).le.trans
       (Nat.pow_le_pow_right (by decide) ?_)
-    change b+1 ≤ l+(27+4*r)
+    change b+1 ≤ l+(27+6*r)
     unfold l m
     omega
   have hs (p : ℕ) (hp : p ∈ multipliers (2^r) q \ rounded r j q) :
-      p.Prime ∧ 2^(2^r) < p ∧ 2^l < p ∧ p ≤ 2^(l+(27+4*r)) := by
+      p.Prime ∧ 2^(2^r) < p ∧ 2^l < p ∧ p ≤ 2^(l+(27+6*r)) := by
     obtain ⟨ha,hn⟩ := mem_sdiff.mp hp
     obtain ⟨hh,hb₀⟩ := mem_filter.mp ha
     obtain ⟨h₁,h₂⟩ := mem_Ioc.mp hh
@@ -111,21 +111,21 @@ private lemma discarded {r j q : ℕ} (hq : q ∈ cofactors (2^r) (4^(j+1))) :
       show Nat.log 2 p < b by unfold l at hp'; omega⟩
   exact (local_size (by positivity) hs).trans_eq (by push_cast; ring)
 
-private def approximate (w : ℕ → ℚ) (r q : ℕ) :=
-  front w (stage r (Nat.log 4 (q-1)) 4) q
+private def approximate (w : ℕ → ℚ) (g r q : ℕ) :=
+  front w g (stage r (Nat.log 4 (q-1)) 4) q
 
-private lemma profile_gap {w : ℕ → ℚ} {K ε : ℚ} (hw : Balanced w K) {r q M : ℕ}
-    (hε : K*(29+4*r) ≤ ε*2^r) (hq : q ∈ cofactors (2^r) M) :
-    |profile w (multipliers (2^r) q) q| ≤ |approximate w r q| + ε := by
+private lemma profile_gap {w : ℕ → ℚ} {K ε : ℚ} (hw : Balanced w K) (g : ℕ) {r q M : ℕ}
+    (hε : K*(29+6*r) ≤ ε*2^r) (hq : q ∈ cofactors (2^r) M) :
+    |profile w g (multipliers (2^r) q) q| ≤ |approximate w g r q| + ε := by
   let j := Nat.log 4 (q-1)
   let P := multipliers (2^r) q
   let B := rounded r j q
   have hq' : q ∈ cofactors (2^r) (4^(j+1)) := by
     have hh : q-1 < 4^(j+1) := Nat.lt_pow_succ_log_self (by decide : 1 < 4) _
     exact mem_filter.mpr ⟨mem_Ioc.mpr ⟨(cofactor_min hq).1,by omega⟩,(mem_filter.mp hq).2⟩
-  have hd : profile w P q - profile w B q = profile w (P \ B) q :=
+  have hd : profile w g P q - profile w g B q = profile w g (P \ B) q :=
     (sum_sdiff_eq_sub (rounded_le hq j)).symm
-  have hh : |profile w (P \ B) q| ≤ ε := by
+  have hh : |profile w g (P \ B) q| ≤ ε := by
     calc
       _ ≤ K*size (P \ B) := by
         unfold profile size
@@ -139,8 +139,8 @@ private lemma profile_gap {w : ℕ → ℚ} {K ε : ℚ} (hw : Balanced w K) {r 
         have hh := discarded hq'
         rw [Nat.cast_pow,Nat.cast_ofNat] at hh
         exact (mul_le_mul_of_nonneg_left hh hw.nonneg).trans hε
-  change |profile w P q| ≤ |profile w B q| + _
-  rw [← sub_add_cancel (profile w P q) (profile w B q),hd,add_comm]
+  change |profile w g P q| ≤ |profile w g B q| + _
+  rw [← sub_add_cancel (profile w g P q) (profile w g B q),hd,add_comm]
   exact (abs_add_le _ _).trans (add_le_add le_rfl hh)
 
 private lemma segment_mass {k : ℕ} (hk : 1000000 ≤ k) (j : ℕ) :
@@ -173,27 +173,28 @@ private lemma segment_mass {k : ℕ} (hk : 1000000 ≤ k) (j : ℕ) :
     linarith only [hu,show (0:ℚ) ≤ 4^j by positivity]
   · simp [size,not_nonempty_iff_eq_empty.mp hh]
 
-private lemma stage_spacing {r j u p D : ℕ}
+private lemma stage_spacing {r j u p D g : ℕ} (hg : g ≤ 2^r)
     (hD : D ≤ 2^r) (hp : p ∈ stage r j u) :
-    4^u*p.sqrt*u*(2^r)*D ≤ 2^j := by
+    4^u*p.sqrt*u*(2^r)*g*D ≤ 2^j := by
   obtain ⟨hl,hu⟩ := mem_filter.mp hp
   have hh := (mem_Ioc.mp hl).2
-  have hc : 6*u+4*r ≤ 2*j := by
+  have hc : 6*u+6*r ≤ 2*j := by
     by_contra h
     rw [Nat.sub_eq_zero_of_le (le_of_not_ge h),pow_zero] at hh
     exact hu.one_lt.not_ge hh
-  have he : p.sqrt*2^(3*u+2*r) ≤ 2^j := by
+  have he : p.sqrt*2^(3*u+3*r) ≤ 2^j := by
     apply (Nat.pow_le_pow_iff_left (by decide : 2 ≠ 0)).mp
-    rw [mul_pow,← pow_mul 2 (3*u+2*r) 2,← pow_mul 2 j 2,
-      show (3*u+2*r)*2 = 6*u+4*r by ring,Nat.mul_comm j 2]
+    rw [mul_pow,← pow_mul 2 (3*u+3*r) 2,← pow_mul 2 j 2,
+      show (3*u+3*r)*2 = 6*u+6*r by ring,Nat.mul_comm j 2]
     refine (Nat.mul_le_mul_right _ ((Nat.sqrt_le' p).trans hh)).trans_eq ?_
     rw [← pow_add,Nat.sub_add_cancel hc]
   calc
-    _ ≤ 4^u*p.sqrt*2^u*(2^r)*2^r := by
-      exact Nat.mul_le_mul (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _
-        Nat.lt_two_pow_self.le)) hD
-    _ = p.sqrt*2^(3*u+2*r) := by
-      rw [dyadic,show 3*u+2*r = (2*u+u)+r+r by ring,
+    _ ≤ 4^u*p.sqrt*2^u*(2^r)*2^r*2^r := by
+      exact Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _
+        Nat.lt_two_pow_self.le)) hg) hD
+    _ = p.sqrt*2^(3*u+3*r) := by
+      rw [dyadic,show 3*u+3*r = (2*u+u)+r+r+r by ring,
+        pow_add 2 (2*u+u+r+r) r,
         pow_add 2 (2*u+u+r) r,pow_add 2 (2*u+u) r,pow_add 2 (2*u) u]
       ring
     _ ≤ _ := he
@@ -225,7 +226,7 @@ private lemma piece_mass {r j A : ℕ} (hA : 2 ≤ A) (hj : j < 2*A*2^r) (h : �
     have ha := Nat.mul_le_mul_right k hA
     have hh : 4*A*k+2 ≤ 8*A*k := by rw [Nat.mul_assoc 4 A,Nat.mul_assoc 8 A]; omega
     exact_mod_cast hh
-  · let l := 2*j-(6*(2^(h+3))+4*r)
+  · let l := 2*j-(6*(2^(h+3))+6*r)
     have hs (p : ℕ) (hp : p ∈ piece r j h) :
         p.Prime ∧ 2^k < p ∧ 2^l < p ∧ p ≤ 2^(l+6*u) := by
       rw [piece,if_neg he] at hp
@@ -245,12 +246,12 @@ private lemma piece_mass {r j A : ℕ} (hA : 2 ≤ A) (hj : j < 2*A*2^r) (h : �
       omega
     exact_mod_cast hh
 
-private lemma piece_sum (w : ℕ → ℚ) {r : ℕ} (hr : 2 ≤ r) (j q : ℕ) :
-    front w (stage r j 4) q =
-      ∑ h ∈ range (r-2+1), front w (piece r j h) q := by
-  let F (i : ℕ) := front w (stage r j (2^(i+2))) q
+private lemma piece_sum (w : ℕ → ℚ) (g : ℕ) {r : ℕ} (hr : 2 ≤ r) (j q : ℕ) :
+    front w g (stage r j 4) q =
+      ∑ h ∈ range (r-2+1), front w g (piece r j h) q := by
+  let F (i : ℕ) := front w g (stage r j (2^(i+2))) q
   have hdiff (h : ℕ) (hh : h ∈ range (r-2)) :
-      front w (piece r j h) q = F h - F (h+1) := by
+      front w g (piece r j h) q = F h - F (h+1) := by
     have hl := mem_range.mp hh
     rw [piece,if_neg (by omega)]
     have hs : stage r j (2^(h+3)) ⊆ stage r j (2^(h+2)) := by
@@ -271,14 +272,14 @@ private lemma piece_sum (w : ℕ → ℚ) {r : ℕ} (hr : 2 ≤ r) (j q : ℕ) :
     exact sum_sdiff_eq_sub (filter_subset_filter _ hs)
   rw [sum_range_succ,sum_congr rfl hdiff,sum_range_sub' F,
     piece,if_pos (Nat.sub_add_cancel hr)]
-  have he : F (r-2) = front w (stage r j (2^r)) q := by unfold F; rw [Nat.sub_add_cancel hr]
+  have he : F (r-2) = front w g (stage r j (2^r)) q := by unfold F; rw [Nat.sub_add_cancel hr]
   rw [he,sub_add_cancel]
   rfl
 
 private lemma piece_energy {w : ℕ → ℚ} {K : ℚ} {D : ℕ} (hw : Sparse w K D)
-    {r A j h : ℕ} (hD : D ≤ 2^r) (hA : 2 ≤ A) (hr : r ≤ 2*A)
+    {g r A j h : ℕ} (hg : 0 < g) (hg' : g ≤ 2^r) (hD : D ≤ 2^r) (hA : 2 ≤ A) (hr : r ≤ 2*A)
     (hj : j < 2*A*2^r) (hh : h+2 ≤ r) :
-    (2:ℚ)^(2*r)*D * (∑ q ∈ segment (2^r) j, front w (piece r j h) q ^ 2/q)
+    (2:ℚ)^(2*r)*D * (∑ q ∈ segment (2^r) j, front w g (piece r j h) q ^ 2/q)
       ≤ 124416000*K^2*A^4 := by
   let k := (2:ℕ)^r
   let u := (2:ℕ)^(h+2)
@@ -287,8 +288,8 @@ private lemma piece_energy {w : ℕ → ℚ} {K : ℚ} {D : ℕ} (hw : Sparse w 
   let S := sift (through (2^k)) 0 (4*(2^j)^2)
   have he : (4:ℕ)*(2^j)^2 = 4^(j+1) := by
     rw [pow_succ' 4 j,← pow_mul 2 j 2,Nat.mul_comm j 2,pow_mul 2 2]; norm_num
-  have hh : (∑ q ∈ segment k j, (front w P q)^2/q) ≤
-      (∑ q ∈ S, (front w P q)^2) / (4:ℚ)^j := by
+  have hh : (∑ q ∈ segment k j, (front w g P q)^2/q) ≤
+      (∑ q ∈ S, (front w g P q)^2) / (4:ℚ)^j := by
     rw [div_eq_mul_inv,sum_mul]
     have hs : segment k j ⊆ S := by
       unfold S
@@ -297,7 +298,7 @@ private lemma piece_energy {w : ℕ → ℚ} {K : ℚ} {D : ℕ} (hw : Sparse w 
       obtain ⟨hl,hu⟩ := mem_filter.mp hq
       obtain ⟨h₁,h₂⟩ := mem_Ioc.mp hl
       exact mem_filter.mpr ⟨mem_Ioc.mpr ⟨lt_of_le_of_lt (Nat.zero_le _) h₁,h₂⟩,hu⟩
-    refine le_trans (b := ∑ q ∈ segment k j, (front w P q)^2*((4:ℚ)^j)⁻¹)
+    refine le_trans (b := ∑ q ∈ segment k j, (front w g P q)^2*((4:ℚ)^j)⁻¹)
       ?_ (sum_le_sum_of_subset_of_nonneg hs (fun _ _ _ => by positivity))
     refine sum_le_sum fun q hq => ?_
     have h₁ := (mem_Ioc.mp (mem_filter.mp hq).1).1
@@ -306,9 +307,9 @@ private lemma piece_energy {w : ℕ → ℚ} {K : ℚ} {D : ℕ} (hw : Sparse w 
   have hu : 4 ≤ u := (by decide : 4 ≤ 2^2).trans (Nat.pow_le_pow_right (by decide) (by omega))
   have huk : u ≤ k := Nat.pow_le_pow_right (by decide) (by omega)
   have hk : 0 < k := by unfold k; positivity
-  have hP (p : ℕ) (hp : p ∈ P) : p.Prime ∧ 2^k < p ∧ 4^u*p.sqrt*u*k*D ≤ 2^j := by
+  have hP (p : ℕ) (hp : p ∈ P) : p.Prime ∧ 2^k < p ∧ 4^u*p.sqrt*u*k*g*D ≤ 2^j := by
     obtain ⟨hl,hc⟩ := mem_filter.mp (piece_sub hp)
-    exact ⟨hc,(mem_Ioc.mp hl).1,stage_spacing hD (piece_sub hp)⟩
+    exact ⟨hc,(mem_Ioc.mp hl).1,stage_spacing hg' hD (piece_sub hp)⟩
   have hH (p : ℕ) (hp : p ∈ P) : Nat.log 2 p < 2^H := by
     have hl := Nat.log_mono_right (b:=2) (prime_cap hj _ _ (piece_sub hp))
     rw [Nat.log_pow (by decide : 1 < 2)] at hl
@@ -323,7 +324,7 @@ private lemma piece_energy {w : ℕ → ℚ} {K : ℚ} {D : ℕ} (hw : Sparse w 
     apply le_of_mul_le_mul_left _ (by exact_mod_cast hk : (0:ℚ)<k)
     rw [mul_comm _ ((8:ℚ)*A)]
     exact hm.trans (mul_le_mul_of_nonneg_left (Nat.cast_le.mpr huk) (by positivity))
-  have hf := front_energy hw hu huk (by positivity) P hP hH
+  have hf := front_energy hw hg hu huk (by positivity) P hP hH
     (by exact_mod_cast (show 1 ≤ 8*A by omega)) hc
   refine (mul_le_mul_of_nonneg_left hh (by positivity)).trans ?_
   rw [← mul_div_assoc,div_le_iff₀ (by positivity)]
@@ -339,7 +340,7 @@ private lemma piece_energy {w : ℕ → ℚ} {K : ℚ} {D : ℕ} (hw : Sparse w 
   rw [he'']
   apply le_of_mul_le_mul_left _ (by exact_mod_cast (show 0 < u by omega) : (0:ℚ) < u)
   calc
-    _ = (k:ℚ) * (u*k*D * (∑ q ∈ S, front w P q ^ 2)) := by ring
+    _ = (k:ℚ) * (u*k*D * (∑ q ∈ S, front w g P q ^ 2)) := by ring
     _ ≤ (k:ℚ)*(((H:ℚ)+1)^2*(24000*K^2*4^j*(8*A))*size P) :=
       mul_le_mul_of_nonneg_left hf (Nat.cast_nonneg _)
     _ = ((H:ℚ)+1)^2*(24000*K^2*4^j*(8*A))*(k*size P) := by ring
@@ -349,9 +350,9 @@ private lemma piece_energy {w : ℕ → ℚ} {K : ℚ} {D : ℕ} (hw : Sparse w 
     _ = _ := by ring
 
 private lemma segment_energy {w : ℕ → ℚ} {K : ℚ} {D : ℕ} (hw : Sparse w K D)
-    {r A j : ℕ} (hD : D ≤ 2^r) (hA : 2 ≤ A) (hl : 2 ≤ r) (hr : r ≤ 2*A)
+    {g r A j : ℕ} (hg : 0 < g) (hg' : g ≤ 2^r) (hD : D ≤ 2^r) (hA : 2 ≤ A) (hl : 2 ≤ r) (hr : r ≤ 2*A)
     (hj : j < 2*A*2^r) :
-    (2:ℚ)^(2*r)*D * (∑ q ∈ segment (2^r) j, approximate w r q ^ 2/q)
+    (2:ℚ)^(2*r)*D * (∑ q ∈ segment (2^r) j, approximate w g r q ^ 2/q)
       ≤ 497664000*K^2*A^6 := by
   let S := segment (2^r) j
   let B := range (r-2+1)
@@ -360,14 +361,14 @@ private lemma segment_energy {w : ℕ → ℚ} {K : ℚ} {D : ℕ} (hw : Sparse 
     rw [card_range]
     exact_mod_cast (show r-2+1 ≤ 2*A by omega)
   have he (q : ℕ) (hq : q ∈ S) :
-      approximate w r q ^ 2 / q ≤ (B.card:ℚ) * (∑ h ∈ B, front w (piece r j h) q ^ 2 / q) := by
+      approximate w g r q ^ 2 / q ≤ (B.card:ℚ) * (∑ h ∈ B, front w g (piece r j h) q ^ 2 / q) := by
     obtain ⟨hh,hu⟩ := mem_Ioc.mp (mem_filter.mp hq).1
     have hj' : Nat.log 4 (q-1) = j :=
       Nat.log_eq_of_pow_le_of_lt_pow (by omega) (by omega)
     unfold approximate
-    rw [hj',piece_sum w hl]
+    rw [hj',piece_sum w g hl]
     simp only [div_eq_mul_inv,← sum_mul,← mul_assoc]
-    have hs := sum_mul_sq_le_sq_mul_sq B (fun _ => (1:ℚ)) (fun h => front w (piece r j h) q)
+    have hs := sum_mul_sq_le_sq_mul_sq B (fun _ => (1:ℚ)) (fun h => front w g (piece r j h) q)
     simp only [one_mul,one_pow,sum_const,nsmul_eq_mul,mul_one] at hs
     exact mul_le_mul_of_nonneg_right hs (by positivity)
   have hs := sum_le_sum he
@@ -378,7 +379,7 @@ private lemma segment_energy {w : ℕ → ℚ} {K : ℚ} {D : ℕ} (hw : Sparse 
     _ ≤ (B.card:ℚ) * (∑ _ ∈ B, 124416000*K^2*A^4) := by
       refine mul_le_mul_of_nonneg_left (sum_le_sum fun h hh => ?_) (Nat.cast_nonneg _)
       have hh' := mem_range.mp hh
-      exact piece_energy hw hD hA hr hj (by omega)
+      exact piece_energy hw hg hg' hD hA hr hj (by omega)
     _ = (B.card:ℚ)^2 * (124416000*K^2*A^4) := by rw [sum_const,nsmul_eq_mul]; ring
     _ ≤ (2*(A:ℚ))^2 * (124416000*K^2*A^4) := by gcongr
     _ = _ := by ring
@@ -403,42 +404,43 @@ private lemma total_mass {k : ℕ} (hk : 1000000 ≤ k) (A : ℕ) :
     _ = _ := by rw [sum_const,nsmul_eq_mul,card_range]; push_cast; ring
 
 private lemma total_energy {w : ℕ → ℚ} {K : ℚ} {D : ℕ} (hw : Sparse w K D)
-    {r A : ℕ} (hD : D ≤ 2^r) (hA : 2 ≤ A) (hl : 2 ≤ r) (hr : r ≤ 2*A) :
-    (2:ℚ)^r*D * (∑ q ∈ cofactors (2^r) (4^(2*A*2^r)), approximate w r q ^ 2/q)
+    {g r A : ℕ} (hg : 0 < g) (hg' : g ≤ 2^r) (hD : D ≤ 2^r) (hA : 2 ≤ A) (hl : 2 ≤ r) (hr : r ≤ 2*A) :
+    (2:ℚ)^r*D * (∑ q ∈ cofactors (2^r) (4^(2*A*2^r)), approximate w g r q ^ 2/q)
       ≤ 995328000*K^2*A^7 := by
   apply le_of_mul_le_mul_left _ (show (0:ℚ) < 2^r by positivity)
   rw [← mul_assoc,← mul_assoc,← pow_add,← two_mul,by_segments,mul_sum]
   calc
     _ ≤ ∑ _ ∈ range (2*A*2^r), 497664000*K^2*A^6 :=
-      sum_le_sum fun j hj => segment_energy hw hD hA hl hr (mem_range.mp hj)
+      sum_le_sum fun j hj => segment_energy hw hg hg' hD hA hl hr (mem_range.mp hj)
     _ = _ := by rw [sum_const,nsmul_eq_mul,card_range]; push_cast; ring
 
 /-- Uniform smallness of the entire triangular rough-cofactor contribution.
 D measures the prefix sparsity, r controls the roughness exponent 2^r. -/
-theorem cofactor_bound {w : ℕ → ℚ} {K ε : ℚ} {D : ℕ} (hw : Sparse w K D) {r A : ℕ}
+theorem cofactor_bound {w : ℕ → ℚ} {K ε : ℚ} {D : ℕ} (hw : Sparse w K D) {g r A : ℕ}
+    (hg : 0 < g) (hg' : g ≤ 2^r)
     (hD : 0 < D) (hD' : D ≤ 2^r) (hA : 2 ≤ A) (hl : 20 ≤ r) (hr : r ≤ 2*A)
-    (he : 0 < ε) (h₁ : K*(29+4*r) ≤ ε*2^r) (h₂ : 995328000*K^2*A^7 ≤ ε^2*2^r*D) :
-    (∑ q ∈ cofactors (2^r) (4^(2*A*2^r)), |profile w (multipliers (2^r) q) q|/q)
+    (he : 0 < ε) (h₁ : K*(29+6*r) ≤ ε*2^r) (h₂ : 995328000*K^2*A^7 ≤ ε^2*2^r*D) :
+    (∑ q ∈ cofactors (2^r) (4^(2*A*2^r)), |profile w g (multipliers (2^r) q) q|/q)
       ≤ 50*A*ε := by
   let S := cofactors (2^r) (4^(2*A*2^r))
   have hk : 1000000 ≤ 2^r := (by decide : 1000000 ≤ 2^20).trans
     (Nat.pow_le_pow_right (by decide) hl)
-  have he' : (∑ q ∈ S, (approximate w r q)^2/q) ≤ ε^2 := by
+  have he' : (∑ q ∈ S, (approximate w g r q)^2/q) ≤ ε^2 := by
     apply le_of_mul_le_mul_left _ (show (0:ℚ)<2^r*D by positivity)
-    exact (total_energy hw hD' hA (by omega) hr).trans (h₂.trans_eq (by ring))
+    exact (total_energy hw hg hg' hD' hA (by omega) hr).trans (h₂.trans_eq (by ring))
   have ht (q : ℕ) (hq : q ∈ S) :
-      |profile w (multipliers (2^r) q) q| ≤ 2*ε + (approximate w r q)^2/ε := by
-    have hh := profile_gap hw.toBalanced h₁ hq
-    have hb : |approximate w r q| ≤ ε + (approximate w r q)^2/ε := by
+      |profile w g (multipliers (2^r) q) q| ≤ 2*ε + (approximate w g r q)^2/ε := by
+    have hh := profile_gap hw.toBalanced g h₁ hq
+    have hb : |approximate w g r q| ≤ ε + (approximate w g r q)^2/ε := by
       rw [← sub_le_iff_le_add',le_div_iff₀ he]
-      nlinarith only [sq_nonneg (|approximate w r q|-ε),sq_abs (approximate w r q),
-        sq_nonneg ε,sq_nonneg (approximate w r q)]
+      nlinarith only [sq_nonneg (|approximate w g r q|-ε),sq_abs (approximate w g r q),
+        sq_nonneg ε,sq_nonneg (approximate w g r q)]
     linarith only [hh,hb]
   calc
-    _ ≤ ∑ q ∈ S, (2*ε*(1/(q:ℚ)) + (approximate w r q)^2/q*ε⁻¹) := by
+    _ ≤ ∑ q ∈ S, (2*ε*(1/(q:ℚ)) + (approximate w g r q)^2/q*ε⁻¹) := by
       refine sum_le_sum fun q hq => ?_
       exact (div_le_div_of_nonneg_right (ht q hq) (Nat.cast_nonneg _)).trans_eq (by ring)
-    _ = 2*ε*size S + (∑ q ∈ S, (approximate w r q)^2/q)*ε⁻¹ := by
+    _ = 2*ε*size S + (∑ q ∈ S, (approximate w g r q)^2/q)*ε⁻¹ := by
       rw [sum_add_distrib,← mul_sum,← sum_mul,size]
     _ ≤ 2*ε*(24*A) + ε^2*ε⁻¹ := add_le_add
       (mul_le_mul_of_nonneg_left (total_mass hk A) (by positivity))

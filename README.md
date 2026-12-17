@@ -76,14 +76,20 @@ upload, while protected-`master` status checks control what can land.
 
 ## Theoretical square-window bounds
 
-- **Consecutive runs on almost all dyadic scales.** For every integer
-  `t` with `L = ⌊log₂ t⌋ ≥ 4096`, there is a common length `K ≥ L` with
-  `t ≤ 2^201 K L^12`. At all but at most `t/L` exponents `j ∈ [t,2t)`,
-  more than `x/4` indices in `[x,2x)`, where `x = 2^j`, start a run of
-  `K` consecutive windows in the band, each with at least `x / (3(j+2))`
-  primes. Runs may overlap. This counts **exponents**, not individual
-  windows. In particular for any `d, N ≥ 0` such a band exists with
-  `j, K > N` and `(j+2)^d ≤ K^(d+1)`.
+- **Every translated subinterval of a prime-rich run.** For every integer
+  `t` with `L = ⌊log₂ t⌋ ≥ 4096`, a common budget `D ≥ L` satisfies
+  `t ≤ 2^201 D L^12`. Choose positive integers `g,K` with `gK ≤ D`.
+  Except for at most `t/L` exponents `j ∈ [t,2t)`, more than a quarter
+  of the starts `n ∈ [x,2x)`, `x = 2^j`, have both guarantees:
+  - All `K` consecutive square windows stay in the band and each has
+    at least `x / (3(j+2))` primes.
+  - **Every** open interval `(z,z+y)` with integer endpoints inside
+    `[n²,(n+K)²]` and `gy ≥ 8x` contains at least `y / (36(j+2))`
+    primes. The interval may cross square boundaries.
+
+  Taking `g=1` maximizes the run length; `g=D, K=1` gives the finest
+  guaranteed resolution inside a single square window. Runs can overlap,
+  and the exceptional **exponents** may depend on the choice of `g,K`.
   See [the proof](docs/prime-rich-windows.md#consecutive-runs-on-almost-all-dyadic-scales).
 - `BandDensity` proves that at least one in 18 windows in every index
   block `[x, 2x)` contains at least `x / (4(⌊log₂ x⌋ + 2))` primes.
@@ -148,9 +154,16 @@ multiplicity.
   above `n^(3/7)`, or `x/(18000t)` with all factors above **`n^(37/85)`**.
   With the central exclusion, at least `x/(1702t)` have all factors
   above `n^(13/30)`.
-- For **`t ≥ 11·10⁹`**, even a subinterval of length **`x ≥ n^(24/25)`**
+- [Quarter](Legendre/Quarter.lean) (`quarter_segment_P2`) lowers the
+  factor floor to **`n^(1/4)`** and gives at least **`x/(2t)`**
+  separated squarefree P₂s for every `x ≥ n`, hence at least `n/t` in
+  the full window. At the same threshold `t ≥ 10¹⁰`, at least
+  `n/(440t)` of these full-window labels are prime or split as `pq`
+  with `p < n^(22/23)` and `q > n^(24/23)`. With exponents `23/24` and
+  `25/24` the count rises to `n/(23t)` (`quarter_power_split`).
+- For **`t ≥ 11·10⁹`**, even a subinterval of length **`8x ≥ n^(24/25)`**
   contains at least `x/(111t)` squarefree P₂s, with all prime factors
-  above `n^(5/16)` (`short_squarefree_P2`). Lengths at least
+  above `n^(5/16)` (`class_squarefree_P2` at `q = 1`). Lengths at least
   `n^(31/32)`, `n^(59/60)` and `n^(99/100)` improve the respective counts
   to `x/(12t)`, `x/(6t)` and `x/(5t)`.
 - [Two](Legendre/Two.lean) also permits simultaneous avoidance of prime
@@ -187,8 +200,16 @@ The other bounds also control subintervals and residue classes.
 For a reduced class `r mod q` with `q > 0`, consider an
 interval `(a, a + xq]` inside the open square window. It contains exactly
 `x` positions in that class. The bounds below are uniform in the starting
-point, modulus and residue for `t ≥ 10¹⁰`.
+point, modulus and residue for `t ≥ 10¹⁰` unless otherwise specified.
 
+- [ClassTwo](Legendre/ClassTwo.lean) (`short_squarefree_P2_mod`):
+  for `t ≥ 11 · 10⁹` and `n^99 ≤ x^100`, at least `xq / (111 t φ(q))`
+  positions are squarefree P₂s with every prime divisor above `n^(5/16)`.
+  The more general criterion `n^24 q^75 ≤ (8x)^25` suffices as well
+  (`class_squarefree_P2`).
+  In particular, if `q^100 ≤ n`, each reduced class in the **full**
+  square window contains at least `n / (56 t φ(q))` such numbers
+  (`residue_squarefree_P2`). Here `φ` is Euler’s totient function.
 - [Richert](Legendre/Richert.lean) (`short_squarefree_P3_mod`):
   if `n^5 ≤ x^7`, at least `x / (16 ⌊log₂ x⌋)` positions are squarefree
   P₃s whose prime divisors all exceed `n^(10/69)`. In particular, for every

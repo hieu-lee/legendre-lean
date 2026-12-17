@@ -42,12 +42,12 @@ private theorem cofactor_error (a x d : ℕ) (P : Finset ℕ) (w : ℕ → ℚ) 
   rw [mul_sum,div_eq_mul_inv (∑ p ∈ P, (x:ℝ)*((w p:ℝ)/p)) (d:ℝ), sum_mul,← sum_sub_distrib]
   exact sum_congr rfl fun p _ => label_error a x p d (w p)
 
-/-- A signed decomposition of the entire absolute divisor remainder.
+/-- A signed decomposition of the absolute remainder over any divisor set.
 The same inner coefficients work simultaneously at both endpoints. -/
-theorem aggregate_discrepancy (a x D : ℕ) (P : Finset ℕ) (w : ℕ → ℚ) :
+theorem aggregate_discrepancy (a x : ℕ) (D : Finset ℕ) (P : Finset ℕ) (w : ℕ → ℚ) :
     ∃ β : ℕ → ℝ, (∀ d, |β d| ≤ 1) ∧
-    (↑(∑ d ∈ Icc 1 D, |B a x P w d ∅ - X x P w/d|) : ℝ) =
-      ∑ p ∈ P, ∑ d ∈ Icc 1 D, ((w p:ℝ)*β d)*
+    (↑(∑ d ∈ D, |B a x P w d ∅ - X x P w/d|) : ℝ) =
+      ∑ p ∈ P, ∑ d ∈ D, ((w p:ℝ)*β d)*
         (Int.fract (((a:ℝ)+x)/(p*d:ℝ)) - Int.fract ((a:ℝ)/(p*d:ℝ))) := by
   let R (d : ℕ) : ℝ := ↑(B a x P w d ∅ - X x P w/d)
   let β (d : ℕ) : ℝ := if 0 ≤ R d then -1 else 1

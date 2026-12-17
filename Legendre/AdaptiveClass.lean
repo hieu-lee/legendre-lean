@@ -14,13 +14,16 @@ open Finset
 namespace Legendre.LinearSieve
 open Legendre.Rough
 
-/-- A common translation for all prime labels, uniform in the residue,
-the step, the interval location and the length. -/
-theorem progression_lift {a q : ℕ} (x r z : ℕ) (hq : 0 < q)
+/-- Use one CRT translation for all divisors coprime to the step.
+The representative c is the last point of the class at or before a.
+The shifted index b also aligns the endpoints of every quotient sum. -/
+theorem progression_grid {a q : ℕ} (x r z : ℕ) (hq : 0 < q)
     (hqa : q ≤ a) (hr : Nat.Coprime r q) :
-    ∃ (b : ℕ) (f : ℕ → ℕ), Set.InjOn f (↑(Ioc b (b+x)) : Set ℕ) ∧
+    ∃ (c b : ℕ) (f : ℕ → ℕ), c ≤ a ∧ a < c + q ∧ c ≤ q*b ∧
+      (∀ d : ℕ, 0 < d → d ≤ z → Nat.Coprime d q → d ∣ q*b-c) ∧
+      Set.InjOn f (↑(Ioc b (b+x)) : Set ℕ) ∧
       ∀ u ∈ Ioc b (b+x), f u ∈ Ioc a (a+x*q) ∧ f u ≡ r [MOD q] ∧
-        ∀ p : ℕ, p.Prime → p ≤ z → p ∣ f u → p ∣ u := by
+        ∀ p : ℕ, p.Prime → p ≤ z → (p ∣ f u ↔ Nat.Coprime p q ∧ p ∣ u) := by
   let c := r % q + (a - r % q) / q * q
   have hc : c ≤ a ∧ a < c + q := by
     have h₀ := Nat.mod_lt r hq
@@ -31,18 +34,25 @@ theorem progression_lift {a q : ℕ} (x r z : ℕ) (hq : 0 < q)
   have hcr : c ≡ r [MOD q] := by
     unfold c Nat.ModEq
     rw [Nat.add_mul_mod_self_right, Nat.mod_mod]
-  let P := (through z).filter (fun p => ¬ p ∣ q)
-  let M := ∏ p ∈ P, p
-  have hMP : ∀ p ∈ P, p.Prime :=
-    fun p h => (mem_filter.mp (mem_filter.mp h).1).2
-  have hzero : 0 < M := prod_pos (fun p h => (hMP p h).pos)
-  have hcM : Nat.Coprime q M := by
-    apply Nat.Coprime.prod_right
-    intro p h
-    exact ((hMP p h).coprime_iff_not_dvd.mpr (mem_filter.mp h).2).symm
-  obtain ⟨b,_,hsol⟩ := Nat.exists_mul_mod_eq_of_coprime c hcM hzero.ne'
+  let P := (Icc 1 z).filter (fun d => Nat.Coprime d q)
+  let M := ∏ d ∈ P, d
+  have hzero : 0 < M := prod_pos (fun _ h => (mem_Icc.mp (mem_filter.mp h).1).1)
+  have hcM : Nat.Coprime q M :=
+    Nat.Coprime.prod_right (fun _ h => (mem_filter.mp h).2.symm)
+  obtain ⟨b₀,_,hsol⟩ := Nat.exists_mul_mod_eq_of_coprime c hcM hzero.ne'
+  let b := b₀ + c*M
+  have hcb : c ≤ q*b := (Nat.le_mul_of_pos_right c hzero).trans
+    ((Nat.le_add_left _ _).trans (Nat.le_mul_of_pos_left b hq))
+  have hsol' : q*b ≡ c [MOD M] := by
+    unfold b Nat.ModEq
+    rw [mul_add, ←mul_assoc q c,Nat.add_mul_mod_self_right]
+    exact hsol
+  have hdM : ∀ d : ℕ, 0 < d → d ≤ z → Nat.Coprime d q → d ∣ M := fun d hd hz hcop =>
+    dvd_prod_of_mem id (mem_filter.mpr ⟨mem_Icc.mpr ⟨hd,hz⟩,hcop⟩ : d ∈ P)
   let f := fun u : ℕ => c + (u-b)*q
-  refine ⟨b, f, ?_, ?_⟩
+  refine ⟨c,b,f,hc.1,hc.2,hcb,?_,?_,?_⟩
+  · intro d hd hz hcop
+    exact dvd_trans (hdM d hd hz hcop) ((Nat.modEq_iff_dvd' hcb).mp hsol'.symm)
   · intro u hu v hv he
     have h₁ := (mem_Ioc.mp (mem_coe.mp hu)).1
     have h₂ := (mem_Ioc.mp (mem_coe.mp hv)).1
@@ -60,19 +70,33 @@ theorem progression_lift {a q : ℕ} (x r z : ℕ) (hq : 0 < q)
     unfold f
     omega
   · exact Nat.add_le_add hc.1 (Nat.mul_le_mul_right _ (by omega))
-  intro p hp hlu hd
-  have hnd : ¬p ∣ q := by
-    intro hq'
-    have hpr := (hmod.dvd_iff hq').mp hd
-    exact hp.not_dvd_one (hr.gcd_eq_one ▸ Nat.dvd_gcd hpr hq')
-  have hpP : p ∈ P := mem_filter.mpr
-    ⟨mem_filter.mpr ⟨mem_Ioc.mpr ⟨hp.pos,hlu⟩,hp⟩,hnd⟩
-  have hpm : p ∣ M := dvd_prod_of_mem id hpP
+  intro p hp hlu
   have hmod' : q * u ≡ f u [MOD M] := by
-    have h := (show q * b ≡ c [MOD M] from hsol).add_right ((u-b)*q)
+    have h := hsol'.add_right ((u-b)*q)
     rw [mul_comm (u-b), ← mul_add, Nat.add_sub_of_le hl.le] at h
     simpa only [f, mul_comm (u-b)] using h
-  exact (hp.dvd_mul.mp ((hmod'.dvd_iff hpm).mpr hd)).resolve_left hnd
+  constructor
+  · intro hd
+    have hnd : ¬p ∣ q := by
+      intro hq'
+      have hpr := (hmod.dvd_iff hq').mp hd
+      exact hp.not_dvd_one (hr.gcd_eq_one ▸ Nat.dvd_gcd hpr hq')
+    have hcop := hp.coprime_iff_not_dvd.mpr hnd
+    exact ⟨hcop,(hp.dvd_mul.mp ((hmod'.dvd_iff (hdM p hp.pos hlu hcop)).mpr hd)).resolve_left hnd⟩
+  · rintro ⟨hcop,hd⟩
+    exact (hmod'.dvd_iff (hdM p hp.pos hlu hcop)).mp (dvd_mul_of_dvd_right hd _)
+
+/-- A common translation for all prime labels, uniform in the residue,
+the step, the interval location and the length. -/
+theorem progression_lift {a q : ℕ} (x r z : ℕ) (hq : 0 < q)
+    (hqa : q ≤ a) (hr : Nat.Coprime r q) :
+    ∃ (b : ℕ) (f : ℕ → ℕ), Set.InjOn f (↑(Ioc b (b+x)) : Set ℕ) ∧
+      ∀ u ∈ Ioc b (b+x), f u ∈ Ioc a (a+x*q) ∧ f u ≡ r [MOD q] ∧
+        ∀ p : ℕ, p.Prime → p ≤ z → p ∣ f u → p ∣ u := by
+  obtain ⟨_,b,f,_,_,_,_,hi,h⟩ := progression_grid x r z hq hqa hr
+  refine ⟨b,f,hi,fun u hu => ?_⟩
+  obtain ⟨h₁,h₂,h₃⟩ := h u hu
+  exact ⟨h₁,h₂,fun p hp hz hd => ((h₃ p hp hz).mp hd).2⟩
 
 /-- Simultaneous adaptive prices on every reduced arithmetic progression
 in a square window. The lower bound charges the complete squarefree loss. -/

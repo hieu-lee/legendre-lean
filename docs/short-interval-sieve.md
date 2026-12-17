@@ -57,14 +57,15 @@ window has `x = 2n`, so its count is at least `4n/(7t)`. Taking either
 half, or any translate of the same length inside the window, gives
 at least `2n/(7t)`.
 
-[ShortTwo](../Legendre/ShortTwo.lean) gives separate density and
+[ClassTwo](../Legendre/ClassTwo.lean) at `q = 1` (first row) and
+[ShortTwo](../Legendre/ShortTwo.lean) give separate density and
 least-prime-factor tradeoffs, uniform in the starting point. Each row
 describes a **single** family with both guarantees. The first four
 require `t ≥ 11·10⁹`; the other four require only `t ≥ 10¹⁰`.
 
 | Width at least | Count at least | Every prime factor exceeds |
 | --- | --- | --- |
-| `n^(24/25)` | `x/(111t)` | `n^(5/16)` |
+| `n^(24/25)/8` | `x/(111t)` | `n^(5/16)` |
 | `n^(31/32)` | `x/(12t)` | `n^(20/63)` |
 | `n^(59/60)` | `x/(6t)` | `n^(13/40)` |
 | `n^(99/100)` | `x/(5t)` | `n^(20/61)` |
@@ -136,7 +137,7 @@ count and the cost of removing additional prime factors. Write
 with reciprocal sum `s`, the old Euler product is at least `1+s+s²/2`
 times the new one.
 
-[P2Weights](../Legendre/P2Weights.lean) uses one proof with two sets of
+[P2Weights](../Legendre/P2Weights.lean) uses one proof with three sets of
 70 rational coefficients. Charge each remaining prime divisor
 `max(bk − ⌊log₂ p⌋,0)` via [ShellSplit](../Legendre/ShellSplit.lean).
 The following bounds hold for the same squarefree candidates in each row.
@@ -145,11 +146,12 @@ The following bounds hold for the same squarefree candidates in each row.
 | ---: | ---: | ---: | ---: | ---: |
 | 1843 | 3334 | 9998 | `0.95071 M` | `0.82579 bk M` |
 | 1909 | 4287 | 9000 | `0.75130 M` | `0.57623 bk M` |
+| 1784 | 2501 | 9998 | `0.99625 M` | `0.83554 bk M` |
 
 Every candidate with three or more prime factors costs at least
-`3bk − 2(t+1)`. For `x ≥ n` the two rows therefore charge at least
-`9992k` and `6999.98k`, respectively. For smaller widths the exact debit
-is handled by `short_profile`.
+`3bk − 2(t+1)`. For `x ≥ n` the three rows therefore charge at least
+`9992k`, `6999.98k` and `9992k`, respectively. For smaller widths the
+exact debit is handled by `short_profile` and `class_profile`.
 
 [ShortTwo](../Legendre/ShortTwo.lean) raises the second cutoff from
 `4287k` to `(4287+j)k` for `0 ≤ j ≤ 66`. A divisor in this range
@@ -170,7 +172,10 @@ labels, or at most `M/425` for the first row. The count `2x/(7t)`
 already includes this exclusion.
 The second row retains at least `x/(71t)` above the `n^(3/7)` floor or
 `x/(1702t)` above the `n^(13/30)` floor with this exclusion
-(`high_separated_P2`).
+(`high_separated_P2`). The third row loses at most `M/630` to this
+exclusion. It leaves at least `x/(2t)` squarefree P₂s whose prime
+factors exceed `n^(1/4)`, by [Quarter](../Legendre/Quarter.lean).
+This gives `n/t` such integers in the full window.
 
 A central divisor forces a factorization `n² < dq ≤ n²+2n` with
 `n/Cₓ < d ≤ n`. The two factors inherit the candidate's roughness.
@@ -198,6 +203,15 @@ the three families. Smaller factors permit deeper cofactor sieving.
 For the full window [AnyMask](../Legendre/AnyMask.lean) handles all primes
 through `Cn`: primes with `p³ ≤ n` or `Cp > n` are already excluded,
 and only the remaining factors incur a cost.
+
+For the quarter-power floor, `avoiding_quarter_P2` instead gives
+`x (t − 23 L(R)) / (2t²)` under the same restriction on `R`.
+On the full window, choose `R` just below the excluded central band.
+For rational `0 ≤ δ < 1` and `F > 0` with
+`F + 23 max(δ − 1/10000, 0) < 1`, the result is at least `Fn/t` labels
+that are prime or factor as `pq` with `n^(1/4) < p < n^(1−δ)` and
+`q > n^(1+δ)`. The explicit onset is in `quarter_power_split`.
+Both `(δ,F) = (1/23,1/440)` and `(1/24,1/23)` work for `t ≥ 10¹⁰`.
 
 #### Pairwise coprime candidates
 
@@ -291,6 +305,7 @@ theorem. No external analytic result is imported as an assumption.
 ### Subintervals and reduced residue classes
 
 The quantitative entry points are
+[`Legendre.Two.short_squarefree_P2_mod`](../Legendre/ClassTwo.lean),
 [`Legendre.Richert.short_squarefree_P3_mod`](../Legendre/Richert.lean),
 [`Legendre.Unbalanced.large_factor_P3_mod`](../Legendre/Unbalanced.lean),
 [`Legendre.Unbalanced.sparse_factor_P3_mod`](../Legendre/Unbalanced.lean)
@@ -302,8 +317,8 @@ n² ≤ a,  a + xq ≤ n² + 2n,  0 < q,  gcd(r,q) = 1.
 ```
 
 All counts concern integers in `(a, a + xq]` congruent to `r mod q`.
-The upper endpoint is strictly below `(n + 1)²`. The same threshold
-`t ≥ 10¹⁰` works for every admissible choice of the other parameters.
+The upper endpoint is strictly below `(n + 1)²`. The P₂ progression theorem uses
+`t ≥ 11 · 10⁹`; the P₃ and P₄ progression bounds use `t ≥ 10¹⁰`.
 
 ### Shared inputs
 
@@ -337,6 +352,37 @@ The upper endpoint is strictly below `(n + 1)²`. The same threshold
    remainder translation for all divisibility tests. This keeps the same
    candidates throughout the proof. A prime dividing `q` cannot divide any
    candidate in the reduced class.
+
+### P₂ counts in every reduced class
+
+[ClassTwo](../Legendre/ClassTwo.lean) gives a count of at least
+`xq / (111 t φ(q))` squarefree P₂s, each with all prime factors
+exceeding `n^(5/16)`. Here φ is Euler's totient. A sufficient condition
+is `x^100 ≥ n^99`. The more general condition
+`n^24 q^75 ≤ (8x)^25` allows fewer positions for small moduli. With
+`q = 1` this gives the first row of the segment table above.
+For every `q^100 ≤ n`, the full square window contains at least
+`n / (56 t φ(q))` such labels in each reduced residue.
+
+1. [Progression transport](../Legendre/AdaptiveClass.lean) chooses
+   the last class representative `c ≤ a` and an index `b` with
+   `qb ≡ c (mod d)` for every `d ≤ 2^(2t)` coprime to `q`. Thus
+   `b+j` and `c+jq` have identical divisibility tests away from `q`.
+2. [ClassData](../Legendre/ClassData.lean) removes the primes
+   dividing `q` from the mask. Euler's product formula gives exactly
+   `xq/φ(q)` as the effective number of positions before applying the
+   ordinary density. [DivisorSieve](../Legendre/DivisorSieve.lean)
+   charges only cofactor divisors coprime to `q`.
+3. [APDiscrepancy](../Legendre/APDiscrepancy.lean) expresses the two
+   fractional parts for a label `p` and divisor `d` using endpoints
+   `c/q` and `c/q+x`, plus the same shift depending on `pd mod q`.
+   Grouping one coordinate by residue leaves a shift in the other,
+   which the bilinear estimate absorbs. With `n ≤ x 2^r` and
+   `q ≤ 2^s`, the shift adds `3s` to the width debit `r`.
+4. The resulting sample meets the same [shell estimates](../Legendre/Buchstab.lean)
+   as an ordinary segment. The ordinary weighted P₂ schedule then
+   applies without changing its prices. The direct full-window
+   witness is `Legendre.Two.eventual_squarefree_P2_mod`.
 
 ### The P₃ count
 

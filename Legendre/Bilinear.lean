@@ -301,15 +301,17 @@ theorem coherent {U V F H : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
   have hhh : 980*harmonic H ≤ 1024*(harmonic H)^2 := by nlinarith
   linarith only [mul_le_mul_of_nonneg_right hhh (by positivity : 0 ≤ ((U:ℝ)*V*H)^2)]
 
-/-- Frequency average, uniform in the whole prefix length. -/
-theorem mean_wave {U V F H : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
+/-- Frequency average, uniform in both the whole prefix length and a
+translation depending arbitrarily on the second coordinate. The extra
+unit-complex factor is absorbed by the frequency/denominator weights. -/
+theorem mean_wave (θ : ℕ → ℝ) {U V F H : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
     (hH : 0 < H) (hf : F^2 ≤ V*H) {Y : ℝ} (hlo : (U:ℝ)*V^2*F^2 ≤ Y)
     (hhi : Y*F^6 ≤ (U:ℝ)^3*V^2) {α β : ℕ → ℂ}
     (ha : ∀ u ∈ Ioc U (2*U), ‖α u‖ ≤ 1) (hb : ∀ v ∈ Ioc V (2*V), ‖β v‖ ≤ 1) :
     (∑ h ∈ Icc 1 H, ‖∑ z ∈ (Ioc U (2*U)) ×ˢ (Ioc V (2*V)),
-      α z.1 * β z.2 * e (h * (Y/((z.1:ℝ)*z.2)))‖) ≤ 32*U*V*H/(F:ℝ)*harmonic H := by
+      α z.1 * β z.2 * e (h * (Y/((z.1:ℝ)*z.2)+θ z.2))‖) ≤ 32*U*V*H/(F:ℝ)*harmonic H := by
   let W := fun h : ℕ => ∑ z ∈ (Ioc U (2*U)) ×ˢ (Ioc V (2*V)),
-    α z.1 * β z.2 * e (h * (Y/((z.1:ℝ)*z.2)))
+    α z.1 * β z.2 * e (h * (Y/((z.1:ℝ)*z.2)+θ z.2))
   let γ := fun h => conj (W h) / (‖W h‖:ℂ)
   have hg (h : ℕ) : ‖γ h‖ ≤ 1 ∧ γ h * W h = ↑‖W h‖ := by
     by_cases hw : W h = 0
@@ -321,11 +323,11 @@ theorem mean_wave {U V F H : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
         abs_of_nonneg (norm_nonneg _),div_self (norm_ne_zero_iff.mpr hw)]
     · rw [div_mul_eq_mul_div,mul_comm,Complex.mul_conj,Complex.normSq_eq_norm_sq,
         Complex.ofReal_pow,sq,mul_div_cancel_right₀ _ hn]
-  let b := fun z : ℕ × ℕ => γ z.1 * β z.2
+  let b := fun z : ℕ × ℕ => γ z.1 * β z.2 * e (z.1*θ z.2)
   have hb' : ∀ z ∈ (Icc 1 H) ×ˢ (Ioc V (2*V)), ‖b z‖ ≤ 1 := by
     intro z hz
     unfold b
-    rw [norm_mul]
+    rw [norm_mul,norm_e,mul_one,norm_mul]
     exact mul_le_one₀ (hg z.1).1 (norm_nonneg _) (hb _ (mem_product.mp hz).2)
   have hw : (∑ h ∈ Icc 1 H, ‖W h‖) = ‖∑ h ∈ Icc 1 H, γ h * W h‖ := by
     simp only [(hg _).2,←Complex.ofReal_sum,Complex.norm_real,Real.norm_eq_abs,
@@ -338,7 +340,7 @@ theorem mean_wave {U V F H : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
   simp only [W,sum_product,mul_sum]
   rw [sum_comm]
   refine sum_congr rfl fun u hu => sum_congr rfl fun h _ => sum_congr rfl fun v _ => ?_
-  rw [if_pos hu]
+  rw [if_pos hu,mul_add,e_add]
   dsimp only [b]
   ring
 

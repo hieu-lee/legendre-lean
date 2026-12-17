@@ -1,12 +1,14 @@
 import Legendre.PrimeScales
+import Legendre.Translated
 import Legendre.BandDensity
 
 /-!
-# Consecutive runs of prime-rich square windows
+# Consecutive runs with primes in every long enough subinterval
 
-A drop in the number of primes between the start of a run and any later
-row costs a definite amount of reciprocal prime mass. Sparse transport
-bounds the total cost of all starts without paying for each shift.
+An anchor row sends equal weight from each of its g cells to the weakest
+reachable cell. Summing this loss over the anchor's cells controls every
+cell in each following row at once. The run can then be cut at arbitrary
+integer endpoints, not just at squares or points of the mesh.
 -/
 
 open Finset
@@ -19,9 +21,24 @@ def runStarts (x K : ℕ) :=
   {n ∈ Ico x (2*x) | n+K ≤ 2*x ∧ ∀ i ∈ range K,
     x ≤ 3*(Nat.log 2 x+2)*(windowPrimes (n+i)).card}
 
+/-- Starts of prime-rich runs with a simultaneous lower bound on
+*all* translated intervals contained in the run. -/
+noncomputable def translatedStarts (x g K : ℕ) := by
+  classical
+  exact (runStarts x K).filter (fun n => ∀ z y : ℕ, n^2 ≤ z → 0 < y →
+    z+y ≤ (n+K)^2 →
+      g*y < 8*x+12*g*(Nat.log 2 x+2)*((Ioo z (z+y)).filter Nat.Prime).card ∧
+      (8*x ≤ g*y → y ≤ 36*(Nat.log 2 x+2)*((Ioo z (z+y)).filter Nat.Prime).card))
+
+private noncomputable def loss (g D n : ℕ) :=
+  ∑ i ∈ Ico (g*n) (g*(n+1)), drop g (2*D) i
+
+private lemma loss_nonneg (g D n : ℕ) : 0 ≤ loss g D n :=
+  sum_nonneg fun _ _ => drop_nonneg _ _ _
+
 private lemma mass_lower (n : ℕ) :
-    ((windowPrimes n).card:ℚ) ≤ ((n:ℚ)+1)^2 * primeMass n := by
-  unfold primeMass size
+    ((windowPrimes n).card:ℚ) ≤ ((n:ℚ)+1)^2 * size (windowPrimes n) := by
+  unfold size
   rw [mul_sum]
   calc
     _ = ∑ _ ∈ windowPrimes n, (1:ℚ) := by simp
@@ -32,126 +49,211 @@ private lemma mass_lower (n : ℕ) :
       rw [mul_one_div,le_div_iff₀ (by exact_mod_cast hu.pos : (0:ℚ)<p),one_mul]
       exact_mod_cast hh.le
 
-private lemma mass_upper (n : ℕ) :
-    (n:ℚ)^2 * primeMass n ≤ (windowPrimes n).card := by
-  unfold primeMass size
+private lemma mass_upper {g n u : ℕ} (hg : 0 < g) (hu : g*(n+1) ≤ u) :
+    ((n:ℚ)+1)^2 * cellMass g u ≤ (cellPrimes g u).card := by
+  have he : 0 < u := (Nat.mul_pos hg (Nat.succ_pos n)).trans_le hu
+  unfold cellMass size
   rw [mul_sum]
   calc
-    _ ≤ ∑ _ ∈ windowPrimes n, (1:ℚ) := by
+    _ ≤ ∑ _ ∈ cellPrimes g u, (1:ℚ) := by
       refine sum_le_sum fun p hp => ?_
-      obtain ⟨hl,hu⟩ := mem_filter.mp hp
-      have hh := (mem_Ioo.mp hl).1
-      rw [mul_one_div,div_le_iff₀ (by exact_mod_cast hu.pos : (0:ℚ)<p),one_mul]
-      exact_mod_cast hh.le
+      obtain ⟨hl,hh⟩ := mem_filter.mp hp
+      have ht := (Nat.pow_le_pow_left hu 2).trans ((mem_cell hg he).mp hl).1
+      rw [mul_pow] at ht
+      rw [mul_one_div,div_le_iff₀ (by exact_mod_cast hh.pos : (0:ℚ)<p),one_mul]
+      exact_mod_cast (Nat.le_of_mul_le_mul_left ht (by positivity))
     _ = _ := by simp
 
-private lemma card_drop {n x i K : ℕ} (hn : n < 2*x) (hi : i < K) :
-    ((windowPrimes n).card:ℚ) ≤ (windowPrimes (n+i)).card + 4*(x:ℚ)^2*drop K n := by
-  by_cases hz : i = 0
-  · rw [hz,Nat.add_zero]
-    exact le_add_of_nonneg_right (mul_nonneg (by positivity) (drop_nonneg _ _))
-  have hl : (n:ℚ)+1 ≤ ↑(n+i) := by exact_mod_cast (show n+1 ≤ n+i by omega)
-  have hu : (n:ℚ)+1 ≤ 2*x := by exact_mod_cast hn
-  have hp : 0 ≤ primeMass (n+i) := by
-    unfold primeMass size
-    exact sum_nonneg fun _ _ => by positivity
+private lemma mass_transfer {g D K n u : ℕ} (hg : 0 < g) (hg' : g ≤ D)
+    (hK : g*K ≤ D) (hn : 0 < n) (hu : u ∈ Ico (g*(n+1)) (g*(n+1+K))) :
+    size (windowPrimes n) ≤ g*cellMass g u + loss g D n := by
+  obtain ⟨h₁,h₂⟩ := mem_Ico.mp hu
+  have hh (i : ℕ) (hi : i ∈ Ico (g*n) (g*(n+1))) :
+      cellMass g i ≤ cellMass g u + drop g (2*D) i := by
+    obtain ⟨hl,hr⟩ := mem_Ico.mp hi
+    have hu' : u-i < 2*D := by
+      rw [Nat.mul_add,Nat.mul_succ] at h₂
+      omega
+    have hh := le_drop g hu' i
+    rw [Nat.add_sub_of_le (hr.le.trans h₁)] at hh
+    exact sub_le_iff_le_add'.mp hh
+  have h := sum_le_sum hh
+  rw [sum_add_distrib,sum_const,Nat.card_Ico,Nat.mul_succ,Nat.add_sub_cancel_left,
+    nsmul_eq_mul] at h
+  have he : (∑ i ∈ Ico (g*n) (g*(n+1)), cellMass g i) = size (windowPrimes n) :=
+    sum_partition (fun p => 1/(p:ℚ)) hg hn
+  rw [Nat.mul_succ] at he
+  rw [he] at h
+  unfold loss
+  rw [Nat.mul_succ]
+  exact h
+
+private lemma card_transfer {g D K n u x : ℕ} (hg : 0 < g) (hg' : g ≤ D)
+    (hK : g*K ≤ D) (hn : 0 < n) (hx : n < 2*x)
+    (hu : u ∈ Ico (g*(n+1)) (g*(n+1+K))) :
+    ((windowPrimes n).card:ℚ) ≤ g*(cellPrimes g u).card + 4*(x:ℚ)^2*loss g D n := by
+  have hu' : (n:ℚ)+1 ≤ 2*x := by exact_mod_cast hx
   calc
-    _ ≤ ((n:ℚ)+1)^2*primeMass n := mass_lower n
-    _ ≤ ((n:ℚ)+1)^2*(primeMass (n+i)+drop K n) :=
-      mul_le_mul_of_nonneg_left (by linarith only [le_drop hi n]) (sq_nonneg _)
+    _ ≤ ((n:ℚ)+1)^2*size (windowPrimes n) := mass_lower n
+    _ ≤ ((n:ℚ)+1)^2*(g*cellMass g u + loss g D n) :=
+      mul_le_mul_of_nonneg_left (mass_transfer hg hg' hK hn hu) (sq_nonneg _)
     _ ≤ _ := by
-      rw [mul_add]
-      refine add_le_add (le_trans ?_ (mass_upper (n+i))) ?_
-      · exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by positivity) hl _) hp
-      · exact mul_le_mul_of_nonneg_right ((pow_le_pow_left₀ (by positivity) hu 2).trans_eq
-          (by ring)) (drop_nonneg _ _)
+      rw [mul_add,mul_left_comm _ (g:ℚ)]
+      refine add_le_add (mul_le_mul_of_nonneg_left (mass_upper hg (mem_Ico.mp hu).1)
+        (Nat.cast_nonneg _)) ?_
+      exact mul_le_mul_of_nonneg_right ((pow_le_pow_left₀ (by positivity) hu' 2).trans_eq
+        (by ring)) (loss_nonneg _ _ _)
 
 private def anchors (x : ℕ) :=
   {n ∈ Ico x (2*x) | 12*x ≤ 35*(Nat.log 2 x+2)*(windowPrimes n).card}
 
-private lemma anchor_run {n x K : ℕ} (hn : n ∈ anchors x) (hK : n+K ≤ 2*x)
-    (hc : 500*(x:ℚ)*(Nat.log 2 x+2)*drop K n ≤ 1) :
-    n ∈ runStarts x K := by
+private lemma cell_to_row {g x m : ℕ} (hg : 0 < g) (hm : 0 < m)
+    (hc : ∀ i ∈ Ico (g*m) (g*(m+1)),
+      x ≤ 3*g*(Nat.log 2 x+2)*(cellPrimes g i).card) :
+    x ≤ 3*(Nat.log 2 x+2)*(windowPrimes m).card := by
+  have hh := sum_le_sum hc
+  rw [← mul_sum,card_partition hg hm,sum_const,Nat.card_Ico,Nat.mul_succ,
+    Nat.add_sub_cancel_left,smul_eq_mul] at hh
+  apply Nat.le_of_mul_le_mul_left _ hg
+  exact hh.trans_eq (by ring)
+
+private lemma anchor_run {n x g D K : ℕ} (hx : 0 < x)
+    (hg : 0 < g) (hg' : g ≤ D) (hK : g*K ≤ D)
+    (hn : n ∈ anchors x) (hD : n+2*D < 2*x)
+    (hc : 500*(x:ℚ)*(Nat.log 2 x+2)*loss g D n ≤ 1) :
+    n+1 ∈ translatedStarts x g K := by
+  classical
   obtain ⟨ha,hb⟩ := mem_filter.mp hn
-  refine mem_filter.mpr ⟨ha,hK,fun i hi => ?_⟩
-  have h₁ : 12*(x:ℚ) ≤ 35*((Nat.log 2 x:ℚ)+2)*(windowPrimes n).card := by exact_mod_cast hb
-  have h₂ := mul_le_mul_of_nonneg_left (card_drop (mem_Ico.mp ha).2 (mem_range.mp hi))
-    (show (0:ℚ) ≤ (Nat.log 2 x:ℚ)+2 by positivity)
-  have h₃ := mul_le_mul_of_nonneg_left hc (Nat.cast_nonneg x)
-  have h : (x:ℚ) ≤ 3*((Nat.log 2 x:ℚ)+2)*(windowPrimes (n+i)).card := by
-    linarith only [h₁,h₂,h₃]
-  exact_mod_cast h
+  obtain ⟨hl,hu⟩ := mem_Ico.mp ha
+  have hn' := hx.trans_le hl
+  have hk : K ≤ D := (Nat.le_mul_of_pos_left K hg).trans hK
+  have hs (u : ℕ) (hu' : u ∈ Ico (g*(n+1)) (g*(n+1+K))) :
+      x ≤ 3*g*(Nat.log 2 x+2)*(cellPrimes g u).card := by
+    have h₁ : 12*(x:ℚ) ≤ 35*((Nat.log 2 x:ℚ)+2)*(windowPrimes n).card := by exact_mod_cast hb
+    have h₂ := mul_le_mul_of_nonneg_left (card_transfer hg hg' hK hn' hu hu')
+      (show (0:ℚ) ≤ (Nat.log 2 x:ℚ)+2 by positivity)
+    have h₃ := mul_le_mul_of_nonneg_left hc (Nat.cast_nonneg x)
+    have h : (x:ℚ) ≤ 3*g*((Nat.log 2 x:ℚ)+2)*(cellPrimes g u).card := by
+      linarith only [h₁,h₂,h₃]
+    exact_mod_cast h
+  have hend : n+1+K ≤ 2*x := by omega
+  unfold translatedStarts
+  refine mem_filter.mpr ⟨mem_filter.mpr ⟨mem_Ico.mpr ⟨by omega,by omega⟩,hend,?_⟩,
+    fun z y hz hy hu' => translated hg hend hs hz hy hu'⟩
+  intro i hi
+  have hi' := mem_range.mp hi
+  refine cell_to_row hg (by omega) fun u hu' => hs u ?_
+  obtain ⟨h₁,h₂⟩ := mem_Ico.mp hu'
+  exact mem_Ico.mpr ⟨(Nat.mul_le_mul_left g (Nat.le_add_right _ _)).trans h₁,
+    h₂.trans_le (Nat.mul_le_mul_left g (by omega))⟩
 
-private lemma loss_count {x K : ℕ}
-    (h : 100000000*((Nat.log 2 x:ℚ)+2)*
-      (∑ n ∈ Ico x (2*x-K), drop K n) ≤ 3) :
-    10000 * ((anchors x).filter (fun n => n+K < 2*x) \ runStarts x K).card ≤ x := by
-  let S := (anchors x).filter (fun n => n+K < 2*x) \ runStarts x K
-  have hs (n : ℕ) (hn : n ∈ S) : x ≤ n ∧ n+K < 2*x := by
-    obtain ⟨ha,hb⟩ := mem_filter.mp (mem_sdiff.mp hn).1
-    exact ⟨(mem_Ico.mp (mem_filter.mp ha).1).1,hb⟩
-  let a := 500*(x:ℚ)*((Nat.log 2 x:ℚ)+2)
-  have he (n : ℕ) (hn : n ∈ S) : 1 ≤ a*drop K n := by
-    obtain ⟨hh,hno⟩ := mem_sdiff.mp hn
-    obtain ⟨ha,hb⟩ := mem_filter.mp hh
-    exact le_of_not_gt fun h' => hno (anchor_run ha hb.le h'.le)
-  have ht : (S.card:ℚ) ≤ a*(∑ n ∈ Ico x (2*x-K), drop K n) := by
-    have hh := sum_le_sum he
-    rw [sum_const,nsmul_eq_mul,mul_one,← mul_sum] at hh
-    have hsub : S ⊆ Ico x (2*x-K) := fun n hn => by
-      obtain ⟨hl,hu⟩ := hs n hn
-      exact mem_Ico.mpr ⟨hl,by omega⟩
-    exact hh.trans (mul_le_mul_of_nonneg_left
-      (sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => drop_nonneg _ _)) (by unfold a; positivity))
-  have hd : 10000*(S.card:ℚ) ≤ x := by
-    unfold a at ht
-    linarith only [ht,mul_le_mul_of_nonneg_left h (Nat.cast_nonneg x),Nat.cast_nonneg (α:=ℚ) x]
-  exact_mod_cast hd
+private lemma partition_cost (f : ℕ → ℚ) (g a b : ℕ) :
+    (∑ n ∈ Ico a b, ∑ i ∈ Ico (g*n) (g*(n+1)), f i) =
+      ∑ i ∈ Ico (g*a) (g*b), f i := by
+  rcases le_total b a with h|h
+  · rw [Ico_eq_empty_of_le h,Ico_eq_empty_of_le (Nat.mul_le_mul_left _ h),
+      sum_empty,sum_empty]
+  induction b,h using Nat.le_induction with
+  | base => simp
+  | succ b hb ih =>
+    rw [sum_Ico_succ_top hb,ih]
+    exact sum_Ico_consecutive f (Nat.mul_le_mul_left g hb)
+      (Nat.mul_le_mul_left g (Nat.le_succ b))
 
-private lemma many_starts {x K : ℕ} (hx : 4096 ≤ Nat.log 2 x+2) (hk : 10000*K ≤ x)
+private lemma total_loss {x g D : ℕ} (hg : 0 < g) {S : Finset ℕ}
+    (hs : ∀ n ∈ S, x ≤ n ∧ n+2*D < 2*x) :
+    (∑ n ∈ S, loss g D n) ≤ ∑ i ∈ Ico (g*x) (g*(2*x)-2*D), drop g (2*D) i := by
+  have hsub : S ⊆ Ico x (2*x-2*D) := fun n hn => by
+    obtain ⟨hl,hu⟩ := hs n hn
+    exact mem_Ico.mpr ⟨hl,by omega⟩
+  refine (sum_le_sum_of_subset_of_nonneg hsub
+    (fun _ _ _ => loss_nonneg _ _ _)).trans ?_
+  unfold loss
+  rw [partition_cost]
+  refine sum_le_sum_of_subset_of_nonneg ?_ (fun _ _ _ => drop_nonneg _ _ _)
+  intro i hi
+  obtain ⟨hl,hu⟩ := mem_Ico.mp hi
+  rw [Nat.mul_sub] at hu
+  exact mem_Ico.mpr ⟨hl,hu.trans_le (Nat.sub_le_sub_left (Nat.le_mul_of_pos_left _ hg) _)⟩
+
+private lemma many_starts {x g D K : ℕ} (hx : 4096 ≤ Nat.log 2 x+2)
+    (hk : 10000*(2*D) ≤ x) (hg : 0 < g) (hg' : g ≤ D) (hK : g*K ≤ D)
     (h : 100000000*((Nat.log 2 x:ℚ)+2)*
-      (∑ n ∈ Ico x (2*x-K), drop K n) ≤ 3) :
-    x < 4*(runStarts x K).card := by
+      (∑ i ∈ Ico (g*x) (g*(2*x)-2*D), drop g (2*D) i) ≤ 3) :
+    x < 4*(translatedStarts x g K).card := by
   let S := anchors x
-  let C := S.filter (fun n => n+K < 2*x)
+  let C := S.filter (fun n => n+2*D < 2*x)
+  let a := 500*(x:ℚ)*((Nat.log 2 x:ℚ)+2)
+  let G := C.filter (fun n => a*loss g D n ≤ 1)
   have h₁ : 2509*x < 10000*S.card := anchor_density hx
-  have h₂ : (S \ C).card ≤ K := by
-    have hsub : S \ C ⊆ Ico (2*x-K) (2*x) := by
+  have h₂ : (S \ C).card ≤ 2*D := by
+    have hsub : S \ C ⊆ Ico (2*x-2*D) (2*x) := by
       intro n hn
       obtain ⟨hm,hc⟩ := mem_sdiff.mp hn
       have hu := (mem_Ico.mp (mem_filter.mp hm).1).2
-      have hl : ¬n+K < 2*x := fun hh => hc (mem_filter.mpr ⟨hm,hh⟩)
+      have hl : ¬n+2*D < 2*x := fun hh => hc (mem_filter.mpr ⟨hm,hh⟩)
       exact mem_Ico.mpr ⟨by omega,hu⟩
     exact (card_le_card hsub).trans (by rw [Nat.card_Ico]; omega)
-  have h₃ : 10000*(C \ runStarts x K).card ≤ x := loss_count h
+  have h₃ : 10000*(C \ G).card ≤ x := by
+    have hs (n : ℕ) (hn : n ∈ C \ G) : x ≤ n ∧ n+2*D < 2*x := by
+      obtain ⟨ha,hb⟩ := mem_filter.mp (mem_sdiff.mp hn).1
+      exact ⟨(mem_Ico.mp (mem_filter.mp ha).1).1,hb⟩
+    have he (n : ℕ) (hn : n ∈ C \ G) : 1 ≤ a*loss g D n := by
+      obtain ⟨hh,hno⟩ := mem_sdiff.mp hn
+      exact le_of_not_gt fun h' => hno (mem_filter.mpr ⟨hh,h'.le⟩)
+    have ht : ((C \ G).card:ℚ) ≤ a*
+        (∑ i ∈ Ico (g*x) (g*(2*x)-2*D), drop g (2*D) i) := by
+      have hh := sum_le_sum he
+      rw [sum_const,nsmul_eq_mul,mul_one,← mul_sum] at hh
+      exact hh.trans (mul_le_mul_of_nonneg_left (total_loss hg hs) (by unfold a; positivity))
+    have hd : 10000*((C \ G).card:ℚ) ≤ x := by
+      unfold a at ht
+      linarith only [ht,mul_le_mul_of_nonneg_left h (Nat.cast_nonneg x),Nat.cast_nonneg (α:=ℚ) x]
+    exact_mod_cast hd
   have h₄ : S.card ≤ (S \ C).card + C.card :=
     (card_le_card (show S ⊆ (S \ C) ∪ C by
       intro n hn; simp only [mem_union,mem_sdiff]; tauto)).trans (card_union_le _ _)
-  have h₅ : C.card ≤ (C \ runStarts x K).card + (runStarts x K).card :=
-    (card_le_card (show C ⊆ (C \ runStarts x K) ∪ runStarts x K by
+  have h₅ : C.card ≤ (C \ G).card + G.card :=
+    (card_le_card (show C ⊆ (C \ G) ∪ G by
       intro n hn; simp only [mem_union,mem_sdiff]; tauto)).trans (card_union_le _ _)
+  have h₆ : G.card ≤ (translatedStarts x g K).card := by
+    refine card_le_card_of_injOn (·+1) ?_ (fun _ _ _ _ he => Nat.add_right_cancel he)
+    intro n hn
+    change n ∈ G at hn
+    obtain ⟨ha,hb⟩ := mem_filter.mp hn
+    obtain ⟨hc,hd⟩ := mem_filter.mp ha
+    exact anchor_run (by omega) hg hg' hK hc hd hb
   omega
 
-/-- Dyadic scales with at most a quarter of starts giving a full rich run. -/
-def thinBands (t K : ℕ) :=
-  {j ∈ Ico t (2*t) | 4*(runStarts (2^j) K).card ≤ 2^j}
+/-- Dyadic scales with at most a quarter of starts giving a full run
+with all translated subinterval bounds. -/
+noncomputable def thinBands (t g K : ℕ) :=
+  {j ∈ Ico t (2*t) | 4*(translatedStarts (2^j) g K).card ≤ 2^j}
 
-/-- For each sufficiently large t, the same near-linear run length K
-works at every dyadic exponent j in [t,2t) except at most t/⌊log₂ t⌋
-of them. At each good exponent, more than one quarter of starts work. -/
+/-- For every sufficiently large t, the same near-linear budget D
+serves any positive resolution g and number of rows K with g*K ≤ D.
+For each such choice, there are at most t/⌊log₂ t⌋ exceptional
+exponents j in [t,2t). At every other exponent more than a quarter of
+the starts give K consecutive rich rows satisfying *all* translated
+subinterval bounds at that resolution. The exceptions may depend on
+g and K. -/
 theorem almost_all_bands {t : ℕ} (ht : 4096 ≤ Nat.log 2 t) :
-    ∃ K : ℕ, Nat.log 2 t ≤ K ∧ t ≤ 2^201*K*(Nat.log 2 t)^12 ∧
-      Nat.log 2 t * (thinBands t K).card ≤ t := by
-  obtain ⟨K,hK,hs,hl,h⟩ := calibrated_drop ht
-  refine ⟨K,hK,hl,?_⟩
-  let V (j : ℕ) := ∑ n ∈ Ico (2^j) (2^(j+1)-K), drop K n
+    ∃ D : ℕ, Nat.log 2 t ≤ D ∧ t ≤ 2^201*D*(Nat.log 2 t)^12 ∧
+      ∀ g K : ℕ, 0 < g → 0 < K → g*K ≤ D →
+        Nat.log 2 t * (thinBands t g K).card ≤ t := by
+  obtain ⟨D,hD,hs,hl,h⟩ := calibrated_drop ht
+  refine ⟨D,hD,hl,?_⟩
+  intro g K hg hK hprod
+  have hg' := (Nat.le_mul_of_pos_right g hK).trans hprod
+  specialize h g hg hg'
+  let V (j : ℕ) := ∑ n ∈ Ico (g*2^j) (g*2^(j+1)-2*D), drop g (2*D) n
   have ht' := ht.trans (Nat.log_le_self _ _)
-  have hp (j : ℕ) : 0 ≤ V j := sum_nonneg fun _ _ => drop_nonneg _ _
-  have he (j : ℕ) (hj : j ∈ thinBands t K) : 1 ≤ 300000000*(t:ℚ)*V j := by
+  have hp (j : ℕ) : 0 ≤ V j := sum_nonneg fun _ _ => drop_nonneg _ _ _
+  have he (j : ℕ) (hj : j ∈ thinBands t g K) : 1 ≤ 300000000*(t:ℚ)*V j := by
     obtain ⟨ha,hb⟩ := mem_filter.mp hj
     obtain ⟨hc,hd⟩ := mem_Ico.mp ha
     refine le_of_not_gt fun h' => hb.not_gt (many_starts ?_
-      (hs.trans (Nat.pow_le_pow_right (by decide) hc)) ?_)
+      (hs.trans (Nat.pow_le_pow_right (by decide) hc)) hg hg' hprod ?_)
     · rw [Nat.log_pow (by decide : 1 < 2)]
       omega
     · have h₁ : (j:ℚ)+2 ≤ 3*t := by exact_mod_cast (show j+2 ≤ 3*t by omega)
@@ -161,12 +263,12 @@ theorem almost_all_bands {t : ℕ} (ht : 4096 ≤ Nat.log 2 t) :
       have h₂ := mul_le_mul_of_nonneg_right h₁ (hp j)
       rw [pow_succ' 2 j] at h₂
       linarith only [h',h₂]
-  have hcard : ((thinBands t K).card:ℚ) ≤ 300000000*t*(∑ j ∈ Ico t (2*t), V j) := by
+  have hcard : ((thinBands t g K).card:ℚ) ≤ 300000000*t*(∑ j ∈ Ico t (2*t), V j) := by
     have hh := sum_le_sum he
     rw [sum_const,nsmul_eq_mul,mul_one,← mul_sum] at hh
     exact hh.trans (mul_le_mul_of_nonneg_left
       (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) (fun j _ _ => hp j)) (by positivity))
-  have he' : (Nat.log 2 t:ℚ)*(thinBands t K).card ≤ t := by
+  have he' : (Nat.log 2 t:ℚ)*(thinBands t g K).card ≤ t := by
     unfold V at hcard
     linarith only [mul_le_mul_of_nonneg_left hcard (Nat.cast_nonneg (Nat.log 2 t)),
       mul_le_mul_of_nonneg_left h (Nat.cast_nonneg t)]
@@ -175,14 +277,19 @@ theorem almost_all_bands {t : ℕ} (ht : 4096 ≤ Nat.log 2 t) :
 private lemma some_band {t : ℕ} (ht : 4096 ≤ Nat.log 2 t) :
     ∃ j K : ℕ, j ∈ Ico t (2*t) ∧ Nat.log 2 t ≤ K ∧
       t ≤ 2^201*K*(Nat.log 2 t)^12 ∧ 2^j < 4*(runStarts (2^j) K).card := by
+  classical
   obtain ⟨K,hk,hl,he⟩ := almost_all_bands ht
-  have h : (thinBands t K).card < (Ico t (2*t)).card := by
-    have hh := Nat.mul_le_mul_right (thinBands t K).card ht
+  specialize he 1 K (by decide) (by omega) (by rw [one_mul])
+  have h : (thinBands t 1 K).card < (Ico t (2*t)).card := by
+    have hh := Nat.mul_le_mul_right (thinBands t 1 K).card ht
     have ht' := ht.trans (Nat.log_le_self _ _)
     rw [Nat.card_Ico]
     omega
   obtain ⟨j,hj,hno⟩ := exists_mem_notMem_of_card_lt_card h
-  exact ⟨j,K,hj,hk,hl,lt_of_not_ge (fun hu => hno (mem_filter.mpr ⟨hj,hu⟩))⟩
+  have H := lt_of_not_ge (show ¬4*(translatedStarts (2^j) 1 K).card ≤ 2^j from
+    fun hu => hno (mem_filter.mpr ⟨hj,hu⟩))
+  exact ⟨j,K,hj,hk,hl,H.trans_le (Nat.mul_le_mul_left _
+    (card_le_card (filter_subset _ _)))⟩
 
 private lemma exp_square {n : ℕ} (hn : 4 ≤ n) : n^2 ≤ 2^n := by
   induction n,hn using Nat.le_induction with

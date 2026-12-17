@@ -35,10 +35,13 @@ private theorem relative (n : ℕ) {l d : ℕ} (hl : 1000000000 ≤ l) (hd : 600
 def clipped (a x z : ℕ) : Finset ℕ :=
   (sift (through z) a (a+x)).filter Squarefree
 
-private theorem square_loss {k n l a x r : ℕ} (hlow : 1000 ≤ l) (hhigh : l ≤ 4500)
-    (hk : 1000000 ≤ k) (seg : Segment k n a x r) :
+/-- The repeated-factor loss depends only on the ambient square window
+and the number of positions, not on their spacing. -/
+theorem square_loss_on {k n l a x r : ℕ} (hlow : 1000 ≤ l) (hhigh : l ≤ 4500)
+    (hk : 1000000 ≤ k) (seg : Segment k n a x r)
+    {I : Finset ℕ} (hI : I ⊆ Ioc (n^2) (n^2+2*n)) :
     let S := through (2^(l*k))
-    let A := sift S a (a+x)
+    let A := I.filter fun m => ∀ p ∈ S, ¬p ∣ m
     (A.card:ℚ) ≤ (A.filter Squarefree).card + x*density S/10000000 := by
   intro S A
   let z := 2^(l*k)
@@ -67,9 +70,9 @@ private theorem square_loss {k n l a x r : ℕ} (hlow : 1000 ≤ l) (hhigh : l �
     exact_mod_cast h'
   have hc : A ⊆ A.filter Squarefree ∪ (hits n z n).image reconstruct := by
     intro m hm
-    obtain ⟨hI,hp⟩ := mem_filter.mp hm
+    obtain ⟨hi,hp⟩ := mem_filter.mp hm
     have hm' : m ∈ sift (through z) (n^2) (n^2+2*n) := mem_filter.mpr
-      ⟨mem_Ioc.mpr ⟨seg.left.trans_lt (mem_Ioc.mp hI).1,(mem_Ioc.mp hI).2.trans seg.right⟩,hp⟩
+      ⟨hI hi,hp⟩
     rcases mem_union.mp (lost_covered n z hm') with h|h
     · exact mem_union_left _ (mem_filter.mpr ⟨hm,(mem_filter.mp h).2⟩)
     · exact mem_union_right _ h
@@ -79,7 +82,8 @@ private theorem square_loss {k n l a x r : ℕ} (hlow : 1000 ≤ l) (hhigh : l �
     (hh.trans (relative x hl (by have := scale (show 64 ≤ k by omega); omega))) ((A.filter Squarefree).card:ℚ))
   exact_mod_cast h
 
-private theorem residue_loss {k n l : ℕ} (x : ℕ) (hlow : 1000 ≤ l) (hhigh : l ≤ 4500)
+/-- The polynomially small remainder fits the common relative error budget. -/
+theorem residue_loss {k n l : ℕ} (x : ℕ) (hlow : 1000 ≤ l) (hhigh : l ≤ 4500)
     (hk : 1000000 ≤ k) (hn : 2^(10000*k) ≤ n) :
     (x:ℚ)/(Nat.log 2 n:ℚ)^5 ≤ (x*density (through (2^(l*k))))/10000000 := by
   let t := Nat.log 2 n
@@ -139,8 +143,10 @@ theorem calibrated : ∀ k n a x r : ℕ, 1000000 ≤ k → Segment k n a x r �
         (show H+l*s*k/320 ≤ 10000*k by omega)).trans seg.wide
       exact_mod_cast hh
     have hroot := (h _ hl s _ _ _ hs he hwidth S hS).1
-    have hsq := square_loss hlow hhigh (by omega : 1000000 ≤ k) seg
-    dsimp only [A,M,S,clipped] at hroot hsq ⊢
+    have hsub : Ioc a (a+x) ⊆ Ioc (n^2) (n^2+2*n) := fun _ h =>
+      mem_Ioc.mpr ⟨seg.left.trans_lt (mem_Ioc.mp h).1,(mem_Ioc.mp h).2.trans seg.right⟩
+    have hsq := square_loss_on hlow hhigh (by omega : 1000000 ≤ k) seg hsub
+    dsimp only [A,M,S,clipped,sift] at hroot hsq ⊢
     linarith only [hroot,hsq]
   intro s v hs hv P w hw hr
   have hd : 2^(H+l*k*s/320) ≤ (2:ℕ)^(v*k) := by

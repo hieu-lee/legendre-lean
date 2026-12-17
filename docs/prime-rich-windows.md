@@ -66,89 +66,114 @@ not differences of prime witnesses.
 
 ## Consecutive runs on almost all dyadic scales
 
-Write $W_n$ for the number of primes in $(n^2,(n+1)^2)$. Call a
-dyadic exponent $j$ **good for length** $K$ when, putting $x=2^j$,
-more than $x/4$ indices $n\in[x,2x)$ satisfy
+Write $P(z,y)$ for the number of primes in the **open** interval
+$(z,z+y)$ and $W_n=P(n^2,2n+1)$. Given positive integers $g,K$, call
+an exponent $j$ **good** when, putting $x=2^j$, more than $x/4$
+indices $n\in[x,2x)$ satisfy *both* of the following:
 
-$$n+K\le 2x,\qquad
-  W_{n+i}\ge\frac{x}{3(j+2)}\quad (0\le i<K).$$
+1. $n+K\le 2x$ and $W_{n+i}\ge x/(3(j+2))$ for every $0\le i<K$.
+2. For every pair of integers $z,y$ with $n^2\le z<z+y\le(n+K)^2$,
+
+   $$gy < 8x+12g(j+2)P(z,y),\qquad
+     gy\ge8x\ \Longrightarrow\ P(z,y)\ge\frac{y}{36(j+2)}.$$
+
+The second assertion holds **simultaneously** at all positions and
+lengths, even for intervals crossing square boundaries. It is not a
+claim that one of the tested intervals can be selected in advance
+independently of the run.
 
 [PrimeRuns](../Legendre/PrimeRuns.lean), `almost_all_bands`, proves
 that for **every** $t$ with $L=\lfloor\log_2 t\rfloor\ge4096$
-there is one $K\ge L$ such that
+there is one $D\ge L$ with
 
-$$K\ge\frac{t}{2^{201}L^{12}},\qquad
-  \#\{j\in[t,2t):j\text{ is not good for }K\}\le\frac{t}{L}.$$
+$$D\ge\frac{t}{2^{201}L^{12}},$$
 
-This counts **exponents** $j$ equally, not in proportion to the
-$2^j$ windows in a band. The starts can overlap, and an individual
-window or band need not be covered by the theorem.
+such that for **each** choice of $g,K\ge1$ with $gK\le D$,
 
-In particular, `power_runs d N` produces $j,K>N$ with
-$(j+2)^d\le K^{d+1}$ and $j$ good for $K$. Thus the exponent $d/(d+1)$
-of the logarithm can be chosen arbitrarily close to one.
-The corollary `consecutive_many_primes M N k` gives a start $n>N$ with
-more than $k$ primes in **each** of the next $M$ windows, starting at $n$.
+$$\#\{j\in[t,2t):j\text{ is not good for }g,K\}\le\frac{t}{L}.$$
 
-### Why consecutive indices become possible
+This counts **exponents** equally, not in proportion to the $2^j$
+windows in a band. The exceptions and starts may depend on $g,K$.
+The starts can overlap, and an individual window or band need not
+be covered by this theorem.
 
-Put $a_n=\sum_{n^2<p<(n+1)^2}1/p$, with $p$ prime. For each
-potential start $n$, pick a row $b(n)$ of least reciprocal prime
-mass among $n,\ldots,n+K-1$. The loss
-$\Delta_K(n)=a_n-a_{b(n)}$ controls **every** forward drop from $n$
-in the run. The proof estimates these losses in aggregate:
+Taking $g=D,K=1$ gives the finest resolution: in every counted window,
+any translated interval of length at least $8x/D$ contains primes.
+Taking $g=1,K=D$ gives the longest run. In particular,
+`power_runs d N` produces $j,K>N$ with $(j+2)^d\le K^{d+1}$
+and more than $2^j/4$ starts giving the first guarantee. The exponent
+$d/(d+1)$ can be chosen arbitrarily close to one. The corollary
+`consecutive_many_primes M N k` gives a start $n>N$ with more than
+$k$ primes in **each** of the next $M$ windows, starting at $n$.
 
-1. [PrimeVariation](../Legendre/PrimeVariation.lean) moves $1/K$
-   units of mass from each start to $b(n)$. The signed row mask $w$
+### Why the translated bounds are simultaneous
+
+1. [Mesh](../Legendre/Mesh.lean) cuts each square window into $g$
+   cells in the square-root coordinate. A prime $p$ has cell index
+   $i=\lfloor g\sqrt p\rfloor$. Write $a_i$ for the sum of $1/p$
+   in cell $i$. For a starting cell $i$, choose $b(i)$ minimizing
+   $a_b$ for $i\le b<i+2D$. The loss
+   $\Delta(i)=a_i-a_{b(i)}$ controls **every** forward drop over
+   this distance. From each of the $g$ cells in an anchor row,
+   all cells of the next $K$ rows are within reach.
+
+2. [PrimeVariation](../Legendre/PrimeVariation.lean) moves $1/(2D)$
+   units of mass from each start to $b(i)$. The signed cell mask $w$
    records the difference between outgoing and incoming mass.
-   At most $K$ starts can cross any cut, so its prefix sums have
-   absolute value at most one. On a prefix of $M$ rows, at most
-   $M$ starts can contribute at all, so
-   $K\sum_{i<M}|w_i|\le2M$. Finally
-   $\sum_i w_i a_i=K^{-1}\sum_n\Delta_K(n)$.
+   At most $2D$ starts can cross any cut, so its prefix sums have
+   absolute value at most one. On a prefix of $M$ cells,
+   $2D\sum_{i<M}|w_i|\le2M$. Finally
+   $\sum_i w_i a_i=(2D)^{-1}\sum_i\Delta(i)$.
 
-2. [Oscillation](../Legendre/Oscillation.lean) lifts a sparse,
-   balanced mask to $g(m)=w_{\lfloor\sqrt m\rfloor}$. For multipliers
-   $p,r$ at scales $P^2,R^2$ with $P\le R$, average $g(rq)$ over
-   the preceding $r$ labels and sum by parts against $g(pq)$.
-   The variation of the latter is controlled by the absolute mask
-   mass on a prefix. For bounds $B$ on mask values and absolute
-   prefix sums, $K\sum_{i<M}|w_i|\le BM$, $K\le T$, and a weight
-   $V$ of prefix discrepancy at most $E$ from density
-   $0\le\rho\le E$, the resulting estimate is
+3. [Oscillation](../Legendre/Oscillation.lean) lifts the mask to
+   $G(m)=w_{\lfloor\sqrt m\rfloor}$. At multiplier scales $P^2,R^2$,
+   $P\le R$, average $G(rq)$ over the preceding $r$ labels and
+   sum by parts against $G(pq)$. For a mask with bounds $B$ on values
+   and absolute prefix sums, $2D\sum_{i<M}|w_i|\le BM$, $2D\le T$,
+   and a weight $V$ of prefix discrepancy at most $E$ from density
+   $0\le\rho\le E$, the estimate is
 
-   $$K\left|\sum_{q=1}^{4T^2}V(q)g(pq)g(rq)\right|
-     \le 372B^2\rho T^2P/R+31B^2KERT.$$
+   $$2D\left|\sum_{q=1}^{4T^2}V(q)G(pq)G(rq)\right|
+     \le372B^2\rho T^2P/R+62B^2DERT.$$
 
-3. [CofactorEnergy](../Legendre/CofactorEnergy.lean) uses a Selberg
-   square for $V$. The first term saves a factor on separated prime
-   scales; the second is absorbed by leaving a gap between the prime
-   and cofactor scales. [Maximal](../Legendre/Maximal.lean) bounds
-   all variable prefixes of the prime support simultaneously: induction
-   on the depth of a binary interval tree costs only $(H+1)^2$
-   when there are at most $2^H$ binary exponents.
+   Apply this to multipliers $g^2p,g^2r$. The ratio of the two scales
+   is unchanged; only the second term incurs the extra factor $g$.
 
-4. [PrimeStrips](../Legendre/PrimeStrips.lean) sets the roughness
-   cutoff to $2^k$, $k=2^r$. For $4^j<q\le4^{j+1}$, the prime support
-   ending at $2^{2j-6u-4r}$ can use a sieve at level $2^u$.
-   Taking differences at successively doubled $u$ controls the full
-   sum up to a discarded reciprocal mass of at most $(29+4r)/k$.
-   [PrimeMask](../Legendre/PrimeMask.lean) splits every rough composite
+4. [CofactorEnergy](../Legendre/CofactorEnergy.lean) uses a Selberg
+   square for $V$. [Maximal](../Legendre/Maximal.lean) controls
+   all variable prefixes simultaneously: induction on the depth
+   of a binary interval tree costs only $(H+1)^2$ when the support
+   lies in $2^H$ binary shells. [PrimeStrips](../Legendre/PrimeStrips.lean)
+   sets the roughness cutoff to $2^k$, $k=2^r$. For $4^j<q\le4^{j+1}$,
+   the prime support ending at $2^{2j-6u-6r}$ can use a sieve at level
+   $2^u$. Taking differences at successively doubled $u$ controls
+   the sum up to discarded reciprocal mass of at most $(29+6r)/k$.
+
+5. [PrimeMask](../Legendre/PrimeMask.lean) splits every rough composite
    uniquely as $m=pq$ with $p$ its smallest prime factor and $q>1$.
-   This gives the varying upper limit $p\le\operatorname{minFac}(q)$.
-   Subtracting these signed terms from the rough sum estimated via
-   [Sharp](../Legendre/Sharp.lean) controls the signed **prime** sum.
+   This imposes the varying upper limit $p\le\operatorname{minFac}(q)$.
+   Subtracting these signed terms from the rough sum, estimated by
+   [Sharp](../Legendre/Sharp.lean) on the exact integer cells,
+   controls the signed **prime** sum.
 
-5. [PrimeScales](../Legendre/PrimeScales.lean) calibrates the parameters
-   and bounds the sum of $\Delta_K(n)$ over the dyadic bands in question
-   by $1/(3\cdot10^8L)$, discarding the last $K$ starts in each band.
-   [BandDensity](../Legendre/BandDensity.lean) supplies more than
-   $0.2509x$ starts with $W_n\ge12x/(35(j+2))$. A count of starts
-   with excessive loss, followed by a count of exceptional exponents,
-   gives the stated result.
+6. [PrimeScales](../Legendre/PrimeScales.lean) bounds the sum of
+   $\Delta$ over the relevant cells of the dyadic bands by
+   $1/(3\cdot10^8L)$. [BandDensity](../Legendre/BandDensity.lean)
+   supplies more than $0.2509x$ anchor rows with
+   $W_n\ge12x/(35(j+2))$. After removing excessive losses and the
+   right boundary, more than $x/4$ starts remain; **every** cell in
+   each corresponding run has at least $x/(3g(j+2))$ primes.
+
+7. [Translated](../Legendre/Translated.lean) keeps only the whole
+   cells strictly between the endpoints of $(z,z+y)$. If $M$ cells
+   remain then $gy<4x(M+2)$ and $Mx\le3g(j+2)P(z,y)$.
+   The two displayed bounds follow: when $gy\ge8x$ one has
+   $M\ge1$, so $M+2\le3M$.
 
 This is a finite Lean proof, not a priority claim. In the analytic
 literature, [Bazzanella, Theorem 1 (2000)](https://doi.org/10.1007/s000130050469)
 gives the expected prime count outside an exceptional set of square
-intervals. That stronger external estimate is **not** used here.
+intervals. For translated short intervals, [Bazzanella and Perelli](https://doi.org/10.1006/jnth.1999.2429)
+study the measure of the exceptional set of starting points. Neither
+analytic estimate is used in this proof.
 See the [external research map](state-of-the-art.md) for context.
