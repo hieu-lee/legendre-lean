@@ -14,7 +14,7 @@ open Finset
 namespace Legendre.LinearSieve
 open Legendre.Rough Legendre.Repeated
 
-private theorem scale {l : ℕ} (hl : 32 ≤ l) : 300000*l ≤ 2^l := by
+private theorem scale {l : ℕ} (hl : 64 ≤ l) : 300000*4000*l ≤ 2^l := by
   induction l, hl using Nat.le_induction with
   | base => decide
   | succ l hl ih => rw [pow_succ]; omega
@@ -31,7 +31,7 @@ private theorem relative (n : ℕ) {l d : ℕ} (hl : 1000000000 ≤ l) (hd : 300
     mul_le_mul_of_nonneg_left hd' (mul_nonneg (Nat.cast_nonneg (α := ℚ) n) hden),
     Nat.cast_nonneg (α := ℚ) n]
 
-private theorem square_loss {k n l : ℕ} (hlow : 1 ≤ l) (hhigh : l ≤ 3333)
+private theorem square_loss {k n l : ℕ} (hlow : 1 ≤ l) (hhigh : l ≤ 4000)
     (hk : 1000000000 ≤ k) (hn : 2^(10000*k) ≤ n) :
     let S := through (2^(l*k))
     let A := sift S (n^2) (n^2+2*n)
@@ -39,36 +39,39 @@ private theorem square_loss {k n l : ℕ} (hlow : 1 ≤ l) (hhigh : l ≤ 3333)
   intro S A
   let z := 2^(l*k)
   have hk₁ : k ≤ l*k := Nat.le_mul_of_pos_left k hlow
-  have hk₂ : l*k ≤ 3333*k := Nat.mul_le_mul_right k hhigh
+  have hk₂ : l*k ≤ 4000*k := Nat.mul_le_mul_right k hhigh
   have hl : 1000000000 ≤ l*k := by omega
-  have hp : 0 < z := by unfold z; positivity
-  have hcube : z^3 ≤ n := by
-    unfold z
+  have hcube : (2^k)^3 ≤ n := by
     rw [← Nat.pow_mul]
     exact (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega)).trans hn
-  have hsize : z*(hits n z n).card ≤ 4*n := by
-    have := joint_bound n z hp
+  have hs : hits n z n ⊆ hits n (2^k) n := by
+    rintro ⟨d,r⟩ h
+    obtain ⟨h₁,h₂⟩ := mem_hits.mp h
+    exact mem_hits.mpr ⟨(Nat.pow_le_pow_right (by decide : 0 < 2) hk₁).trans_lt h₁,h₂⟩
+  have hsize : 2^k*(hits n z n).card ≤ 4*n := by
+    refine (Nat.mul_le_mul_left _ (card_le_card hs)).trans ?_
+    have := joint_bound n (2^k) (by positivity)
     omega
-  have hh : ((hits n z n).card:ℚ) ≤ 4*(n:ℚ)/z := by
+  have hh : ((hits n z n).card:ℚ) ≤ 4*(n:ℚ)/(↑(2^k:ℕ)) := by
     rw [le_div_iff₀ (by positivity), mul_comm]
     exact_mod_cast hsize
   have h : A.card ≤ (A.filter Squarefree).card + (hits n z n).card :=
     (card_le_card (lost_covered n z)).trans
       ((card_union_le _ _).trans (Nat.add_le_add_left card_image_le _))
   refine le_trans ?_ (add_le_add_right
-    (hh.trans (relative n hl (scale (by omega)))) ((A.filter Squarefree).card:ℚ))
+    (hh.trans (relative n hl (by have := scale (show 64 ≤ k by omega); omega))) ((A.filter Squarefree).card:ℚ))
   exact_mod_cast h
 
-private theorem residue_loss {k n l : ℕ} (hlow : 1 ≤ l) (hhigh : l ≤ 3333)
+private theorem residue_loss {k n l : ℕ} (hlow : 1 ≤ l) (hhigh : l ≤ 4000)
     (hk : 1000000000 ≤ k) (hn : 2^(10000*k) ≤ n) :
     (n:ℚ)/(Nat.log 2 n:ℚ)^5 ≤ (2*n*density (through (2^(l*k))))/100000 := by
   let t := Nat.log 2 n
   have ht : 10000*k ≤ t := Nat.le_log_of_pow_le (by decide) hn
   have hk₁ : k ≤ l*k := Nat.le_mul_of_pos_left k hlow
-  have hk₂ : l*k ≤ 3333*k := Nat.mul_le_mul_right k hhigh
+  have hk₂ : l*k ≤ 4000*k := Nat.mul_le_mul_right k hhigh
   have hm : 300000*(l*k) ≤ t^5 := by
     have h₁ : 300000*(l*k) ≤ t*t := by
-      have hh := Nat.mul_le_mul_right t (show 100000 ≤ t by omega)
+      have hh := Nat.mul_le_mul_right t (show 120000 ≤ t by omega)
       omega
     rw [← pow_two] at h₁
     exact h₁.trans (Nat.pow_le_pow_right (by omega) (by decide))
@@ -90,7 +93,7 @@ def ChildBounds (k n l : ℕ) : Prop :=
 /-- Signed baseline and cofactor estimates simultaneous across all
 cutoffs between the starting and final masks. -/
 theorem calibrated : ∃ K : ℕ, ∀ k n : ℕ, K ≤ k → 2^(10000*k) ≤ n →
-    ∀ l : ℕ, 1 ≤ l → l ≤ 3333 →
+    ∀ l : ℕ, 1 ≤ l → l ≤ 4000 →
     (∀ s : ℕ, 2 ≤ s → l*s+40 ≤ 400000 →
       (1-fee true s-1/100000)*((2:ℚ)*n*density (through (2^(l*k)))) ≤
         (clean n (2^(l*k))).card) ∧ ChildBounds k n l := by
@@ -99,7 +102,7 @@ theorem calibrated : ∃ K : ℕ, ∀ k n : ℕ, K ≤ k → 2^(10000*k) ≤ n �
   refine ⟨1000000000+H+J, ?_⟩
   intro k n hk hn l hlow hhigh
   have hk₁ : k ≤ l*k := Nat.le_mul_of_pos_left k hlow
-  have hk₂ : l*k ≤ 3333*k := Nat.mul_le_mul_right k hhigh
+  have hk₂ : l*k ≤ 4000*k := Nat.mul_le_mul_right k hhigh
   let S := through (2^(l*k))
   let A := clean n (2^(l*k))
   let M := (2:ℚ)*n*density S

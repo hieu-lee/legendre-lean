@@ -96,18 +96,18 @@ theorem retain_loss {n x : ℕ} (hn : 0 < n) (hl : 10000000000 ≤ Nat.log 2 n)
 
 open Legendre.Repeated
 
-/-- At the P₂ level the loss of central divisors is at most one
-thousandth of the full Euler mass. -/
+/-- At the P₂ level the loss of central divisors is at most 1/800
+of the full Euler mass. -/
 theorem clean_loss :
     ∃ K : ℕ, ∀ k n : ℕ, K ≤ k → 2^(10000*k) ≤ n → n < 2^(10001*k) →
-      let A := clean n (2^(2858*k))
-      1000 * ((A.card:ℚ) - (retain n (2*n) A).card) ≤
-        (2:ℚ)*n*density (through (2^(2858*k))) := by
+      let A := clean n (2^(3334*k))
+      800 * ((A.card:ℚ) - (retain n (2*n) A).card) ≤
+        (2:ℚ)*n*density (through (2^(3334*k))) := by
   refine ⟨10000000000,?_⟩
   intro k n hk hn hu
-  let A := clean n (2^(2858*k))
+  let A := clean n (2^(3334*k))
   let t := Nat.log 2 n
-  let D := density (through (2^(2858*k)))
+  let D := density (through (2^(3334*k)))
   have ht : 10000*k ≤ t := Nat.le_log_of_pow_le (by decide) hn
   have ht' : t < 10001*k := Nat.log_lt_of_lt_pow
     ((Nat.pow_pos (by decide : 0 < 2)).trans_le hn).ne' hu
@@ -126,15 +126,15 @@ theorem clean_loss :
   have hcount := card_le_card (show retain n (2*n) A ⊆ A from filter_subset _ _)
   have hq := Nat.cast_le (α:=ℚ) |>.mpr hl
   push_cast [Nat.cast_sub hcount] at hq
-  have hd : 1 ≤ (139/100:ℚ)*((2858*k:ℕ):ℚ)*D := Mertens.euler_lower (by omega)
+  have hd : 1 ≤ (139/100:ℚ)*((3334*k:ℕ):ℚ)*D := Mertens.euler_lower (by omega)
   have hd' : 0 ≤ D := (density_pos (fun _ hp => (mem_filter.mp hp).2)).le
-  have he : (1000:ℚ) ≤ 400*t*D := by
-    have hh : (1390:ℚ)*((2858*k:ℕ):ℚ) ≤ 400*t := by
-      exact_mod_cast (show 1390*(2858*k) ≤ 400*t by omega)
+  have he : (800:ℚ) ≤ 400*t*D := by
+    have hh : (1112:ℚ)*((3334*k:ℕ):ℚ) ≤ 400*t := by
+      exact_mod_cast (show 1112*(3334*k) ≤ 400*t by omega)
     linarith only [hd,mul_le_mul_of_nonneg_right hh hd']
   have hc : (0:ℚ) ≤ A.card - ((retain n (2*n) A).card:ℚ) :=
     sub_nonneg.mpr (Nat.cast_le.mpr hcount)
-  change 1000*((A.card:ℚ) - (retain n (2*n) A).card) ≤ 2*(n:ℚ)*D
+  change 800*((A.card:ℚ) - (retain n (2*n) A).card) ≤ 2*(n:ℚ)*D
   unfold t at he
   linarith only [mul_le_mul_of_nonneg_right he hc, mul_le_mul_of_nonneg_right hq hd']
 

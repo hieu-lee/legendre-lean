@@ -94,7 +94,11 @@ import Legendre.Million
 #print axioms Legendre.WeightedLabels.excess
 #print axioms Legendre.Reciprocal.kusmin_landau
 #print axioms Legendre.Reciprocal.second_derivative
-#print axioms Legendre.Reciprocal.bilinear
+#print axioms Legendre.Reciprocal.band_phase
+#print axioms Legendre.Reciprocal.bin_collision
+#print axioms Legendre.Reciprocal.coherent
+#print axioms Legendre.Reciprocal.mean_wave
+#print axioms Legendre.Reciprocal.saw_mean_bound
 #print axioms Legendre.Fejer.approximation
 #print axioms Legendre.Reciprocal.saw_bound
 #print axioms Legendre.Reciprocal.dyadic_discrepancy
@@ -120,3 +124,14 @@ import Legendre.Million
 #print axioms Legendre.Two.avoiding_band_P2
 #print axioms Legendre.Two.many_squarefree_P2
 #print axioms Legendre.Two.eventual_squarefree_P2
+#print axioms Legendre.Strip.block
+#print axioms Legendre.Two.factor_hits
+#print axioms Legendre.Two.divisor_labels
+#print axioms Legendre.Two.square_strip
+#print axioms Legendre.Two.shell_deletion
+#print axioms Legendre.Two.avoiding_shells_cost
+#print axioms Legendre.Two.avoiding_shells_P2
+#print axioms Legendre.Two.power_split
+#print axioms Legendre.Two.avoiding_all_P2
+#print axioms Legendre.Two.coprime_packet
+#print axioms Legendre.Two.coprime_squarefree_P2

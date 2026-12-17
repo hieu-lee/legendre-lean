@@ -213,4 +213,45 @@ theorem second_derivative {U a b : ℕ} (hU : 0 < U) (ha : U ≤ a) (hb : b ≤ 
   apply le_of_eq
   field_simp
 
+
+/-- Reciprocal wave in a frequency band. Small drops use the zero
+Kusmin–Landau cell directly; on larger drops the second derivative suffices. -/
+theorem band_phase {U F a b : ℕ} (hU : 0 < U) (hF : 0 < F)
+    (ha : U ≤ a) (hb : b ≤ 2*U) {L : ℝ} (hlo : (F:ℝ)^2 ≤ 4*L)
+    (hhi : 4*L*(F:ℝ)^4 ≤ (U:ℝ)^2) :
+    ‖∑ u ∈ Ioc a b, e (L * U / u)‖ ≤ 48*U/(F:ℝ)^2 := by
+  have hp : (0:ℝ) < U := by exact_mod_cast hU
+  have hL : 0 < L := by linarith only [hlo,show (0:ℝ) < (F:ℝ)^2 by positivity]
+  rcases le_total (2*L) (U:ℝ) with h|h
+  · have hc : ‖∑ u ∈ Ioc a b, e (L * U / u)‖ ≤ 2/(L/(6*U)) := by
+      refine middle (k:=0) hL (by positivity) hU ha hb ?_
+      intro u
+      simp only [Nat.cast_zero,sub_zero]
+      refine ⟨fun hu => ⟨hu, ?_, ?_⟩,fun h => h.1⟩
+      · obtain ⟨hl,hh⟩ := mem_Ioc.mp hu
+        have h₁ : (u:ℝ) ≤ 2*U := by exact_mod_cast hh.trans hb
+        have h₂ : (1:ℝ) ≤ U := by exact_mod_cast hU
+        have h₃ := (hU.trans_le ha).trans hl
+        rw [drop_eq _ _ h₃]
+        field_simp
+        nlinarith only [mul_le_mul h₁ (by linarith : (u:ℝ)+1 ≤ 3*U)
+          (by positivity) (by positivity)]
+      · refine (drop_range hL hU (ha.trans (mem_Ioc.mp hu).1.le)).2.trans ?_
+        field_simp
+        linarith
+    refine hc.trans ?_
+    field_simp
+    linarith
+  · have hX : 0 < √L := Real.sqrt_pos.mpr hL
+    have h₁ : (U:ℝ) / √L ≤ 2*√L := by
+      rw [div_le_iff₀ hX]
+      nlinarith only [Real.sq_sqrt hL.le,h]
+    have h₂ : 2*√L*(F:ℝ)^2 ≤ U := by
+      apply le_of_sq_le_sq _ hp.le
+      rw [mul_pow,mul_pow, Real.sq_sqrt hL.le]
+      linarith only [hhi]
+    refine (second_derivative hU ha hb hL).trans ?_
+    rw [le_div_iff₀ (by positivity)]
+    linarith only [h₂,mul_le_mul_of_nonneg_right h₁ (show 0 ≤ (F:ℝ)^2 by positivity)]
+
 end Legendre.Reciprocal

@@ -124,15 +124,32 @@ multiplicity.
 - [Two](Legendre/Two.lean) (`Legendre.Two.many_squarefree_P2`):
   every sufficiently large open square window contains at least
   **`n / (6 ⌊log₂ n⌋)` squarefree P₂s**. Every prime factor is greater
-  than `n^(2/7)`. None has a divisor in `(n/C, Cn]`, where
+  than `n^(1/3)`. None has a divisor in `(n/C, Cn]`, where
   `C = 2^⌊⌊log₂ n⌋ / 42500⌋`. A qualifying integer can be a prime or a
   product of two distinct primes. The direct witness is `eventual_squarefree_P2`.
 - The same candidates can also avoid a chosen family of primes up to
-  `n^(3/4)`, with a count depending on the family's logarithmic mass
+  `n^(3/4)`, with at least `n(t−70L)/(6t²)` remaining, where
+  `t = ⌊log₂ n⌋` and `L = ∑ ⌊log₂ p⌋/p` over the family
   (`avoiding_squarefree_P2`). For example, at least
   `n / (12 ⌊log₂ n⌋)` remain when avoiding the primes in any band
   `(2^l, 2^u]` with `0 ≤ l ≤ u`, `4u ≤ 3⌊log₂ n⌋`, and
-  `162(u−l) ≤ ⌊log₂ n⌋` (`avoiding_band_P2`).
+  `142(u−l) ≤ ⌊log₂ n⌋` (`avoiding_band_P2`).
+  [AnyMask](Legendre/AnyMask.lean) extends the bound to primes up to
+  `Cn`, with a separate price for factors above `n^(3/4)`.
+- [Coprime](Legendre/Coprime.lean) (`coprime_squarefree_P2`):
+  at least **`n / (139t)`** of the same P₂s have every prime factor
+  greater than **`n^(347/1000)`**. Among them one can choose more than
+  `n^(347/1000) / 3058` pairwise coprime integers. The theorem permits
+  any rational exponent in `[1/3, 73/210)` with adjusted constants.
+- [Balanced](Legendre/Balanced.lean) (`avoiding_shells_P2`):
+  write `t = ⌊log₂ n⌋`. Choose **any** set of at most `t / 2760`
+  indices `0 ≤ j ≤ t`. At least `n / (12t)` of the same P₂s avoid
+  every prime in all the chosen bins `(2^j, 2^(j+1)]`.
+- [PowerSplit](Legendre/PowerSplit.lean) (`power_split`):
+  for positive integers `a,b` with `1/b + 202/a < 1/6`, at least
+  `n / (bt)` of the same P₂s are **prime or split as** `pq` with
+  `p < n^(1−1/a)` and `q > n^(1+1/a)`. For instance, take
+  `(a,b) = (1220,1000)` or `(1430,40)`.
 
 The other bounds also control subintervals and residue classes.
 For a reduced class `r mod q` with `q > 0`, consider an

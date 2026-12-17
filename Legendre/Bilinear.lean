@@ -1,14 +1,14 @@
+import Legendre.Collision
 import Legendre.Reciprocal
 
 /-!
-# Bilinear reciprocal phases on a hyperbolic strip
+# Coherent reciprocal-frequency cancellation
 
-The two coefficients may be arbitrary and the moving product endpoints
-are sharp. Cauchy–Schwarz removes the coefficient on the longer variable.
-The two cutoff intervals for each pair of remaining labels intersect in
-one interval, so a single second derivative estimate suffices. Summing
-the inverse square roots of the label spacings on blocks of H labels
-saves a factor √H over taking the maximum.
+Group the frequency and second-variable labels (h,v) by h/v **before**
+applying Cauchy. Fine labels have width 1/(4V²), so a collision means
+equal rational ratios. A coarse bin joins F² fine labels. On distinct
+ratios in one bin the first- and second-derivative bounds both save F²
+after differencing, with no loss from the largest Fourier frequency.
 -/
 
 open Finset
@@ -16,9 +16,66 @@ open scoped ComplexConjugate
 
 namespace Legendre.Reciprocal
 
-/-- The portion of a dyadic rectangle whose products lie in (a,b]. -/
-def productBlock (U V a b : ℕ) :=
-  ((Ioc U (2*U)) ×ˢ (Ioc V (2*V))).filter fun z => a < z.1*z.2 ∧ z.1*z.2 ≤ b
+private def fine (V : ℕ) (z : ℕ × ℕ) := 4*V^2*z.1/z.2
+
+private theorem close {V D : ℕ} (hD : 0 < D) {z w : ℕ × ℕ}
+    (hv : 0 < z.2) (hw : 0 < w.2)
+    (he : fine V z / D = fine V w / D) (hlt : w.1*z.2 < z.1*w.2) :
+    4*V^2*(z.1*w.2-w.1*z.2) < D*z.2*w.2 := by
+  unfold fine at he
+  rw [Nat.div_div_eq_div_mul,Nat.div_div_eq_div_mul] at he
+  have ha := Nat.lt_div_mul_add (a:=4*V^2*z.1) (Nat.mul_pos hv hD)
+  rw [he] at ha
+  have hb := Nat.div_mul_le_self (4*V^2*w.1) (w.2*D)
+  have hc := Nat.sub_add_cancel hlt.le
+  linarith only [Nat.mul_lt_mul_of_pos_right ha hw,Nat.mul_le_mul_right z.2 hb,
+    congrArg (fun x : ℕ => 4*V^2*x) hc]
+
+private theorem coincident {V : ℕ} {z w : ℕ × ℕ}
+    (hv : z.2 ∈ Ioc V (2*V)) (hw : w.2 ∈ Ioc V (2*V)) (he : fine V z = fine V w) :
+    z.1*w.2 = w.1*z.2 := by
+  have hn {a b : ℕ × ℕ} (ha : a.2 ∈ Ioc V (2*V)) (hb : b.2 ∈ Ioc V (2*V))
+      (he : fine V a = fine V b) (hlt : b.1*a.2 < a.1*b.2) : False := by
+    obtain ⟨hl,hu⟩ := mem_Ioc.mp ha
+    obtain ⟨h₁,h₂⟩ := mem_Ioc.mp hb
+    have hc := close (D:=1) (by decide) (Nat.zero_lt_of_lt hl)
+      (Nat.zero_lt_of_lt h₁) (by simpa using he) hlt
+    have hd : 1 ≤ a.1*b.2-b.1*a.2 := by omega
+    linarith only [hc,Nat.mul_le_mul hu h₂,Nat.mul_le_mul_left (4*V^2) hd]
+  exact le_antisymm (le_of_not_gt (hn hv hw he)) (le_of_not_gt (hn hw hv he.symm))
+
+private def multiplicity (S : Finset (ℕ × ℕ)) (z : ℕ × ℕ) :=
+  (S.filter (fun w => z.1*w.2 = w.1*z.2)).card
+
+private theorem packing {V D j : ℕ} (hD : 0 < D) {B S : Finset (ℕ × ℕ)}
+    (hB : B ⊆ S) (hv : ∀ z ∈ B, z.2 ∈ Ioc V (2*V))
+    (he : ∀ z ∈ B, fine V z / D = j) :
+    (B.card:ℝ)^2 ≤ D * ∑ z ∈ B, (multiplicity S z : ℝ) := by
+  let T := Ico (j*D) (j*D+D)
+  let m := fun i => (B.filter fun z => fine V z = i).card
+  have hmap : ∀ z ∈ B, fine V z ∈ T := by
+    intro z hz
+    unfold T
+    rw [← he z hz]
+    exact mem_Ico.mpr ⟨Nat.div_mul_le_self _ _,Nat.lt_div_mul_add hD⟩
+  have hc : B.card = ∑ i ∈ T, m i := card_eq_sum_card_fiberwise
+    (f:=fine V) (s:=B) (t:=T) hmap
+  have hs : (∑ i ∈ T, (m i:ℝ)^2) = ∑ z ∈ B, (m (fine V z) : ℝ) := by
+    rw [← sum_fiberwise_of_maps_to hmap]
+    refine sum_congr rfl fun i _ => ?_
+    rw [show (m i:ℝ)^2 = ∑ _z ∈ B with fine V _z = i, (m i:ℝ) by
+      rw [sum_const,nsmul_eq_mul,sq]]
+    exact sum_congr rfl fun z hz => by rw [(mem_filter.mp hz).2]
+  have hcs := sum_mul_sq_le_sq_mul_sq T (fun _ => (1:ℝ)) (fun i => (m i:ℝ))
+  have ht : T.card = D := by rw [Nat.card_Ico]; omega
+  simp only [one_mul,one_pow,sum_const,nsmul_eq_mul,mul_one,ht,hs] at hcs
+  rw [hc,Nat.cast_sum]
+  refine hcs.trans (mul_le_mul_of_nonneg_left (sum_le_sum fun z hz => ?_) (by positivity))
+  apply Nat.cast_le.mpr
+  apply card_le_card
+  intro w hw
+  obtain ⟨hw,hwz⟩ := mem_filter.mp hw
+  exact mem_filter.mpr ⟨hB hw,coincident (hv z hz) (hv w hw) hwz.symm⟩
 
 private theorem cauchy {s : Finset ℕ} {α : ℕ → ℂ} (ha : ∀ u ∈ s, ‖α u‖ ≤ 1)
     (F : ℕ → ℂ) :
@@ -31,7 +88,7 @@ private theorem cauchy {s : Finset ℕ} {α : ℕ → ℂ} (ha : ∀ u ∈ s, �
   simpa only [one_pow,sum_const,nsmul_eq_mul,mul_one] using
     sum_mul_sq_le_sq_mul_sq s (fun _ => (1:ℝ)) (fun u => ‖F u‖)
 
-private theorem energy (s t : Finset ℕ) (f : ℕ → ℕ → ℂ) :
+private theorem energy {ι : Type*} (s : Finset ℕ) (t : Finset ι) (f : ℕ → ι → ℂ) :
     (∑ u ∈ s, ‖∑ v ∈ t, f u v‖ ^ 2) ≤
       ∑ v ∈ t, ∑ w ∈ t, ‖∑ u ∈ s, f u v * conj (f u w)‖ := by
   have he : (((∑ u ∈ s, ‖∑ v ∈ t, f u v‖ ^ 2):ℝ):ℂ) =
@@ -45,299 +102,244 @@ private theorem energy (s t : Finset ℕ) (f : ℕ → ℕ → ℂ) :
   rw [Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg (by positivity)] at hn
   exact hn.trans_le ((norm_sum_le _ _).trans (sum_le_sum fun _ _ => norm_sum_le _ _))
 
-private noncomputable def invRoot (d : ℕ) : ℝ := 1 / Real.sqrt d
-
-private theorem invRoot_sum (V : ℕ) :
-    ∑ d ∈ Ioc 0 V, invRoot d ≤ 2 * Real.sqrt V := by
-  induction V with
-  | zero => simp
-  | succ V ih =>
-    rw [sum_Ioc_succ_top (Nat.zero_le _)]
-    let p := Real.sqrt (V:ℝ)
-    let q := Real.sqrt ((V+1:ℕ):ℝ)
-    have hq : 0 < q := by unfold q; positivity
-    have he : q ^ 2 = p ^ 2 + 1 := by
-      unfold p q
-      rw [Real.sq_sqrt (by positivity),Real.sq_sqrt (by positivity),Nat.cast_succ]
-    have hstep : 1/q ≤ 2*q - 2*p := by
-      apply (div_le_iff₀ hq).mpr
-      nlinarith only [he,sq_nonneg (q-p)]
-    change _ + 1/q ≤ 2*q
-    change _ ≤ 2*p at ih
-    linarith only [ih,hstep]
-
-private theorem gap_sum {H v : ℕ} {A : Finset ℕ} (hd : ∀ w ∈ A, w ≤ v+H) :
-    ∑ w ∈ A, invRoot (w-v) ≤ 2 * Real.sqrt H := by
-  let S := A.filter (fun w => v < w)
-  have he : (∑ w ∈ A, invRoot (w-v)) = ∑ w ∈ S, invRoot (w-v) := by
-    symm
-    refine sum_subset (filter_subset _ _) ?_
-    intro w hw h
-    have hh : w ≤ v := le_of_not_gt fun t => h (mem_filter.mpr ⟨hw,t⟩)
-    simp [invRoot,Nat.sub_eq_zero_of_le hh]
-  have hinj : Set.InjOn (· - v) (↑S : Set ℕ) := by
-    intro w hw z hz h
-    rw [mem_coe] at hw hz
-    have h₁ := (mem_filter.mp hw).2
-    have h₂ := (mem_filter.mp hz).2
-    change w-v = z-v at h
-    omega
-  have hsub : S.image (· - v) ⊆ Ioc 0 H := by
-    intro d hmem
-    obtain ⟨w,hw,rfl⟩ := mem_image.mp hmem
-    obtain ⟨hi,h₁⟩ := mem_filter.mp hw
-    have h₂ := hd _ hi
-    exact mem_Ioc.mpr ⟨by omega,by omega⟩
-  rw [he,← sum_image hinj]
-  exact (sum_le_sum_of_subset_of_nonneg hsub
-    (fun _ _ _ => by unfold invRoot; positivity)).trans (invRoot_sum H)
-
-private noncomputable def col (a b : ℕ) (X : ℝ) (β : ℕ → ℂ) (u v : ℕ) :=
-  if u ∈ Ioc (a/v) (b/v) then β v * e (X/((u:ℝ)*v)) else 0
-
-private theorem phase_bounds {U V H v w : ℕ} (hU : 0 < U) (hV : 0 < V)
-    (hv : v ∈ Ioc V (2*V)) (hw : w ∈ Ioc V (2*V)) (hlt : v < w) (hd : w ≤ v+H)
-    {X : ℝ} (hx : 0 < X) :
-    let T := X*H/(U*(V:ℝ)^2)
-    let L := X * ((w-v:ℕ):ℝ) / ((U:ℝ)*v*w)
-    0 < L ∧ Real.sqrt L ≤ Real.sqrt T ∧
-      Real.sqrt T * Real.sqrt (w-v:ℕ) ≤ 2 * Real.sqrt H * Real.sqrt L := by
-  intro T L
-  obtain ⟨hlv,huv⟩ := mem_Ioc.mp hv
-  obtain ⟨hlw,huw⟩ := mem_Ioc.mp hw
-  have v0 : (0:ℝ) < v := by exact_mod_cast hV.trans hlv
-  have w0 : (0:ℝ) < w := by exact_mod_cast hV.trans hlw
-  have d0 : (0:ℝ) < ((w-v:ℕ):ℝ) := by exact_mod_cast (show 0 < w-v by omega)
-  have V0 : (0:ℝ) < V := by exact_mod_cast hV
-  have U0 : (0:ℝ) < U := by exact_mod_cast hU
-  have H0 : (0:ℝ) < H := by exact_mod_cast (show 0 < H by omega)
-  have hl : 0 < L := by dsimp [L]; positivity
-  have ht : 0 < T := by dsimp [T]; positivity
-  have h₁ : ((w-v:ℕ):ℝ) * ((V:ℝ)*V) ≤ H*(v*w:ℝ) := by
-    exact_mod_cast Nat.mul_le_mul (by omega : w-v ≤ H) (Nat.mul_le_mul hlv.le hlw.le)
-  have h₂ : (v:ℝ)*w ≤ 4*V*V := by
-    exact_mod_cast ((Nat.mul_le_mul huv huw).trans_eq (show 2*V*(2*V) = 4*V*V by ring))
-  refine ⟨hl,Real.sqrt_le_sqrt ?_,?_⟩
-  · dsimp [L,T]
-    field_simp
-    linarith only [h₁]
-  · rw [← Real.sqrt_mul ht.le,Real.sqrt_le_iff]
-    refine ⟨by positivity,?_⟩
-    rw [mul_pow,mul_pow,Real.sq_sqrt hl.le,Real.sq_sqrt H0.le]
-    dsimp [L,T]
-    field_simp
-    linarith only [h₂]
-
-private theorem phase_id {U u v w : ℕ} (hU : 0 < U) (hu : 0 < u) (hv : 0 < v) (hw : v < w)
-    (X : ℝ) :
-    e (X/((u:ℝ)*v)) * conj (e (X/((u:ℝ)*w))) =
-      e ((X*((w-v:ℕ):ℝ)/((U:ℝ)*v*w))*U/u) := by
-  rw [← e_neg,← e_add,Nat.cast_sub hw.le]
-  congr 1
-  have w0 := hv.trans hw
-  field_simp
-  ring
-
-private noncomputable def corr (s : Finset ℕ) (f : ℕ → ℕ → ℂ) (v w : ℕ) :=
+private noncomputable def corr {ι : Type*} (s : Finset ℕ) (f : ℕ → ι → ℂ) (v w : ι) :=
   ‖∑ u ∈ s, f u v * conj (f u w)‖
 
-private theorem corr_swap (s : Finset ℕ) (f : ℕ → ℕ → ℂ) (v w : ℕ) :
+private theorem corr_swap {ι : Type*} (s : Finset ℕ) (f : ℕ → ι → ℂ) (v w : ι) :
     corr s f v w = corr s f w v := by
   unfold corr
   rw [← Complex.norm_conj,map_sum]
   simp only [map_mul,starRingEnd_self_apply,mul_comm]
 
-private theorem offdiag {U V H v w : ℕ} (a b : ℕ) (hU : 0 < U) (hV : 0 < V)
-    (hv : v ∈ Ioc V (2*V)) (hw : w ∈ Ioc V (2*V)) (hlt : v < w) (hdist : w ≤ v+H)
-    {X : ℝ} (hx : 0 < X) {β : ℕ → ℂ} (hb : ∀ i ∈ Ioc V (2*V), ‖β i‖ ≤ 1) :
-    let T := X*H/(U*(V:ℝ)^2)
-    corr (Ioc U (2*U)) (col a b X β) v w ≤
-      32 * (Real.sqrt T + (2*U*Real.sqrt H/Real.sqrt T) * invRoot (w-v)) := by
-  intro T
-  have hH : 0 < H := by omega
-  have ht : 0 < T := by unfold T; positivity
-  let L := X * ((w-v:ℕ):ℝ) / ((U:ℝ)*v*w)
-  let lo := max U (max (a/v) (a/w))
-  let hi := min (2*U) (min (b/v) (b/w))
-  let f := col a b X β
-  have he : (∑ u ∈ Ioc U (2*U), f u v * conj (f u w)) =
-      (β v * conj (β w)) * ∑ u ∈ Ioc lo hi, e (L * U / u) := by
+
+private noncomputable def joint (Y : ℝ) (A B : ℕ × ℕ → ℕ) (β : ℕ × ℕ → ℂ)
+    (u : ℕ) (z : ℕ × ℕ) :=
+  if u ∈ Ioc (A z) (B z) then β z * e (z.1 * (Y/((u:ℝ)*z.2))) else 0
+
+private theorem scale {U V F : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
+    {Y : ℝ} (hlo : (U:ℝ)*V^2*F^2 ≤ Y) (hhi : Y*F^6 ≤ (U:ℝ)^3*V^2)
+    {z w : ℕ × ℕ} (hv : z.2 ∈ Ioc V (2*V)) (hw : w.2 ∈ Ioc V (2*V))
+    (he : fine V z / F^2 = fine V w / F^2) (hlt : w.1*z.2 < z.1*w.2) :
+    let L := Y * ((z.1*w.2-w.1*z.2:ℕ):ℝ) / ((U:ℝ)*z.2*w.2)
+    (F:ℝ)^2 ≤ 4*L ∧ 4*L*(F:ℝ)^4 ≤ (U:ℝ)^2 := by
+  intro L
+  obtain ⟨hl,hu⟩ := mem_Ioc.mp hv
+  obtain ⟨h₁,h₂⟩ := mem_Ioc.mp hw
+  have v0 := hV.trans hl
+  have w0 := hV.trans h₁
+  have hY : 0 < Y := lt_of_lt_of_le (by positivity) hlo
+  let d := z.1*w.2-w.1*z.2
+  have hd : (1:ℝ) ≤ d := by exact_mod_cast (show 1 ≤ d by unfold d; omega)
+  have hc : 4*(V:ℝ)^2*d ≤ (F:ℝ)^2*z.2*w.2 := by
+    exact_mod_cast (close (pow_pos hF 2) v0 w0 he hlt).le
+  have hvw : (z.2:ℝ)*w.2 ≤ 4*(V:ℝ)^2 := by
+    exact_mod_cast ((Nat.mul_le_mul hu h₂).trans_eq (show 2*V*(2*V) = 4*V^2 by ring))
+  constructor
+  · unfold L
+    have hl := mul_le_mul hlo hd (by norm_num) hY.le
+    field_simp
+    linarith only [hl,mul_le_mul_of_nonneg_left hvw (by positivity : 0 ≤ (U:ℝ)*F^2)]
+  · unfold L
+    field_simp
+    apply le_of_mul_le_mul_left _ (show (0:ℝ) < (V:ℝ)^2 by positivity)
+    linarith only [mul_le_mul_of_nonneg_left hc (by positivity : 0 ≤ Y*F^4),
+      mul_le_mul_of_nonneg_right hhi (by positivity : 0 ≤ (z.2:ℝ)*w.2)]
+
+private theorem offdiag {U V F : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
+    {Y : ℝ} (hlo : (U:ℝ)*V^2*F^2 ≤ Y) (hhi : Y*F^6 ≤ (U:ℝ)^3*V^2)
+    {z w : ℕ × ℕ} (hv : z.2 ∈ Ioc V (2*V)) (hw : w.2 ∈ Ioc V (2*V))
+    (he : fine V z / F^2 = fine V w / F^2) (hlt : w.1*z.2 < z.1*w.2)
+    {β : ℕ × ℕ → ℂ} (hz : ‖β z‖ ≤ 1) (hw' : ‖β w‖ ≤ 1) (A B : ℕ × ℕ → ℕ) :
+    corr (Ioc U (2*U)) (joint Y A B β) z w ≤ 48*U/(F:ℝ)^2 := by
+  let L := Y * ((z.1*w.2-w.1*z.2:ℕ):ℝ) / ((U:ℝ)*z.2*w.2)
+  let lo := max U (max (A z) (A w))
+  let hi := min (2*U) (min (B z) (B w))
+  let f := joint Y A B β
+  have hc : (∑ u ∈ Ioc U (2*U), f u z * conj (f u w)) =
+      (β z * conj (β w)) * ∑ u ∈ Ioc lo hi, e (L * U / u) := by
     unfold lo hi
     rw [← Ioc_inter_Ioc,← Ioc_inter_Ioc,← filter_mem_eq_inter,mul_sum,sum_filter]
     refine sum_congr rfl fun u hu => ?_
     have hpu := hU.trans (mem_Ioc.mp hu).1
     have hpv := hV.trans (mem_Ioc.mp hv).1
-    by_cases h₁ : u ∈ Ioc (a/v) (b/v)
-    · by_cases h₂ : u ∈ Ioc (a/w) (b/w)
+    have hpw := hV.trans (mem_Ioc.mp hw).1
+    by_cases h₁ : u ∈ Ioc (A z) (B z)
+    · by_cases h₂ : u ∈ Ioc (A w) (B w)
       · rw [if_pos (mem_inter.mpr ⟨h₁,h₂⟩)]
-        dsimp [f,col]
-        rw [if_pos h₁,if_pos h₂,map_mul,← phase_id hU hpu hpv hlt X]
+        dsimp [f,joint]
+        rw [if_pos h₁,if_pos h₂,map_mul,mul_mul_mul_comm,← e_neg,← e_add]
+        congr 2
+        unfold L
+        rw [Nat.cast_sub hlt.le,Nat.cast_mul,Nat.cast_mul]
+        field_simp
         ring
-      · simp [f,col,h₂]
-    · simp [f,col,h₁]
-  obtain ⟨hl,hu,hd⟩ := phase_bounds hU hV hv hw hlt hdist hx
-  have h₁ := second_derivative hU (show U ≤ lo from le_max_left _ _)
-    (show hi ≤ 2*U from min_le_left _ _) hl
-  have h₂ : (U:ℝ) / Real.sqrt L ≤ (2*U*Real.sqrt H/Real.sqrt T) * invRoot (w-v) := by
-    have d0 : 0 < w-v := by omega
-    have hL : 0 < L := hl
-    unfold invRoot
-    field_simp
-    change Real.sqrt T * _ ≤ 2 * Real.sqrt H * Real.sqrt L at hd
-    linarith only [hd]
+      · simp [f,joint,h₂]
+    · simp [f,joint,h₁]
+  obtain ⟨hl,hu⟩ := scale hU hV hF hlo hhi hv hw he hlt
+  have h₁ := band_phase hU hF (show U ≤ lo from le_max_left _ _)
+    (show hi ≤ 2*U from min_le_left _ _) hl hu
   unfold corr
-  rw [he,norm_mul,norm_mul,Complex.norm_conj]
-  have hβ : ‖β v‖ * ‖β w‖ ≤ 1 := mul_le_one₀ (hb v hv) (norm_nonneg _) (hb w hw)
-  exact (mul_le_of_le_one_left (norm_nonneg _) hβ).trans
-    (h₁.trans (mul_le_mul_of_nonneg_left (add_le_add hu h₂) (by norm_num)))
+  rw [hc,norm_mul,norm_mul,Complex.norm_conj]
+  have hβ : ‖β z‖ * ‖β w‖ ≤ 1 := mul_le_one₀ hz (norm_nonneg _) hw'
+  exact (mul_le_of_le_one_left (norm_nonneg _) hβ).trans h₁
 
-private theorem diag {U v : ℕ} (a b : ℕ) (X : ℝ) {β : ℕ → ℂ} (hb : ‖β v‖ ≤ 1) :
-    corr (Ioc U (2*U)) (col a b X β) v v ≤ U := by
-  apply (norm_sum_le _ _).trans
-  calc
-    _ ≤ ∑ _u ∈ Ioc U (2*U), (1:ℝ) := by
-      refine sum_le_sum fun u _ => ?_
-      rw [norm_mul,Complex.norm_conj]
-      have h : ‖col a b X β u v‖ ≤ 1 := by
-        unfold col
-        split
-        · rw [norm_mul,norm_e,mul_one]; exact hb
-        · simp
-      exact mul_le_one₀ h (norm_nonneg _) h
-    _ = _ := by rw [sum_const,Nat.card_Ioc,show 2*U-U=U by omega,nsmul_eq_mul,mul_one]
+private theorem total {U V F j : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
+    {Y : ℝ} (hlo : (U:ℝ)*V^2*F^2 ≤ Y) (hhi : Y*F^6 ≤ (U:ℝ)^3*V^2)
+    {T S : Finset (ℕ × ℕ)} (hT : T ⊆ S) (hv : ∀ z ∈ T, z.2 ∈ Ioc V (2*V))
+    (he : ∀ z ∈ T, fine V z / F^2 = j) {β : ℕ × ℕ → ℂ}
+    (hb : ∀ z ∈ T, ‖β z‖ ≤ 1) (A B : ℕ × ℕ → ℕ) :
+    let f := joint Y A B β
+    (∑ z ∈ T, ∑ w ∈ T, corr (Ioc U (2*U)) f z w) ≤
+      49 * U * ∑ z ∈ T, (multiplicity S z : ℝ) := by
+  intro f
+  let C := 48*U/(F:ℝ)^2
+  have hc : 0 ≤ C := by unfold C; positivity
+  have hdiag (z : ℕ × ℕ) (hz : z ∈ T) (u : ℕ) : ‖f u z‖ ≤ 1 := by
+    unfold f joint
+    split
+    · rw [norm_mul,norm_e,mul_one]; exact hb z hz
+    · simp
+  have hrow (z : ℕ × ℕ) (hz : z ∈ T) :
+      ∑ w ∈ T, corr (Ioc U (2*U)) f z w ≤
+        (multiplicity S z:ℝ)*U + T.card*C := by
+    let r := fun w : ℕ × ℕ => z.1*w.2 = w.1*z.2
+    rw [← sum_filter_add_sum_filter_not T r]
+    apply add_le_add
+    · refine (sum_le_sum (g:=fun _ => (U:ℝ)) fun w hw => ?_).trans ?_
+      · refine (norm_sum_le _ _).trans ?_
+        refine (sum_le_sum (g:=fun _ => (1:ℝ)) fun u _ => ?_).trans_eq ?_
+        · rw [norm_mul,Complex.norm_conj]
+          exact mul_le_one₀ (hdiag z hz u) (norm_nonneg _) (hdiag w (mem_filter.mp hw).1 u)
+        · rw [sum_const,Nat.card_Ioc,show 2*U-U=U by omega,nsmul_eq_mul,mul_one]
+      · rw [sum_const,nsmul_eq_mul]
+        exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr
+          (card_le_card (filter_subset_filter r hT))) (by positivity)
+    · refine (sum_le_sum (g:=fun _ => C) fun w hw => ?_).trans ?_
+      · obtain ⟨hw,hne⟩ := mem_filter.mp hw
+        have h := (he z hz).trans (he w hw).symm
+        rcases lt_or_gt_of_ne hne with hlt | hlt
+        · rw [corr_swap]
+          exact offdiag hU hV hF hlo hhi (hv w hw) (hv z hz) h.symm hlt (hb w hw) (hb z hz) A B
+        · exact offdiag hU hV hF hlo hhi (hv z hz) (hv w hw) h hlt (hb z hz) (hb w hw) A B
+      · rw [sum_const,nsmul_eq_mul]
+        exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (card_le_card (filter_subset _ _))) hc
+  refine (sum_le_sum hrow).trans ?_
+  rw [sum_add_distrib,← sum_mul,sum_const,nsmul_eq_mul]
+  have hp := packing (pow_pos hF 2) hT hv he
+  rw [Nat.cast_pow] at hp
+  have hm := mul_le_mul_of_nonneg_right hp hc
+  have hfc : (F:ℝ)^2*C = 48*U := by unfold C; field_simp
+  rw [mul_right_comm _ _ C,hfc] at hm
+  linarith only [hm]
 
-private theorem total {U V H : ℕ} (a b : ℕ) (hU : 0 < U) (hV : 0 < V) (hH : 0 < H)
-    {X : ℝ} (hx : 0 < X) {β : ℕ → ℂ} (hb : ∀ i ∈ Ioc V (2*V), ‖β i‖ ≤ 1)
-    {S : Finset ℕ} (hsub : S ⊆ Ioc V (2*V)) (hc : S.card ≤ H)
-    (hdist : ∀ v ∈ S, ∀ w ∈ S, w ≤ v+H) :
-    let T := X*H/(U*(V:ℝ)^2)
-    (∑ v ∈ S, ∑ w ∈ S, corr (Ioc U (2*U)) (col a b X β) v w) ≤
-      S.card * (U + 32*H*(Real.sqrt T + 8*U/Real.sqrt T)) := by
-  intro T
-  have ht : 0 < T := by unfold T; positivity
-  let B := 2*U*Real.sqrt H/Real.sqrt T
-  have hs : (∑ v ∈ S, ∑ w ∈ S, invRoot (w-v)) ≤ S.card*(2*Real.sqrt H) := by
-    refine (sum_le_sum (fun v hv => gap_sum (hdist v hv))).trans_eq ?_
-    rw [sum_const,nsmul_eq_mul]
-  have hr : (∑ v ∈ S, ∑ w ∈ S, invRoot (v-w)) ≤ S.card*(2*Real.sqrt H) := by
-    rw [sum_comm]
-    exact hs
-  have hd : (∑ v ∈ S, ∑ w ∈ S, if v = w then (U:ℝ) else 0) = S.card*(U:ℝ) := by
-    calc
-      _ = ∑ _v ∈ S, (U:ℝ) := by
-        refine sum_congr rfl fun v hv => ?_
-        rw [sum_ite_eq,if_pos hv]
-      _ = _ := by rw [sum_const,nsmul_eq_mul]
-  calc
-    _ ≤ ∑ v ∈ S, ∑ w ∈ S, ((if v = w then (U:ℝ) else 0) +
-        32*(Real.sqrt T + B*(invRoot (w-v) + invRoot (v-w)))) := by
-      refine sum_le_sum fun v hv => sum_le_sum fun w hw => ?_
-      rcases lt_trichotomy v w with h|h|h
-      · rw [if_neg h.ne,zero_add,Nat.sub_eq_zero_of_le h.le,
-          show invRoot 0 = 0 by simp [invRoot],add_zero]
-        exact offdiag a b hU hV (hsub hv) (hsub hw) h (hdist v hv w hw) hx hb
-      · subst w
-        rw [if_pos rfl]
-        exact (diag a b X (hb v (hsub hv))).trans (le_add_of_nonneg_right
-          (by unfold B invRoot; positivity))
-      · rw [if_neg h.ne',zero_add,Nat.sub_eq_zero_of_le h.le,
-          show invRoot 0 = 0 by simp [invRoot],zero_add,corr_swap]
-        exact offdiag a b hU hV (hsub hw) (hsub hv) h (hdist w hw v hv) hx hb
-    _ ≤ S.card*(U:ℝ) + 32*(S.card*(H*Real.sqrt T) + B*(S.card*(2*Real.sqrt H) + S.card*(2*Real.sqrt H))) := by
-      simp only [sum_add_distrib,← mul_sum,sum_const,nsmul_eq_mul,hd]
-      exact add_le_add le_rfl (mul_le_mul_of_nonneg_left
-        (add_le_add (by gcongr) (mul_le_mul_of_nonneg_left (add_le_add hs hr)
-          (by unfold B; positivity))) (by norm_num))
-    _ = _ := by
-      unfold B
-      have hh := Real.sq_sqrt (Nat.cast_nonneg H)
-      field_simp
-      ring_nf
-      rw [hh]
-
-private theorem fiber {V H : ℕ} (hH : 0 < H) (j : ℕ) :
-    let S := (Ioc V (2*V)).filter (fun v => (v-V-1)/H = j)
-    S.card ≤ H ∧ ∀ v ∈ S, ∀ w ∈ S, w ≤ v+H := by
-  intro S
-  have hs : S ⊆ Ioc (V+j*H) (V+j*H+H) := by
-    intro v hv
-    obtain ⟨hl,he⟩ := mem_filter.mp hv
-    have hh := (mem_Ioc.mp hl).1
-    have hu := Nat.lt_div_mul_add (a:=v-V-1) hH
-    have hd := Nat.div_mul_le_self (v-V-1) H
-    rw [he] at hu hd
-    exact mem_Ioc.mpr ⟨by omega,by omega⟩
-  constructor
-  · exact (card_le_card hs).trans_eq (by rw [Nat.card_Ioc]; omega)
-  · intro v hv w hw
-    have h₁ := (mem_Ioc.mp (hs hv)).1
-    have h₂ := (mem_Ioc.mp (hs hw)).2
-    omega
-
-/-- Blocked bilinear bound. The free block length H lets us keep the
-oscillation on the short diagonal in the second-derivative range.
-Coefficients and sharp product cutoffs are uniform. -/
-theorem bilinear {U V H : ℕ} (a b : ℕ) (hU : 0 < U) (hV : 0 < V)
-    (hH : 0 < H) (hh : H ≤ V) {X : ℝ} (hx : 0 < X) {α β : ℕ → ℂ}
-    (ha : ∀ u ∈ Ioc U (2*U), ‖α u‖ ≤ 1) (hb : ∀ v ∈ Ioc V (2*V), ‖β v‖ ≤ 1) :
-    let T := X*H/(U*(V:ℝ)^2)
-    H*‖∑ z ∈ productBlock U V a b, α z.1 * β z.2 * e (X/((z.1:ℝ)*z.2))‖ ^ 2 ≤
-      2*(U:ℝ)*(V:ℝ)^2*( U + 32*H*(Real.sqrt T + 8*U/Real.sqrt T)) := by
-  intro T
+/-- Simultaneous denominator/frequency sum. The sharp interval in the
+first variable is allowed to depend on both labels. -/
+theorem coherent {U V F H : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
+    (hH : 0 < H) (hf : F^2 ≤ V*H) {Y : ℝ} (hlo : (U:ℝ)*V^2*F^2 ≤ Y)
+    (hhi : Y*F^6 ≤ (U:ℝ)^3*V^2) {α : ℕ → ℂ} {β : ℕ × ℕ → ℂ}
+    (ha : ∀ u ∈ Ioc U (2*U), ‖α u‖ ≤ 1)
+    (hb : ∀ z ∈ (Icc 1 H) ×ˢ (Ioc V (2*V)), ‖β z‖ ≤ 1) (A B : ℕ × ℕ → ℕ) :
+    ‖∑ u ∈ Ioc U (2*U), α u * ∑ z ∈ (Icc 1 H) ×ˢ (Ioc V (2*V)),
+      if u ∈ Ioc (A z) (B z) then β z * e (z.1 * (Y/((u:ℝ)*z.2))) else 0‖ ≤
+      32*U*V*H/(F:ℝ)*harmonic H := by
   let s := Ioc U (2*U)
-  let t := Ioc V (2*V)
-  let f := col a b X β
-  let g := fun v : ℕ => (v-V-1)/H
-  let J := range (V/H+1)
-  let S := fun j => t.filter (fun v => g v = j)
-  let F := fun j => ∑ u ∈ s, α u * ∑ v ∈ S j, f u v
-  let C := (U:ℝ) + 32*H*(Real.sqrt T + 8*U/Real.sqrt T)
+  let S := (Icc 1 H) ×ˢ (Ioc V (2*V))
+  let f := joint Y A B β
+  let g := fun z => fine V z / F^2
+  let J := range (4*V*H/F^2+1)
+  let T := fun j => S.filter (fun z => g z = j)
+  let W := fun j => ∑ u ∈ s, α u * ∑ z ∈ T j, f u z
   have hc : s.card = U := by unfold s; rw [Nat.card_Ioc]; omega
-  have hm : ∀ v ∈ t, g v ∈ J := by
-    intro v hv
-    have h := (mem_Ioc.mp hv).2
-    exact mem_range.mpr (Nat.lt_succ_of_le (Nat.div_le_div_right (by omega : v-V-1 ≤ V)))
-  have ht : ∑ j ∈ J, ((S j).card:ℝ) = V := by
-    have ht' : ∑ j ∈ J, (S j).card = V := by
-      exact (card_eq_sum_card_fiberwise (s:=t) (f:=g) (t:=J) (fun _ hv => hm _ hv)).symm.trans
-        (by unfold t; rw [Nat.card_Ioc]; omega)
-    exact_mod_cast ht'
-  have hj : (H:ℝ)*J.card ≤ 2*V := by
-    suffices H*J.card ≤ 2*V by exact_mod_cast this
+  have hm : ∀ z ∈ S, g z ∈ J := by
+    intro z hz
+    obtain ⟨hh,hv⟩ := mem_product.mp hz
+    have hl := (mem_Ioc.mp hv).1
+    have hu := (mem_Icc.mp hh).2
+    have hx : fine V z ≤ 4*V*H := by
+      unfold fine
+      refine (Nat.div_le_div_left hl.le hV).trans ?_
+      rw [show 4*V^2*z.1 = 4*V*z.1*V by ring,Nat.mul_div_cancel _ hV]
+      exact Nat.mul_le_mul_left _ hu
+    exact mem_range.mpr (Nat.lt_succ_of_le (Nat.div_le_div_right hx))
+  have hj : (F:ℝ)^2*J.card ≤ 5*V*H := by
+    suffices F^2*J.card ≤ 5*V*H by exact_mod_cast this
     unfold J
     rw [card_range,mul_comm,add_mul,one_mul]
-    have := Nat.div_mul_le_self V H
-    omega
-  have he : (∑ z ∈ productBlock U V a b, α z.1 * β z.2 * e (X/((z.1:ℝ)*z.2))) =
-      ∑ j ∈ J, (1:ℂ)* F j := by
-    simp only [one_mul,F]
-    rw [productBlock,sum_filter,sum_product,sum_comm (s:=J)]
+    linarith only [Nat.div_mul_le_self (4*V*H) (F^2),hf]
+  have hw : (∑ u ∈ s, α u * ∑ z ∈ S, f u z) = ∑ j ∈ J, (1:ℂ)*W j := by
+    simp only [one_mul,W]
+    rw [sum_comm (s:=J)]
     refine sum_congr rfl fun u _ => ?_
-    rw [← mul_sum,show (∑ j ∈ J, ∑ v ∈ S j, f u v) = ∑ v ∈ t, f u v from
-      sum_fiberwise_of_maps_to hm (f u),mul_sum]
-    refine sum_congr rfl fun v hv => ?_
-    have h := hV.trans (mem_Ioc.mp hv).1
-    have hcut : u ∈ Ioc (a/v) (b/v) ↔ a < u*v ∧ u*v ≤ b := by
-      rw [mem_Ioc,Nat.div_lt_iff_lt_mul h,Nat.le_div_iff_mul_le h]
-    by_cases hmem : u ∈ Ioc (a/v) (b/v)
-    · rw [if_pos (hcut.mp hmem),mul_assoc]
-      simp only [f,col,if_pos hmem]
-    · rw [if_neg (mt hcut.mpr hmem)]
-      simp only [f,col,if_neg hmem,mul_zero]
-  have hsum : ∑ j ∈ J, ‖F j‖ ^ 2 ≤ (U:ℝ)*(V*C) := by
-    rw [← ht,sum_mul,mul_sum]
+    rw [← mul_sum,show (∑ j ∈ J, ∑ z ∈ T j, f u z) = ∑ z ∈ S, f u z from
+      sum_fiberwise_of_maps_to hm (f u)]
+  have hs : ∑ j ∈ J, ‖W j‖ ^ 2 ≤ (U:ℝ)*(49*U*(4*H*V*harmonic H)) := by
+    have hx : (∑ j ∈ J, ∑ z ∈ T j, (multiplicity S z:ℝ)) ≤ 4*H*V*harmonic H :=
+      (sum_fiberwise_of_maps_to hm (fun z => (multiplicity S z : ℝ))).trans_le
+        (bin_collision (H:=H) (V:=V))
+    refine le_trans ?_ (mul_le_mul_of_nonneg_left
+      (mul_le_mul_of_nonneg_left hx (by positivity)) (by positivity))
+    rw [mul_sum,mul_sum]
     refine sum_le_sum fun j _ => ?_
-    obtain ⟨hcard,hdist⟩ := fiber (V:=V) hH j
-    refine (cauchy ha (fun u => ∑ v ∈ S j, f u v)).trans ?_
+    refine (cauchy ha (fun u => ∑ z ∈ T j, f u z)).trans ?_
     rw [hc]
-    exact mul_le_mul_of_nonneg_left ((energy s (S j) f).trans
-      (total a b hU hV hH hx hb (filter_subset _ _) hcard hdist)) (Nat.cast_nonneg _)
-  rw [he]
-  refine (mul_le_mul_of_nonneg_left (cauchy (s:=J) (α:=fun _ => 1) (by simp) F)
-    (Nat.cast_nonneg _)).trans ?_
+    exact mul_le_mul_of_nonneg_left ((energy s (T j) f).trans
+      (total (j:=j) hU hV hF hlo hhi (filter_subset _ _)
+        (fun z hz => (mem_product.mp (mem_filter.mp hz).1).2)
+        (fun z hz => (mem_filter.mp hz).2)
+        (fun z hz => hb z (mem_filter.mp hz).1) A B)) (by positivity)
+  have hh := harmonic_one hH
+  have h₀ : 0 ≤ harmonic H := by linarith
+  change ‖∑ u ∈ s, α u * ∑ z ∈ S, f u z‖ ≤ _
+  rw [hw,div_mul_eq_mul_div,le_div_iff₀ (by positivity),mul_comm]
+  apply le_of_sq_le_sq _ (by positivity)
+  rw [mul_pow]
+  have hcs := cauchy (s:=J) (α:=fun _ => (1:ℂ)) (by simp) W
+  refine (mul_le_mul_of_nonneg_left
+    (hcs.trans (mul_le_mul_of_nonneg_left hs (by positivity))) (by positivity)).trans ?_
   rw [← mul_assoc]
-  refine (mul_le_mul hj hsum (by positivity) (by positivity)).trans_eq ?_
-  unfold C
+  refine (mul_le_mul_of_nonneg_right hj (by positivity)).trans ?_
+  have hhh : 980*harmonic H ≤ 1024*(harmonic H)^2 := by nlinarith
+  linarith only [mul_le_mul_of_nonneg_right hhh (by positivity : 0 ≤ ((U:ℝ)*V*H)^2)]
+
+/-- Frequency average, uniform in the whole prefix length. -/
+theorem mean_wave {U V F H : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
+    (hH : 0 < H) (hf : F^2 ≤ V*H) {Y : ℝ} (hlo : (U:ℝ)*V^2*F^2 ≤ Y)
+    (hhi : Y*F^6 ≤ (U:ℝ)^3*V^2) {α β : ℕ → ℂ}
+    (ha : ∀ u ∈ Ioc U (2*U), ‖α u‖ ≤ 1) (hb : ∀ v ∈ Ioc V (2*V), ‖β v‖ ≤ 1) :
+    (∑ h ∈ Icc 1 H, ‖∑ z ∈ (Ioc U (2*U)) ×ˢ (Ioc V (2*V)),
+      α z.1 * β z.2 * e (h * (Y/((z.1:ℝ)*z.2)))‖) ≤ 32*U*V*H/(F:ℝ)*harmonic H := by
+  let W := fun h : ℕ => ∑ z ∈ (Ioc U (2*U)) ×ˢ (Ioc V (2*V)),
+    α z.1 * β z.2 * e (h * (Y/((z.1:ℝ)*z.2)))
+  let γ := fun h => conj (W h) / (‖W h‖:ℂ)
+  have hg (h : ℕ) : ‖γ h‖ ≤ 1 ∧ γ h * W h = ↑‖W h‖ := by
+    by_cases hw : W h = 0
+    · simp [γ,hw]
+    have hn : (‖W h‖:ℂ) ≠ 0 := by exact_mod_cast norm_ne_zero_iff.mpr hw
+    unfold γ
+    constructor
+    · rw [norm_div,Complex.norm_conj,Complex.norm_real,Real.norm_eq_abs,
+        abs_of_nonneg (norm_nonneg _),div_self (norm_ne_zero_iff.mpr hw)]
+    · rw [div_mul_eq_mul_div,mul_comm,Complex.mul_conj,Complex.normSq_eq_norm_sq,
+        Complex.ofReal_pow,sq,mul_div_cancel_right₀ _ hn]
+  let b := fun z : ℕ × ℕ => γ z.1 * β z.2
+  have hb' : ∀ z ∈ (Icc 1 H) ×ˢ (Ioc V (2*V)), ‖b z‖ ≤ 1 := by
+    intro z hz
+    unfold b
+    rw [norm_mul]
+    exact mul_le_one₀ (hg z.1).1 (norm_nonneg _) (hb _ (mem_product.mp hz).2)
+  have hw : (∑ h ∈ Icc 1 H, ‖W h‖) = ‖∑ h ∈ Icc 1 H, γ h * W h‖ := by
+    simp only [(hg _).2,←Complex.ofReal_sum,Complex.norm_real,Real.norm_eq_abs,
+      abs_of_nonneg (show 0 ≤ ∑ h ∈ Icc 1 H, ‖W h‖ by positivity)]
+  change (∑ h ∈ Icc 1 H, ‖W h‖) ≤ _
+  rw [hw]
+  refine le_trans (le_of_eq ?_) (coherent hU hV hF hH hf hlo hhi ha hb'
+    (fun _ => U) (fun _ => 2*U))
+  congr 1
+  simp only [W,sum_product,mul_sum]
+  rw [sum_comm]
+  refine sum_congr rfl fun u hu => sum_congr rfl fun h _ => sum_congr rfl fun v _ => ?_
+  rw [if_pos hu]
+  dsimp only [b]
   ring
 
 end Legendre.Reciprocal

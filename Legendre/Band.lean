@@ -14,7 +14,9 @@ namespace Legendre.Strip
 def band (n l L U : ℕ) :=
   (sift (through (2^l)) (n^2) (n^2+2*n)).filter (fun w => ∃ d ∈ Ioc L U, d ∣ w)
 
-private theorem block {n l t U : ℕ} (ht : 100000 ≤ t) (hv : t ≤ 135*(l/16))
+/-- Count rough labels with a divisor in one dyadic interval. The parameter
+`t` may be adjusted to the available sieve depth. -/
+theorem block {n l t U : ℕ} (ht : 100000 ≤ t) (hv : t ≤ 135*(l/16))
     (h₁ : 2^(132*(l/16)) ≤ U) (h₂ : U ≤ n) :
     t^2 * (band n l U (2*U)).card ≤ 210*n := by
   let R := (PairSieve.strip n U).filter (fun z =>
