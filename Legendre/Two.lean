@@ -118,18 +118,20 @@ private theorem cover {k n a x : ℕ} (seg : LinearSieve.Segment k n a x 0) (hu 
       exact Nat.add_le_add_left (Nat.mul_le_mul_left _
         (card_le_card (fun _ h => (mem_filter.mp h).2))) _
 
-private theorem incidence_cost : ∀ k n a x : ℕ, 1000000 ≤ k →
+/-- Upper cost for any chosen prime mask, logarithmically weighted.
+The same discrepancy is used at both the ordinary and high cutoff. -/
+theorem incidence_cost : ∀ k n a x l : ℕ, 1000000 ≤ k → 1000 ≤ l → l ≤ 4500 →
     LinearSieve.Segment k n a x 0 →
-    let S := through (2^(3334*k))
+    let S := through (2^(l*k))
     let A := (sift S a (a+x)).filter Squarefree
     let M := (x:ℚ)*density S
-    ∀ u s v : ℕ, ∀ r : ℚ, u ≤ 10001*k → 2 ≤ s → 3334*s + 320 ≤ 320*v →
+    ∀ u s v : ℕ, ∀ r : ℚ, u ≤ 10001*k → 2 ≤ s → l*s + 320 ≤ 320*v →
     1+LinearSieve.fine_fee false s ≤ r → Reciprocal.admissible (Nat.log 2 n) k u (v*k) →
     ∀ P : Finset ℕ, (∀ p ∈ P, p.Prime ∧ p ≤ 2^u) →
       ((∑ p ∈ P, Nat.log 2 p * (A.filter (p ∣ ·)).card : ℕ) : ℚ) ≤
-        r*M*logMass P + k*M/10 := by
+        r*M*logMass P + k*M/500 := by
   have h := LinearSieve.calibrated
-  intro k n a x hk seg S A M u s v r hu' hs hv hprice had P hp
+  intro k n a x l hk hl₀ hl₁ seg S A M u s v r hu' hs hv hprice had P hp
   have hk0 : 0 < (k:ℚ) := by exact_mod_cast (by omega : 0 < k)
   have hM : 0 ≤ M := mul_nonneg (by positivity) (density_pos (fun _ hp => (mem_filter.mp hp).2)).le
   let w (p : ℕ) := (Nat.log 2 p:ℚ)/(10001*k)
@@ -140,7 +142,7 @@ private theorem incidence_cost : ∀ k n a x : ℕ, 1000000 ≤ k →
     unfold w
     rw [abs_of_nonneg (by positivity),div_le_iff₀ (by positivity),one_mul]
     exact_mod_cast hl
-  have hh := (h k n _ _ _ (by omega) seg 3334 (by decide) (by decide)).2 s v hs hv P w
+  have hh := (h k n _ _ _ (by omega) seg l hl₀ hl₁).2 s v hs hv P w
     (fun p h => ⟨(hp p h).1.pos,by unfold w; positivity⟩)
     (LinearSieve.divisor_remainder (by omega) seg had (fun p h => ⟨(hp p h).1.one_lt,(hp p h).2⟩) hw)
   have he : ((∑ p ∈ P, Nat.log 2 p * (A.filter (p ∣ ·)).card : ℕ) : ℚ) =
@@ -169,9 +171,9 @@ private theorem yield_bound {x k t G : ℕ} (hk : 0 < k)
     {A B C D E : ℕ} {M L U V : ℚ} (hm : 0 ≤ M) (hl : 0 ≤ L) (hU : 0 ≤ U) (hv : 0 ≤ V)
     (h₁ : (94835/100000:ℚ)*M ≤ A)
     (h₂ : (B:ℚ) ≤ (9998:ℚ)*k*(82579/100000)*M)
-    (h₃ : (C:ℚ) ≤ (2727/1000)*M*L + k*M/10)
-    (h₄ : (D:ℚ) ≤ (15234/10000)*M*U + k*M/10)
-    (h₅ : (E:ℚ) ≤ (4781/1000)*M*V + k*M/10)
+    (h₃ : (C:ℚ) ≤ (2727/1000)*M*L + k*M/500)
+    (h₄ : (D:ℚ) ≤ (15234/10000)*M*U + k*M/500)
+    (h₅ : (E:ℚ) ≤ (4781/1000)*M*V + k*M/500)
     (hcov : 9992*k*A ≤ B+C+D+E+9992*k*G)
     (hden : (10000:ℚ)*x ≤ 4210*t*M) :
     (x:ℚ)*(2*t-46*L-25*U-80*V) ≤ 7*(t:ℚ)^2*G := by
@@ -262,17 +264,17 @@ theorem avoiding_segment_P2 (n a x : ℕ) (hn : effective ≤ Nat.log 2 n)
       ∑ p ∈ W, Nat.log 2 p * (A.filter (p ∣ ·)).card := by
     refine sum_le_sum fun p _ => Nat.mul_le_mul_left _ (card_le_card ?_)
     exact filter_subset_filter _ (show T ⊆ A from filter_subset _ _)
-  have hc := incidence_cost k n a x hk seg
+  have hc := incidence_cost k n a x 3334 hk (by decide) (by decide) seg
   have h₃ : ((∑ p ∈ P, Nat.log 2 p * (T.filter (p ∣ ·)).card : ℕ) : ℚ) ≤
-      (2727/1000)*M*logMass P + k*M/10 := by
+      (2727/1000)*M*logMass P + k*M/500 := by
     exact le_trans (Nat.cast_le.mpr (hsub P)) (hc (7501*k) 419 4372 _ (by omega) (by decide)
       (by decide) (by decide +kernel) (Or.inl ⟨by omega,by omega⟩) P hP)
   have h₄ : ((∑ p ∈ Q, Nat.log 2 p * (T.filter (p ∣ ·)).card : ℕ) : ℚ) ≤
-      (15234/10000)*M*logMass Q + k*M/10 := by
+      (15234/10000)*M*logMass Q + k*M/500 := by
     exact le_trans (Nat.cast_le.mpr (hsub Q)) (hc (4135*k) 750 7817 _ (by omega) (by decide)
       (by decide) (by decide +kernel) (Or.inr ⟨by omega,by omega⟩) Q hQ)
   have h₅ : ((∑ p ∈ R, Nat.log 2 p * (T.filter (p ∣ ·)).card : ℕ) : ℚ) ≤
-      (4781/1000)*M*logMass R + k*M/10 := by
+      (4781/1000)*M*logMass R + k*M/500 := by
     exact le_trans (Nat.cast_le.mpr (hsub R)) (hc (Nat.log 2 n+1-k) 239 2498 _ (by omega)
       (by decide) (by decide) (by decide +kernel) (Or.inl ⟨by omega,by omega⟩) R hR)
   have hS : 0 ≤ density S := (density_pos (fun _ hp => (mem_filter.mp hp).2)).le

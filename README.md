@@ -142,10 +142,12 @@ multiplicity.
 - Every `(a,a+x]` in the open window with `x ≥ n` contains at least
   **`2x/(7t)`** such P₂s, with the exclusion radius adjusted to
   `2^⌊xt/(20000n)⌋` (`many_segment_P2`). In particular this applies
-  separately to both halves. [ShortTwo](Legendre/ShortTwo.lean)
-  gives a different tradeoff on the same intervals: at least
-  `x/(53t)` squarefree P₂s with every prime factor above **`n^(3/7)`**,
-  or `x/(73t)` if we also impose that divisor exclusion.
+  separately to both halves.
+  [ShortTwo](Legendre/ShortTwo.lean) gives a different tradeoff on
+  these intervals: at least `x/(52t)` squarefree P₂s with all factors
+  above `n^(3/7)`, or `x/(18000t)` with all factors above **`n^(37/85)`**.
+  With the central exclusion, at least `x/(1702t)` have all factors
+  above `n^(13/30)`.
 - For **`t ≥ 11·10⁹`**, even a subinterval of length **`x ≥ n^(24/25)`**
   contains at least `x/(111t)` squarefree P₂s, with all prime factors
   above `n^(5/16)` (`short_squarefree_P2`). Lengths at least
@@ -157,22 +159,29 @@ multiplicity.
   where `L(S) = ∑_{p∈S} ⌊log₂ p⌋/p` (`avoiding_squarefree_P2`).
   [AnyMask](Legendre/AnyMask.lean) skips primes already excluded for free.
 - [Coprime](Legendre/Coprime.lean) (`high_coprime_P2`):
-  more than **`2n^(3/7)/803` pairwise coprime** squarefree P₂s
-  have every prime factor above `n^(3/7)` and obey the same full-window
-  exclusion. Other density tradeoffs are possible: for example at
-  least `n/(11t)` candidates have all factors above `n^(2/5)`, including
-  more than `n^(2/5)/121` pairwise coprime ones.
+  more than **`n^(13/30)/9361` pairwise coprime** squarefree P₂s
+  have every prime factor above `n^(13/30)` and avoid the full central
+  band. At the lower threshold `n^(3/7)`, this count exceeds
+  `2n^(3/7)/781`.
+- [PrimeClusters](Legendre/PrimeClusters.lean) (`prime_or_clusters`):
+  either the window has at least `n/(1800t)` primes, or more than
+  `n^(13/30)/39600` disjoint quotient intervals each contain many
+  primes. These are intervals for the cofactor, not additional primes
+  in the original window.
 - [Balanced](Legendre/Balanced.lean) (`avoiding_shells_P2`):
   choose **any** set of at most `t / 192` indices `0 ≤ j ≤ t`.
   At least `2n/(7t)` of the same P₂s avoid every prime in all the
   chosen bins `(2^j, 2^(j+1)]`.
-- [PowerSplit](Legendre/PowerSplit.lean) (`power_split`):
-  for positive integers `a,b` with
-  `7/b + 160·max(1/a − 1/10000, 0) < 4`, at least `n / (bt)` of
-  the same P₂s are **prime or split as** `pq` with `p < n^(1−1/a)`
-  and `q > n^(1+1/a)` beyond an explicit parameter-dependent cutoff.
-  The examples `(a,b) = (40,500), (42,40), (50,9), (100,3)`
-  all work at `t ≥ 10¹⁰`.
+- [PowerSplit](Legendre/PowerSplit.lean) (`power_split`) controls the
+  least factor, largest factor, count and coprimality **simultaneously**.
+  Take rational `α ≥ 1/3`, `δ ≥ 0`, `F > 0` with
+  `7F + 50(α − 1/3) + 160·max(δ − 1/10000, 0) < 4`.
+  Once `t` reaches the explicit `splitThreshold`, at least `Fn/t` of
+  the same P₂s are prime or split as `pq` with
+  `n^α < p < n^(1−δ)` and `q > n^(1+δ)`. More than `F n^α/11` of
+  these labels can be chosen pairwise coprime. For example, at
+  `t ≥ 10¹⁰` the choices `(α, δ, F) = (2/5, 1/300, 1/47)`,
+  `(41/100, 1/1000, 1/309)` and `(1/3, 1/40, 1/500)` all work.
 
 The other bounds also control subintervals and residue classes.
 For a reduced class `r mod q` with `q > 0`, consider an
@@ -181,16 +190,16 @@ interval `(a, a + xq]` inside the open square window. It contains exactly
 point, modulus and residue for `t ≥ 10¹⁰`.
 
 - [Richert](Legendre/Richert.lean) (`short_squarefree_P3_mod`):
-  if `n^13 ≤ x^18`, at least `x / (18 ⌊log₂ x⌋)` positions are squarefree
-  P₃s whose prime divisors all exceed `n^(1/7)`. In particular, for every
-  `q^18 ≤ n^5`, each reduced class in the **full** square window contains
-  at least `n / (18 q ⌊log₂(2n)⌋)` such numbers (`residue_squarefree_P3`).
+  if `n^5 ≤ x^7`, at least `x / (16 ⌊log₂ x⌋)` positions are squarefree
+  P₃s whose prime divisors all exceed `n^(10/69)`. In particular, for every
+  `q^7 ≤ n^2`, each reduced class in the **full** square window contains
+  at least `n / (16 q ⌊log₂(2n)⌋)` such numbers (`residue_squarefree_P3`).
 - [Unbalanced](Legendre/Unbalanced.lean) (`large_factor_P3_mod`):
-  if `n^13 ≤ x^14`, at least `x / (7 ⌊log₂ x⌋)` positions are squarefree
+  if `n^13 ≤ x^14`, at least `x / (6 ⌊log₂ x⌋)` positions are squarefree
   P₃s with all prime factors above `n^(1/11)` and **one above `x^(33/34)`**.
 - The second [Unbalanced](Legendre/Unbalanced.lean) bound
   (`sparse_factor_P3_mod`) requires only `n^11 ≤ x^14`. At least
-  `x / (14 ⌊log₂ x⌋)` positions are squarefree P₃s with all prime factors
+  `x / (12 ⌊log₂ x⌋)` positions are squarefree P₃s with all prime factors
   above `n^(1/8)` and **at most one at or below `x^(4/5)`**.
   Thus if there are three prime factors then two exceed `x^(4/5)`.
   Each bound applies with `x = n` to either half of a square window.

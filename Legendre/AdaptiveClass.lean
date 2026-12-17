@@ -76,8 +76,8 @@ theorem progression_lift {a q : ℕ} (x r z : ℕ) (hq : 0 < q)
 
 /-- Simultaneous adaptive prices on every reduced arithmetic progression
 in a square window. The lower bound charges the complete squarefree loss. -/
-theorem adaptive_class_cost (H : ℕ) (hH : 1000000 ≤ H) : ∀ k s n a x q r : ℕ, 20000000 ≤ k → 202 ≤ s →
-    2^(H+s*k) ≤ x → n^2 ≤ a → a+x*q ≤ n^2+2*n → n ≤ x*2^(78*k) →
+theorem adaptive_class_cost (H : ℕ) (hH : 1000000 ≤ H) : ∀ k s n a x q r : ℕ, 20000000 ≤ k → 176 ≤ s →
+    2^(H+s*k) ≤ x → n^2 ≤ a → a+x*q ≤ n^2+2*n → n ≤ x*2^(79*k) →
     0 < q → Nat.Coprime r q → ∃ A : Finset ℕ,
     let S := through (2^(40*k))
     let M := (x:ℚ)*density S
@@ -88,10 +88,10 @@ theorem adaptive_class_cost (H : ℕ) (hH : 1000000 ≤ H) : ∀ k s n a x q r :
   have h := adaptive_slice_cost H hH
   intro k s n a x q r hk hs0 hx hlo hhi hn hq hr
   have hs2 := Nat.mul_le_mul_right k hs0
-  have hx' : 2^(202*k) ≤ x :=
+  have hx' : 2^(176*k) ≤ x :=
     (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega)).trans hx
   have hxl : 2 ≤ x :=
-    (show (2:ℕ)^1 ≤ 2^(202*k) from Nat.pow_le_pow_right (by decide) (by omega)).trans hx'
+    (show (2:ℕ)^1 ≤ 2^(176*k) from Nat.pow_le_pow_right (by decide) (by omega)).trans hx'
   have hqa : q ≤ a := by
     have := Nat.mul_le_mul_right q hxl
     have := Nat.le_self_pow (by decide : 2 ≠ 0) n
@@ -143,10 +143,10 @@ squarefree correction. The available number of positions has logarithm in
 the range [s k, (s + 1/20) k]; the window index has logarithm below b k. -/
 theorem choose_scale {n x s b u v : ℕ} (hs : 0 < s) (hcap : s ≤ 500) (hv : 0 < v)
     (hw : (1000000+20010000*s)*v ≤ 10000000000*u)
-    (hmax : (20*s+1)*v ≤ 20*b*u) (hb : b ≤ s+78)
+    (hmax : (20*s+1)*v ≤ 20*b*u) (hb : b ≤ s+79)
     (hn : 10^10 ≤ Nat.log 2 n) (hx : n^u ≤ x^v) :
     ∃ k T : ℕ, 20000000 ≤ k ∧ 2^(1000000+s*k) ≤ x ∧ s*k ≤ Nat.log 2 x ∧
-      n ≤ x * 2^(78*k) ∧ n < 2^(b*k) ∧ x < 2^T ∧ 20*T ≤ (20*s+1)*k := by
+      n ≤ x * 2^(79*k) ∧ n < 2^(b*k) ∧ x < 2^T ∧ 20*T ≤ (20*s+1)*k := by
   let B := 1000000+20010000*s
   have hn0 : n ≠ 0 := by rintro rfl; simp at hn
   have hu : u ≠ 0 := by
@@ -197,7 +197,7 @@ theorem choose_scale {n x s b u v : ℕ} (hs : 0 < s) (hcap : s ≤ 500) (hv : 0
       _ = _ := by ring
   refine ⟨k,T,by omega,hlo,by omega,?_,hr,hhi,ht⟩
   apply hr.le.trans
-  refine le_trans ?_ (Nat.mul_le_mul_right (2^(78*k)) hlo)
+  refine le_trans ?_ (Nat.mul_le_mul_right (2^(79*k)) hlo)
   rw [← pow_add]
   have hbk := Nat.mul_le_mul_right k hb
   rw [add_mul] at hbk

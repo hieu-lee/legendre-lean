@@ -60,7 +60,7 @@ at least `2n/(7t)`.
 [ShortTwo](../Legendre/ShortTwo.lean) gives separate density and
 least-prime-factor tradeoffs, uniform in the starting point. Each row
 describes a **single** family with both guarantees. The first four
-require `t ≥ 11·10⁹`; the last requires only `t ≥ 10¹⁰`.
+require `t ≥ 11·10⁹`; the other four require only `t ≥ 10¹⁰`.
 
 | Width at least | Count at least | Every prime factor exceeds |
 | --- | --- | --- |
@@ -68,7 +68,10 @@ require `t ≥ 11·10⁹`; the last requires only `t ≥ 10¹⁰`.
 | `n^(31/32)` | `x/(12t)` | `n^(20/63)` |
 | `n^(59/60)` | `x/(6t)` | `n^(13/40)` |
 | `n^(99/100)` | `x/(5t)` | `n^(20/61)` |
-| `n` | `x/(53t)` | `n^(3/7)` |
+| `n` | `x/(52t)` | `n^(3/7)` |
+| `n` | `x/(179t)` | `n^(13/30)` |
+| `n` | `x/(662t)` | `n^(10/23)` |
+| `n` | `x/(18000t)` | `n^(37/85)` |
 
 #### Discrepancy on a segment
 
@@ -145,9 +148,18 @@ The following bounds hold for the same squarefree candidates in each row.
 
 Every candidate with three or more prime factors costs at least
 `3bk − 2(t+1)`. For `x ≥ n` the two rows therefore charge at least
-`9992k` and `6998k`, respectively. For smaller widths the exact debit
-is handled by `short_profile`. Subtraction and the Euler-product lower
-bound below give the counts.
+`9992k` and `6999.98k`, respectively. For smaller widths the exact debit
+is handled by `short_profile`.
+
+[ShortTwo](../Legendre/ShortTwo.lean) raises the second cutoff from
+`4287k` to `(4287+j)k` for `0 ≤ j ≤ 66`. A divisor in this range
+already pays `9000k − ⌊log₂ p⌋`. A surcharge of `0.541 ⌊log₂ p⌋`
+brings it to at least `6999.98k`. The aggregate estimate
+`incidence_cost` uses `u ≤ 4353k`, `v = 7527k` and profile index 561.
+Its multiplier is at most `2.037`. Subtraction and the Euler-product
+lower bound give the rate `(73013−1103j)x/(3789000t)`.
+The selected exponent `i/b` must satisfy `1/3 ≤ i/b ≤ 100(4287+j)/1000001`.
+The four length-`n` rows above use `j = 0,47,61,66`, respectively.
 
 #### Central divisors and forbidden factors
 
@@ -155,8 +167,10 @@ For `x ≥ n`, set `Cₓ = 2^⌊xt/(20000n)⌋`.
 [Separation](../Legendre/Separation.lean) removes all candidates with
 an integer divisor in `(n/Cₓ,Cₓn]`. This costs at most `x/(200t)`
 labels, or at most `M/425` for the first row. The count `2x/(7t)`
-already includes this exclusion. The second row retains at least
-`x/(73t)` with the exclusion (`high_separated_P2`).
+already includes this exclusion.
+The second row retains at least `x/(71t)` above the `n^(3/7)` floor or
+`x/(1702t)` above the `n^(13/30)` floor with this exclusion
+(`high_separated_P2`).
 
 A central divisor forces a factorization `n² < dq ≤ n²+2n` with
 `n/Cₓ < d ≤ n`. The two factors inherit the candidate's roughness.
@@ -187,21 +201,36 @@ and only the remaining factors incur a cost.
 
 #### Pairwise coprime candidates
 
-[Coprime](../Legendre/Coprime.lean) uses the lower band to raise the
-least-factor threshold. For positive integers `a,b,c` with `b ≤ 3a`
-and `21b + 150ac < 62bc`, at least `n/(ct)` of these squarefree P₂s
-have least prime factor above `n^(a/b)` whenever
-`t ≥ max(10¹⁰, 2,000,000 + 1000bc)`. A prime dividing distinct
-candidates divides their difference, so it is at most `2n`. The central
-exclusion then forces it to be at most `n`, hence it must be their least
-factor. The [cofactor bound](../Legendre/FactorHits.lean) limits the
-number of candidates lost when we select one and delete all others
-sharing that factor. This gives a pairwise coprime subfamily of size
-strictly greater than `n^(a/b)/(11c)`. Examples are
-`(a,b,c) = (3,8,4), (2,5,11), (9,22,34)`.
-The second weighting schedule separately yields more than
-`2n^(3/7)/803` pairwise coprime candidates with all prime factors
-above `n^(3/7)` (`high_coprime_P2`).
+A prime dividing distinct candidates divides their difference, so it
+is at most `2n`. The central exclusion forces it to be at most `n`,
+hence it must be their least factor. The
+[cofactor bound](../Legendre/FactorHits.lean) limits the number of
+candidates lost when we select one and delete all others sharing that
+factor. [Coprime](../Legendre/Coprime.lean) combines this estimate with
+the higher least-factor floor.
+
+The high-roughness schedule separately yields more than
+`2n^(3/7)/781` pairwise coprime candidates above the `n^(3/7)`
+least-factor threshold, or more than `n^(13/30)/9361` above
+`n^(13/30)` (`high_coprime_P2`).
+
+#### Prime-rich quotient intervals
+
+[PrimeClusters](../Legendre/PrimeClusters.lean) turns the last bound
+into a statement about actual primes. Either there are at least
+`n/(1800t)` primes between the squares, or more than
+`n^(13/30)/39600` distinct primes `p` with `n^(13/30) < p ≤ n/C`
+index disjoint intervals `(X, Y]` with
+`X = ⌊n²/p⌋`, `Y = ⌊(n²+2n)/p⌋` and `H = ⌊n/p⌋`. Each has
+at least `H/(4800t)` primes, `Y−X ≤ 3H`, and `C ≤ H < X^(17/47)`.
+Successive quotient intervals have an endpoint gap at least `C(C−2)`.
+
+Indeed, write each surviving composite as `pq` with `p` the least
+prime factor. The reciprocal sum of the possible `p` is at most
+`4/3`, so sparse quotient intervals account for at most `n/(3600t)`
+labels. A pairwise coprime selection among labels from the remaining
+intervals gives distinct `p`. The gap follows from `Cp ≤ n` for
+each such index. This dichotomy does not select the prime alternative.
 
 #### Arbitrary dyadic exclusions and factor separation
 
@@ -236,14 +265,23 @@ P₂s avoiding that union. There is a rounding penalty per band, not
 per bin. In particular any set of at most `t/192` unit bins leaves at
 least `2n/(7t)` qualifying integers.
 
-Taking one band near the top yields
-[PowerSplit](../Legendre/PowerSplit.lean). For positive integers
-`a,b` satisfying `7/b + 160·max(1/a − 1/10000, 0) < 4`, at least
-`n/(bt)` such labels are prime or split as `pq` with
-`p < n^(1−1/a)` and `q > n^(1+1/a)`. The term `1/10000` credits
-bins already excluded by the central band. More precisely, set
-`d = 4ab·10000 − 160b·max(10000−a,0) − 7a·10000`. The threshold
-is `t ≥ max(10¹⁰, ⌊704ab·10000/d⌋ + 1)`.
+[PowerSplit](../Legendre/PowerSplit.lean) applies a single lower band
+and a single upper band simultaneously. Write `α = a/b ≥ 1/3`,
+`δ = d/e ≥ 0`, and `F = f/g > 0`. Under
+
+```text
+7F + 50(α − 1/3) + 160·max(δ − 1/10000, 0) < 4,
+```
+
+at least `Fn/t` candidates are prime or split as `pq` with
+`n^α < p < n^(1−δ)` and `q > n^(1+δ)`, and more than
+`F n^α / 11` of them can be chosen pairwise coprime. The term
+`1/10000` credits bins already excluded by the central band.
+The explicit `splitThreshold` depends on the strict margin in the
+display and only charges rounding on active bands. Setting `δ = 0`
+keeps the lower cutoff alone; `α = 1/3` retains just the upper
+exclusion. Both apply at once with `α = 2/5`, `δ = 1/300`,
+`F = 1/47` for `t ≥ 10¹⁰`.
 
 For historical context on double sums of remainder terms see
 [Iwaniec and Laborde (1981), §§1–3](https://doi.org/10.5802/aif.848).
@@ -302,19 +340,22 @@ The upper endpoint is strictly below `(n + 1)²`. The same threshold
 
 ### The P₃ count
 
-For `n^13 ≤ x^18`, [Richert](../Legendre/Richert.lean) chooses a scale
-`k` so that `202k ≤ ⌊log₂ x⌋` and `n < 2^(280k)`, with room for the
-fixed overhead of the sieve. Write `M = x V(40k)`. After the
-[repeated-factor estimate](../Legendre/APLoss.lean), at least `0.9981 M`
-squarefree candidates remain. All their prime factors exceed `2^(40k)`.
+For `n^5 ≤ x^7`, [Richert](../Legendre/Richert.lean) chooses a scale
+`k` so that `197k ≤ ⌊log₂ x⌋` and `n < 2^T` with `10T ≤ 2759k`. Write
+`M = x V(40k)`. After the [repeated-factor estimate](../Legendre/APLoss.lean),
+at least `0.99765 M` squarefree candidates remain. Every prime factor
+`p` exceeds `2^(40k)`, so `n^10 < p^69`.
 
-A factor `p` costs `max(195k − ⌊log₂ p⌋, 0)`. On any candidate with four
-or more factors, their [total cost](../Legendre/WeightedLabels.lean) is
-at least `(4 · 195 − 2 · 280) k = 220k`. The [31 nested bounds](../Legendre/SliceCost.lean)
-on cofactor counts and [summation by parts](../Legendre/WeightedShell.lean)
-give an upper bound `195 · (4441/4000) k M` for the total cost across all
-candidates. Subtracting the four-or-more-factor count leaves at least
-`M / 72` squarefree P₃s, hence at least `x / (18 ⌊log₂ x⌋)`.
+A factor `p` costs `max(193k − ⌊log₂ p⌋, 0)`. A label with four or more
+prime factors has [total cost](../Legendre/WeightedLabels.lean) at least
+`4 · 193k − 2T ≥ 220.2k`. We split the prime range into 153 bands,
+each of width `k` on the binary log scale. Each band has its own
+[cofactor count](../Legendre/SliceCost.lean). A
+[trapezoid bound](../Legendre/WeightedShell.lean) with affine weights
+gives a joint cost at most `215.97 k M`. Subtraction therefore leaves
+at least `M/60` squarefree P₃s, hence at least `x / (16 ⌊log₂ x⌋)`.
+For `q^7 ≤ n^2`, take `x = ⌊2n/q⌋`: each reduced residue occurs on
+at least `n / (16 q ⌊log₂(2n)⌋)` such labels in the full square window.
 
 ### Two bounds on the large prime factors of a P₃
 
@@ -326,13 +367,13 @@ mass. Multiplying each band's cost by its own quotient-sieve bound and
 summing gives two kernel-checked price certificates:
 
 - For `n^13 ≤ x^14`, use `376k ≤ ⌊log₂ x⌋`, `n < 2^(405k)`, cutoff
-  `2^(365k)` and fewer than three charged factors. At least `M/48`
+  `2^(365k)` and fewer than three charged factors. At least `M/44`
   candidates qualify. Two charged factors cannot reach `n²` alone,
   so one prime exceeds the cutoff and hence `x^(33/34)`. Four factors
   would force at least two uncharged primes, giving a product above
   `2^((2 · 365 + 2 · 40)k) = 2^(810k)`, outside the window.
 - For `n^11 ≤ x^14`, use `251k ≤ ⌊log₂ x⌋`, `n < 2^(320k)`, cutoff
-  `2^(201k)` and fewer than two charged factors. At least `M/68`
+  `2^(201k)` and fewer than two charged factors. At least `M/59`
   candidates qualify. Four factors would force three uncharged primes,
   giving a product above `2^((3 · 201 + 40)k) = 2^(643k)`. Thus at most
   three factors occur, with at most one at or below `x^(4/5)`.

@@ -178,7 +178,7 @@ theorem shell_deletion (n : ℕ) (ht : 16000000 ≤ Nat.log 2 n)
   exact Nat.add_le_add_left ((sum_le_sum he).trans_eq
     (by rw [sum_const,Nat.nsmul_eq_mul,Nat.mul_comm])) _
 
-private theorem shell_mass (l u : ℕ) :
+theorem shell_mass (l u : ℕ) :
     5 * logMass (shell l u) ≤ ((5*(u-l)+7:ℕ):ℚ) := by
   by_cases h : l ≤ u
   · have hh := FactorShell.log_mass h (P:=shell l u) fun p hp =>

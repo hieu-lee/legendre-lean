@@ -158,40 +158,6 @@ theorem coprime_packet {n t R r : ℕ} (ht : 2000000 ≤ t) (hn : 2^t ≤ n)
 
 open WeightedLabels
 
-private theorem cutoff {a b c t : ℕ} (h₁ : b ≤ 3*a)
-    (h₂ : 21*b + 150*a*c < 62*b*c) (ht : 2000000 + 1000*b*c ≤ t) :
-    let l := t/3
-    let u := a*(t+1)/b+1
-    0 < b ∧ l ≤ u ∧ 75*u ≤ 31*t ∧ a*(t+1) ≤ b*u ∧
-      7*t+50*c*(u-l+2) ≤ 4*c*t := by
-  intro l u
-  have hb : 0 < b := Nat.pos_of_mul_pos_left
-    (Nat.pos_of_mul_pos_right (Nat.zero_lt_of_lt h₂))
-  have hc : 0 < c := Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt h₂)
-  have ha : 75*a < 31*b := by
-    refine Nat.lt_of_mul_lt_mul_right (show 75*a*c < 31*b*c from ?_)
-    linarith only [h₂,Nat.zero_le b]
-  have hu₁ : a*(t+1) ≤ b*u := (Nat.lt_mul_div_succ _ hb).le
-  have hu₂ : b*u ≤ a*(t+1)+b := by
-    unfold u
-    rw [mul_add,mul_one]
-    exact Nat.add_le_add_right (Nat.mul_div_le _ _) _
-  have hlu : l ≤ u := by
-    apply Nat.le_of_mul_le_mul_left _ hb
-    linarith only [hu₁,Nat.mul_le_mul_right t h₁,Nat.zero_le a,
-      Nat.mul_le_mul_left b (show 3*l ≤ t by unfold l;omega)]
-  have hu : 75*u ≤ 31*t := by
-    apply Nat.le_of_mul_le_mul_left _ hb
-    linarith only [hu₂,Nat.mul_le_mul_right (t+1) (show 75*a+1 ≤ 31*b from ha),
-      ht,Nat.le_mul_of_pos_right b hc]
-  refine ⟨hb,hlu,hu,hu₁,?_⟩
-  apply Nat.le_of_mul_le_mul_left _ hb
-  have he : b*c*(u-l+l) = b*c*u := by rw [Nat.sub_add_cancel hlu]
-  have ht' : 21*b + 150*a*c + 1 ≤ 62*b*c := h₂
-  linarith only [Nat.mul_le_mul_right t ht',Nat.mul_le_mul_left c hu₂,
-    Nat.mul_le_mul_left (b*c) (show t ≤ 3*l+2 by unfold l;omega),
-    Nat.mul_le_mul_right c ha.le,he,ht,Nat.zero_le (b*c)]
-
 /-- Squarefree P₂ labels with the raised least-factor floor n^(a/b). -/
 def highFloor (n a b : ℕ) := (good n).filter (fun m => n^a < m.minFac^b)
 
@@ -237,97 +203,18 @@ theorem packet_of_count {n a b c d : ℕ} {A : Finset ℕ} (heff : effective ≤
   rw [mul_pow]
   exact Nat.mul_lt_mul_of_pos_left (Nat.find_spec hr) (Nat.pow_pos hd)
 
-/-- Any rational exponent in [1/3, 31/75) is allowed, with the
-density denominator c chosen so that c(62b−150a) > 21b.
-A positive count and a power-sized pairwise coprime subfamily both
-hold whenever the two explicit logarithmic thresholds are met. -/
-theorem coprime_squarefree_P2 (a b c : ℕ) (h₁ : b ≤ 3*a)
-    (h₂ : 21*b + 150*a*c < 62*b*c)
-    (n : ℕ) (hn : max effective (2000000+1000*b*c) ≤ Nat.log 2 n) :
-      n ≤ c * Nat.log 2 n * (highFloor n a b).card ∧
-      ∃ B ⊆ highFloor n a b, (B : Set ℕ).Pairwise Nat.Coprime ∧ n^a < (11*c*B.card)^b := by
-  obtain ⟨heff,ht₀⟩ := max_le_iff.mp hn
-  have hn0 : 0 < n := lt_of_lt_of_le (by decide : 0 < 2)
-    (Nat.log_pos_iff.mp (lt_of_lt_of_le (by decide) heff)).1
-  let t := Nat.log 2 n
-  let l := t/3
-  let u := a*(t+1)/b+1
-  let P := shell l u
-  let A := avoiding n P
-  change 2000000+1000*b*c ≤ t at ht₀
-  have ht : 2000000 ≤ t := by omega
-  have ht' : 2^t ≤ n := Nat.pow_log_le_self _ hn0.ne'
-  obtain ⟨hb,hlu,hu,hexp,hbudget⟩ := cutoff h₁ h₂ ht₀
-  change l ≤ u at hlu
-  change 75*u ≤ 31*t at hu
-  change a*(t+1) ≤ b*u at hexp
-  change 7*t+50*c*(u-l+2) ≤ 4*c*t at hbudget
-  have hp (p : ℕ) (h : p ∈ P) : p.Prime ∧ 2^l < p ∧ p ≤ 2^u :=
-    ⟨(mem_filter.mp h).2,mem_Ioc.mp (mem_filter.mp h).1⟩
-  have hc : 7*(t:ℚ) ≤ 2*c*(2*(t:ℚ)-25*logMass P) := by
-    have hh : 7*(t:ℚ)+50*c*((u:ℚ)-l+2) ≤ 4*c*(t:ℚ) := by
-      rw [←Nat.cast_sub hlu]
-      exact_mod_cast hbudget
-    unfold logMass
-    linarith only [hh,mul_le_mul_of_nonneg_left (FactorShell.log_mass hlu hp)
-      (Nat.cast_nonneg (α:=ℚ) c),Nat.cast_nonneg (α:=ℚ) c]
-  have he := avoiding_squarefree_P2 n heff ∅ P ∅ (by simp) (by
-    intro p h
-    obtain ⟨hpr,_,hpu⟩ := hp p h
-    refine ⟨hpr, (Nat.pow_le_pow_left hpu 75).trans ?_⟩
-    refine le_trans ?_ (Nat.pow_le_pow_left ht' 31)
-    rw [←pow_mul,←pow_mul]
-    exact Nat.pow_le_pow_right (by decide) (by omega)) (by simp)
-  simp only [empty_union,union_empty,show logMass ∅ = 0 by simp [logMass],mul_zero,sub_zero] at he
-  have hcount : n ≤ c*t*A.card := by
-    change 2*(n:ℚ)*(2*(t:ℚ)-25*logMass P) ≤ 7*(t:ℚ)^2*A.card at he
-    apply Nat.le_of_mul_le_mul_right _ (by omega : 0 < t)
-    have hh : (n:ℚ)*t ≤ c*t*A.card*(t:ℚ) := by
-      linarith only [mul_le_mul_of_nonneg_left he (Nat.cast_nonneg (α:=ℚ) c),
-        mul_le_mul_of_nonneg_left hc (Nat.cast_nonneg (α:=ℚ) n)]
-    exact_mod_cast hh
-  have hlarge : n^a < (2^u)^b := by
-    refine (Nat.pow_lt_pow_left (Nat.lt_pow_succ_log_self (by decide : 1 < 2) n)
-      (by omega : a ≠ 0)).trans_le ?_
-    rw [←pow_mul,←pow_mul]
-    exact Nat.pow_le_pow_right (by decide) (by
-      change (t+1)*a ≤ u*b
-      rwa [Nat.mul_comm (t+1),Nat.mul_comm u])
-  have hA (m : ℕ) (hm : m ∈ A) : m ∈ good n ∧ 2^u < m.minFac := by
-    obtain ⟨hg,havoid⟩ := mem_filter.mp hm
-    obtain ⟨hi,_,_,hrough,_⟩ := mem_filter.mp hg
-    have hm' : 1 < m := (Nat.one_le_pow _ _ hn0).trans_lt (mem_Ioo.mp hi).1
-    have hl : 2^l < m.minFac := by
-      apply (Nat.pow_lt_pow_iff_left (by decide : 3 ≠ 0)).mp
-      refine lt_of_le_of_lt (le_trans ?_ ht') hrough
-      rw [←pow_mul]
-      exact Nat.pow_le_pow_right (by decide) (by unfold l;omega)
-    refine ⟨hg,?_⟩
-    by_contra! hle
-    exact havoid _ (mem_filter.mpr ⟨mem_Ioc.mpr ⟨hl,hle⟩,Nat.minFac_prime hm'.ne'⟩)
-      (Nat.minFac_dvd m)
-  have hsub : A ⊆ highFloor n a b := by
-    intro m hm
-    obtain ⟨hg,hm⟩ := hA m hm
-    exact mem_filter.mpr ⟨hg,hlarge.trans_le (Nat.pow_le_pow_left hm.le b)⟩
-  have hfinal := hcount.trans (Nat.mul_le_mul_left _ (card_le_card hsub))
-  have ha : 9*a ≤ 4*b := by
-    have hc : 0 < c := Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt h₂)
-    apply Nat.le_of_mul_le_mul_right _ hc
-    linarith only [h₂,Nat.zero_le b,Nat.zero_le (b*c)]
-  refine ⟨hfinal,?_⟩
-  simpa only [one_pow,one_mul] using packet_of_count heff (by omega) ha (d:=1)
-    (by decide) (Finset.Subset.refl _) (by simpa only [one_mul] using hfinal : 1*n ≤ c*t*(highFloor n a b).card)
-
 /-- A second weighting schedule gives a higher least-factor floor
-at the cost of a smaller count. The pairwise coprime subfamily has
-more than 2 n^(3/7) / 803 elements. -/
-theorem high_coprime_P2 (n : ℕ) (hn : effective ≤ Nat.log 2 n) :
-    2*n ≤ 73 * Nat.log 2 n * (highFloor n 3 7).card ∧
-    ∃ B ⊆ highFloor n 3 7, (B : Set ℕ).Pairwise Nat.Coprime ∧
-      2^7*n^3 < (803*B.card)^7 := by
-  have h := high_separated_P2 (n:=n) (a:=n^2) (x:=2*n) hn le_rfl le_rfl (by omega)
-  have hc : 2*n ≤ 73 * Nat.log 2 n * (highFloor n 3 7).card := by
+at the cost of a smaller count. For example (3,7,0,71) and
+(13,30,47,1702) meet these integer constraints. -/
+theorem high_coprime_P2 (i b j c : ℕ) (hcut : HighCut i b j)
+    (hpay : 757800000+220600*j*c ≤ 10813600*c)
+    (n : ℕ) (hn : effective ≤ Nat.log 2 n) :
+    2*n ≤ c * Nat.log 2 n * (highFloor n i b).card ∧
+    ∃ B ⊆ highFloor n i b, (B : Set ℕ).Pairwise Nat.Coprime ∧
+      2^b*n^i < (11*c*B.card)^b := by
+  have h := high_separated_P2 i b j c hcut hpay (n:=n) (a:=n^2) (x:=2*n)
+    hn le_rfl le_rfl (by omega)
+  have hc : 2*n ≤ c * Nat.log 2 n * (highFloor n i b).card := by
     refine h.trans (Nat.mul_le_mul_left _ (card_le_card ?_))
     intro m hm
     obtain ⟨hg,hs⟩ := mem_filter.mp hm
@@ -335,9 +222,11 @@ theorem high_coprime_P2 (n : ℕ) (hn : effective ≤ Nat.log 2 n) :
     refine mem_filter.mpr ⟨mem_filter.mpr ⟨?_,hf,hsize,?_,hs⟩,hr⟩
     · obtain ⟨hl,hu⟩ := mem_Ioc.mp hi
       exact mem_Ioo.mpr ⟨hl,by rw [show (n+1)^2=n^2+2*n+1 by ring];omega⟩
-    · apply (Nat.pow_lt_pow_iff_left (by decide : 3 ≠ 0)).mp
+    · apply (Nat.pow_lt_pow_iff_left hcut.1.ne').mp
       rw [←pow_mul]
-      exact hr.trans_le (Nat.pow_le_pow_right (Nat.minFac_pos m) (by decide))
-  exact ⟨hc,packet_of_count hn (by decide) (by decide) (by decide) (Finset.Subset.refl _) hc⟩
+      exact hr.trans_le (Nat.pow_le_pow_right (Nat.minFac_pos m) hcut.2.1)
+  have hu : 9*i ≤ 4*b := by
+    linarith only [hcut.2.2.2,Nat.mul_le_mul_right b hcut.2.2.1,Nat.zero_le b]
+  exact ⟨hc,packet_of_count hn hcut.1 hu (by decide) (Finset.Subset.refl _) hc⟩
 
 end Legendre.Two

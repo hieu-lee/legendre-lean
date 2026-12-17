@@ -1,4 +1,5 @@
 import Legendre.AdaptiveClass
+import Legendre.WeightedShell
 
 /-!
 # Large prime factors on squarefree P₃ labels
@@ -13,85 +14,7 @@ divisor, or tighter control over the two largest primes of any triple.
 namespace Legendre.Unbalanced
 open Finset Rough LinearSieve
 
-/-- Summing the log-mass bound up to each intermediate exponent. -/
-private theorem moment {l b : ℕ} (hlb : l ≤ b) {P : Finset ℕ}
-    (hp : ∀ p ∈ P, p.Prime ∧ 2^l < p) :
-    (∑ p ∈ P, ((b - Nat.log 2 p : ℕ) : ℚ) * ((Nat.log 2 p : ℚ) / p)) ≤
-      ((b:ℚ)-l) * ((b:ℚ)-l+5) / 2 := by
-  induction b, hlb using Nat.le_induction with
-  | base =>
-    have hz : (∑ p ∈ P, ((l - Nat.log 2 p : ℕ) : ℚ) * ((Nat.log 2 p : ℚ) / p)) = 0 := by
-      refine sum_eq_zero fun p h => ?_
-      have hl := Nat.le_log_of_pow_le (by decide : 1 < 2) (hp p h).2.le
-      simp only [Nat.sub_eq_zero_of_le hl,Nat.cast_zero,zero_mul]
-    rw [hz,sub_self,zero_mul,zero_div]
-  | succ b hb ih =>
-    have hstep : (∑ p ∈ P, ((b+1 - Nat.log 2 p : ℕ) : ℚ) * ((Nat.log 2 p : ℚ) / p)) =
-        (∑ p ∈ P, ((b - Nat.log 2 p : ℕ) : ℚ) * ((Nat.log 2 p : ℚ) / p)) +
-          ∑ p ∈ P.filter (fun p => Nat.log 2 p ≤ b), (Nat.log 2 p : ℚ) / p := by
-      rw [sum_filter,← sum_add_distrib]
-      apply sum_congr rfl
-      intro p _
-      split
-      · rename_i h
-        rw [show b+1-Nat.log 2 p = (b-Nat.log 2 p)+1 by omega,Nat.cast_add_one,add_mul,one_mul]
-      · simp only [Nat.sub_eq_zero_of_le (by omega : b+1 ≤ Nat.log 2 p),
-          Nat.sub_eq_zero_of_le (by omega : b ≤ Nat.log 2 p),Nat.cast_zero,zero_mul,add_zero]
-    have hsub : ∀ p ∈ P.filter (fun p => Nat.log 2 p ≤ b),
-        p.Prime ∧ 2^l < p ∧ p ≤ 2^(b+1) := by
-      intro p h
-      obtain ⟨hP,hb⟩ := mem_filter.mp h
-      exact ⟨(hp p hP).1,(hp p hP).2,(Nat.lt_pow_succ_log_self (by decide : 1 < 2) p).le.trans
-        (Nat.pow_le_pow_right (by decide) (Nat.succ_le_succ hb))⟩
-    rw [hstep]
-    refine (add_le_add ih (FactorShell.log_mass (by omega : l ≤ b+1) hsub)).trans ?_
-    push_cast
-    linarith
-
-/-- On [L,U], the chord majorizes the reciprocal: L U ≤ (L+U−t)t.
-Apply it to each prime with t equal to its integral binary logarithm. -/
-private theorem trapezoid {l b : ℕ} (hlb : l ≤ b) {P : Finset ℕ}
-    (hp : ∀ p ∈ P, p.Prime ∧ 2^l < p ∧ p ≤ 2^b) :
-    (l:ℚ)*b*(∑ p ∈ P, 1/(p:ℚ)) ≤
-      l*((b:ℚ)-l+2) + ((b:ℚ)-l)*((b:ℚ)-l+5)/2 := by
-  have hm : (∑ p ∈ P, (Nat.log 2 p : ℚ) / p) ≤ (b:ℚ)-l+2 := by
-    linarith only [FactorShell.log_mass hlb hp]
-  refine le_trans ?_ (add_le_add
-    (mul_le_mul_of_nonneg_left hm (Nat.cast_nonneg _))
-    (moment hlb (P := P) (fun p h => ⟨(hp p h).1,(hp p h).2.1⟩)))
-  rw [mul_sum,mul_sum,← sum_add_distrib]
-  apply sum_le_sum
-  intro p h
-  have hl := Nat.le_log_of_pow_le (by decide : 1 < 2) (hp p h).2.1.le
-  have hb : Nat.log 2 p ≤ b := by
-    exact (Nat.log_mono_right (hp p h).2.2).trans_eq (Nat.log_pow (by decide) _)
-  rw [Nat.cast_sub hb,mul_div_assoc',mul_div_assoc',mul_div_assoc',← add_div,mul_one]
-  refine div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg _)
-  have hlo : (l:ℚ) ≤ Nat.log 2 p := by exact_mod_cast hl
-  have hhi : (Nat.log 2 p:ℚ) ≤ b := by exact_mod_cast hb
-  linarith only [mul_nonneg (sub_nonneg.mpr hlo) (sub_nonneg.mpr hhi)]
-
-private def chord (i : ℕ) : ℚ := (2*(i:ℚ)+81)/(2*((i:ℚ)+40)*((i:ℚ)+41))
-
-private theorem band_mass {i k : ℕ} (hk : 20000000 ≤ k) {P : Finset ℕ}
-    (hp : ∀ p ∈ P, p.Prime ∧ 2^((i+40)*k) < p ∧ p ≤ 2^((i+41)*k)) :
-    (∑ p ∈ P, 1/(p:ℚ)) ≤ chord i * (1000001/1000000) := by
-  have hk' : (20000000:ℚ) ≤ k := by exact_mod_cast hk
-  have hk0 : (0:ℚ) < k := by linarith
-  have he := trapezoid (Nat.mul_le_mul_right _ (by omega : i+40 ≤ i+41)) hp
-  push_cast at he
-  apply le_of_mul_le_mul_left _ (by positivity : 0 < ((i:ℚ)+40)*k*(((i:ℚ)+41)*k))
-  refine he.trans ?_
-  have hround : (4*(i:ℚ)+165) ≤ (2*(i:ℚ)+81)*k/1000000 := by
-    nlinarith only [hk',mul_le_mul_of_nonneg_left hk' (Nat.cast_nonneg i),
-      Nat.cast_nonneg (α := ℚ) i]
-  have hchord : ((i:ℚ)+40)*k*(((i:ℚ)+41)*k)*chord i = (2*(i:ℚ)+81)*k^2/2 := by
-    unfold chord
-    field_simp
-  rw [← mul_assoc _ (chord i),hchord]
-  linarith only [mul_le_mul_of_nonneg_right hround hk0.le]
-
-private def rate (s i : ℕ) : ℚ := (1 + coarseFee false (s-(i+41))) * chord i
+private def rate (s i : ℕ) : ℚ := sliceRate s i * WeightedShell.chord i
 
 private theorem all_cost {s k : ℕ} (hk : 20000000 ≤ k) {A : Finset ℕ}
     {M : ℚ} (hM : 0 < M)
@@ -101,42 +24,23 @@ private theorem all_cost {s k : ℕ} (hk : 20000000 ≤ k) {A : Finset ℕ}
     {i : ℕ} (hi : i+42 ≤ s) :
     (∑ p ∈ through (2^((i+40)*k)), ((A.filter (p ∣ ·)).card : ℚ)) ≤
       (∑ j ∈ range i, rate s j) * (1000001/1000000) * M := by
-  induction i with
-  | zero =>
-    simp only [zero_add,range_zero,sum_empty,zero_mul]
-    refine le_of_eq (sum_eq_zero fun p h => ?_)
-    have hz : (A.filter (p ∣ ·)).card = 0 :=
-      card_filter_eq_zero_iff.mpr fun m hm => ha m hm p h
-    rw [hz,Nat.cast_zero]
-  | succ i ih =>
-    have hsub : through (2^((i+40)*k)) ⊆ through (2^((i+1+40)*k)) := by
-      intro p h
-      obtain ⟨hl,hp⟩ := mem_filter.mp h
-      have hu := (mem_Ioc.mp hl).2.trans (Nat.pow_le_pow_right (by decide : 0 < 2)
-        (Nat.mul_le_mul_right k (by omega : i+40 ≤ i+1+40)))
-      exact mem_filter.mpr ⟨mem_Ioc.mpr ⟨hp.pos,hu⟩,hp⟩
-    rw [← sum_sdiff hsub,sum_range_succ,add_comm]
-    conv_rhs => rw [add_mul,add_mul]
-    refine add_le_add (ih (by omega)) ?_
-    let P := through (2^((i+1+40)*k)) \ through (2^((i+40)*k))
-    have hp : ∀ p ∈ P, p.Prime ∧ 2^((i+40)*k) < p ∧ p ≤ 2^((i+41)*k) := by
-      intro p h
-      obtain ⟨hh,hno⟩ := mem_sdiff.mp h
-      obtain ⟨hI,hp⟩ := mem_filter.mp hh
-      refine ⟨hp,?_,(mem_Ioc.mp hI).2⟩
-      exact lt_of_not_ge fun hu => hno (mem_filter.mpr ⟨mem_Ioc.mpr ⟨hp.pos,hu⟩,hp⟩)
-    let F := 1+coarseFee false (s-(i+41))
-    have hf : 0 ≤ F := add_nonneg zero_le_one (fee_nonneg false (2*(s-(i+41))))
-    calc
-      _ ≤ ∑ p ∈ P, F*M*(1/(p:ℚ)) := by
-        apply sum_le_sum
-        intro p h
-        rw [← mul_div_assoc,mul_one]
-        exact hc (i+41) p (by omega) (hp p h).1 (hp p h).2.2
-      _ ≤ F*M*(chord i*(1000001/1000000)) := by
-        rw [←mul_sum]
-        exact mul_le_mul_of_nonneg_left (band_mass hk hp) (mul_nonneg hf hM.le)
-      _ = _ := by dsimp [rate,F]; ring
+  let P := through (2^((i+40)*k))
+  have hp : ∀ p ∈ P, p.Prime ∧ p ≤ 2^((i+40)*k) :=
+    fun p h => ⟨(mem_filter.mp h).2,(mem_Ioc.mp (mem_filter.mp h).1).2⟩
+  let W := fun p : ℕ => ((A.filter (p ∣ ·)).card : ℚ)
+  have hz : ∀ p ∈ P, p ≤ 2^(40*k) → W p = 0 := by
+    intro p h hu
+    have hh := (hp p h).1
+    have he : (A.filter (p ∣ ·)).card = 0 := card_filter_eq_zero_iff.mpr fun m hm =>
+      ha m hm p (mem_filter.mpr ⟨mem_Ioc.mpr ⟨hh.pos,hu⟩,hh⟩)
+    simp only [W,he,Nat.cast_zero]
+  have hscale : 5 ≤ (1000001/1000000-1:ℚ)*k := by
+    linarith only [show (20000000:ℚ) ≤ k by exact_mod_cast hk]
+  have h := WeightedShell.weighted_budget (A:=1) (B:=0) (F:=sliceRate s) hscale
+    zero_le_one le_rfl (by simp) hM.le hp hz
+    (fun j _ => add_nonneg zero_le_one (fee_nonneg false (2*(s-(j+41)))))
+    (fun j hj p h => hc (j+41) p (by omega) (hp p h).1)
+  simpa only [zero_div,zero_mul,sub_zero,mul_one,one_mul,W,P,rate] using h
 
 /-- Lower bound for r times the retained fraction of the Euler mass.
 A price certificate r ≤ d · margin leaves at least M/d candidates. -/
@@ -145,7 +49,7 @@ private def margin (s i r : ℕ) : ℚ :=
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
-private theorem prices : 3 ≤ 48 * margin 376 325 3 ∧ 2 ≤ 68 * margin 251 161 2 := by
+private theorem prices : 3 ≤ 44 * margin 376 325 3 ∧ 2 ≤ 59 * margin 251 161 2 := by
   decide +kernel
 
 private theorem extract {k x i s r d c : ℕ} (hr : 0 < r)
@@ -219,8 +123,8 @@ private structure Plan where
   β : ℕ
 
 private def Plan.valid (w : Plan) : Prop :=
-  202 ≤ w.s ∧ w.s ≤ 500 ∧ 0 < w.v ∧ (1000000+20010000*w.s)*w.v ≤ 10000000000*w.u ∧
-  (20*w.s+1)*w.v ≤ 20*w.b*w.u ∧ w.b ≤ w.s+78 ∧
+  176 ≤ w.s ∧ w.s ≤ 500 ∧ 0 < w.v ∧ (1000000+20010000*w.s)*w.v ≤ 10000000000*w.u ∧
+  (20*w.s+1)*w.v ≤ 20*w.b*w.u ∧ w.b ≤ w.s+79 ∧
   w.i+42 ≤ w.s ∧ 0 < w.r ∧ w.r ≤ 3 ∧ 101*40*w.d ≤ 80*w.c*w.s ∧
   w.b ≤ 40*w.e ∧ 2*w.b ≤ 160+w.i*(5-w.r) ∧ 0 < w.β ∧
   (20*w.s+1)*w.α ≤ 20*(w.i+40)*w.β
@@ -376,9 +280,9 @@ In particular, x = n applies separately on either half of the window. -/
 theorem large_factor_P3_mod :
     ∀ n : ℕ, 10^10 ≤ Nat.log 2 n → ∀ a x q r : ℕ, 0 < q → Nat.Coprime r q →
       n^2 ≤ a → a+x*q ≤ n^2+2*n → n^13 ≤ x^14 →
-      x ≤ 7 * Nat.log 2 x * (goodResidue n a x q r).card := by
+      x ≤ 6 * Nat.log 2 x * (goodResidue n a x q r).card := by
   refine deliver {
-    s := 376, b := 405, i := 325, r := 3, d := 48, c := 7,
+    s := 376, b := 405, i := 325, r := 3, d := 44, c := 6,
     u := 13, v := 14, e := 11, α := 33, β := 34 } (by decide) ?_ Qualifies ?_
   · simpa only [Nat.cast_ofNat] using prices.1
   · rintro n x m ⟨hs,hc,hl,hp,_⟩
@@ -389,9 +293,9 @@ three-factor case must have at least two prime factors above x^(4/5). -/
 theorem sparse_factor_P3_mod :
     ∀ n : ℕ, 10^10 ≤ Nat.log 2 n → ∀ a x q r : ℕ, 0 < q → Nat.Coprime r q →
       n^2 ≤ a → a+x*q ≤ n^2+2*n → n^11 ≤ x^14 →
-      x ≤ 14 * Nat.log 2 x * (sparseResidue n a x q r).card := by
+      x ≤ 12 * Nat.log 2 x * (sparseResidue n a x q r).card := by
   refine deliver {
-    s := 251, b := 320, i := 161, r := 2, d := 68, c := 14,
+    s := 251, b := 320, i := 161, r := 2, d := 59, c := 12,
     u := 11, v := 14, e := 8, α := 4, β := 5 } (by decide) ?_ Sparse ?_
   · simpa only [Nat.cast_ofNat] using prices.2
   · rintro n x m ⟨hs,hc,hl,_,hp⟩
