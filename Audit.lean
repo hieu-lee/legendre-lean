@@ -124,9 +124,11 @@ import Legendre.Million
 #print axioms Legendre.Reciprocal.wave_correction
 #print axioms Legendre.Reciprocal.saw_bound
 #print axioms Legendre.Reciprocal.interval_bound
+#print axioms Legendre.Reciprocal.dyadic_sum_bound
 #print axioms Legendre.Reciprocal.dyadic_shifted
 #print axioms Legendre.LinearSieve.aggregate_discrepancy
 #print axioms Legendre.LinearSieve.divisor_remainder
+#print axioms Legendre.LinearSieve.ap_divisor_remainder_at
 #print axioms Legendre.LinearSieve.ap_divisor_remainder
 #print axioms Legendre.LinearSieve.aggregate_profile
 #print axioms Legendre.LinearSieve.aggregate_profile_coprime
@@ -151,6 +153,7 @@ import Legendre.Million
 #print axioms Legendre.Strip.clean_loss
 #print axioms Legendre.LinearSieve.switched_lower
 #print axioms Legendre.LinearSieve.Switch.upper
+#print axioms Legendre.Profile.rankin_small
 #print axioms Legendre.LinearSieve.Family.root_at
 #print axioms Legendre.Two.early_segment_P2
 #print axioms Legendre.Two.early_squarefree_P2

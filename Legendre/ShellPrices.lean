@@ -6,13 +6,13 @@ namespace Legendre.Two
 open WeightedShell
 
 /-- Summation-by-parts certificate with an additive error per slice. -/
-def Affordable (toll R : ℕ → ℚ) (ε D : ℚ) : Prop :=
-  0 ≤ R 69 ∧
-    (∀ j : Fin 69, 0 ≤ R j - R (j.val+1)) ∧
-    R 69*toll 69 +
-      ∑ j ∈ range 69, (R j - R (j+1))*toll j ≤ D-70*ε
+def Affordable (toll R : ℕ → ℚ) (ε D : ℚ) (last : ℕ := 69) : Prop :=
+  0 ≤ R last ∧
+    (∀ j : Fin last, 0 ≤ R j - R (j.val+1)) ∧
+    R last*toll last +
+      ∑ j ∈ range last, (R j - R (j+1))*toll j ≤ D-((last:ℚ)+1)*ε
 
-instance (toll R : ℕ → ℚ) (ε D : ℚ) : Decidable (Affordable toll R ε D) := by
+instance (last : ℕ) (toll R : ℕ → ℚ) (ε D : ℚ) : Decidable (Affordable toll R ε D last) := by
   unfold Affordable
   infer_instance
 
@@ -39,15 +39,15 @@ private theorem component_weight {b k : ℕ} (hb : 0 < (b:ℚ)) (hk : 0 < k)
   exact hp
 
 /-- Price all prime incidences under one schedule, paying one remainder
-per slice. Both the coarse and fine grids use seventy slices. -/
-theorem weighted_total {b l k : ℕ} {edge : ℕ → ℕ} {toll R : ℕ → ℚ} {ε D : ℚ}
-    (hb : 0 < (b:ℚ)) (hk : 0 < k) (hprice : Affordable toll R ε D)
-    (hanti : Antitone edge) (hfirst : edge 0 = b) (hlast : edge 70 = l)
-    (component : ∀ j ≤ 69, ∀ Q : Finset ℕ,
+per slice. -/
+theorem weighted_total {b l k last : ℕ} {edge : ℕ → ℕ} {toll R : ℕ → ℚ} {ε D : ℚ}
+    (hb : 0 < (b:ℚ)) (hk : 0 < k) (hprice : Affordable toll R ε D last)
+    (hanti : Antitone edge) (hfirst : edge 0 = b) (hlast : edge (last+1) = l)
+    (component : ∀ j ≤ last, ∀ Q : Finset ℕ,
       (∀ p ∈ Q, p.Prime ∧ 2^(edge (j+1)*k) < p) → budget Q (b*k) ≤ (b:ℚ)*k*toll j)
     {M : ℚ} (hm : 0 ≤ M) {a : ℕ → ℚ} {P : Finset ℕ}
     (hp : ∀ p ∈ P, p.Prime ∧ 2^(l*k) < p ∧ p ≤ 2^(b*k))
-    (h : ∀ j ≤ 69, ∀ Q : Finset ℕ, Q ⊆ P → (∀ p ∈ Q, p ≤ 2^(edge j*k)) →
+    (h : ∀ j ≤ last, ∀ Q : Finset ℕ, Q ⊆ P → (∀ p ∈ Q, p ≤ 2^(edge j*k)) →
       (∑ p ∈ Q, a p) ≤ R j * M * (∑ p ∈ Q, weight b k p / p) + ε*M) :
     (∑ p ∈ P, a p) ≤ D*M := by
   let u := fun j => 2^(edge j*k)
@@ -59,20 +59,20 @@ theorem weighted_total {b l k : ℕ} {edge : ℕ → ℕ} {toll R : ℕ → ℚ}
     change p ≤ 2^(edge 0*k)
     rw [hfirst]
     exact (hp p h).2.2
-  have hs : ∀ j ≤ 69, ∀ Q : Finset ℕ, Q ⊆ P → (∀ p ∈ Q, p ≤ u j) →
+  have hs : ∀ j ≤ last, ∀ Q : Finset ℕ, Q ⊆ P → (∀ p ∈ Q, p ≤ u j) →
       (∑ p ∈ Q, a p) ≤ R j * (∑ p ∈ Q, cost p) + ε*M := by
     intro j hj Q hq hb
     unfold cost
     rw [← mul_sum,← mul_assoc]
     exact h j hj Q hq hb
   refine (LinearSieve.split_shell u (R) a cost P hu hp₀ hs).trans ?_
-  have h₁ : ∑ p ∈ P, cost p ≤ M*toll 69 := by
-    refine component_weight hb hk (component 69 le_rfl _ ?_) hm
+  have h₁ : ∑ p ∈ P, cost p ≤ M*toll last := by
+    refine component_weight hb hk (component last le_rfl _ ?_) hm
     intro p h
-    rw [show edge (69+1) = l from hlast]
+    rw [show edge (last+1) = l from hlast]
     exact ⟨(hp p h).1,(hp p h).2.1⟩
-  have h₂ : (∑ j ∈ range 69, (R j - R (j+1)) * ∑ p ∈ P with u (j+1) < p, cost p)
-      ≤ ∑ j ∈ range 69, (R j - R (j+1)) * (M*toll j) := by
+  have h₂ : (∑ j ∈ range last, (R j - R (j+1)) * ∑ p ∈ P with u (j+1) < p, cost p)
+      ≤ ∑ j ∈ range last, (R j - R (j+1)) * (M*toll j) := by
     refine sum_le_sum fun j hj => ?_
     have hj' := mem_range.mp hj
     apply mul_le_mul_of_nonneg_left _ (hprice.2.1 ⟨j,hj'⟩)
@@ -81,12 +81,11 @@ theorem weighted_total {b l k : ℕ} {edge : ℕ → ℕ} {toll R : ℕ → ℚ}
     obtain ⟨hP,hcut⟩ := mem_filter.mp h
     exact ⟨(hp p hP).1,hcut⟩
   refine (add_le_add_left (add_le_add (mul_le_mul_of_nonneg_left h₁ hprice.1) h₂) _).trans ?_
-  have he : (∑ j ∈ range 69, (R j-R (j+1)) * (M*toll j)) =
-      M * ∑ j ∈ range 69, (R j-R (j+1)) * toll j := by
+  have he : (∑ j ∈ range last, (R j-R (j+1)) * (M*toll j)) =
+      M * ∑ j ∈ range last, (R j-R (j+1)) * toll j := by
     rw [mul_sum]
     exact sum_congr rfl fun _ _ => mul_left_comm _ _ _
   rw [he]
-  norm_num only [Nat.cast_ofNat]
   linarith only [mul_le_mul_of_nonneg_left hprice.2.2 hm,hm]
 
 end Legendre.Two

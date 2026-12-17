@@ -27,6 +27,15 @@ private theorem test_iff {n : ℕ} (hn : n ≤ 8192) : test n = true ↔ Nat.Pri
   have hh := Nat.minFac_sq_le_self (by omega : 0 < n) hc
   nlinarith
 
+private theorem through_succ (n : ℕ) :
+    through (n+1) = if Nat.Prime (n+1) then insert (n+1) (through n) else through n := by
+  have he : Ioc 0 (n+1) = insert (n+1) (Ioc 0 n) := by
+    ext p
+    simp only [mem_Ioc,mem_insert]
+    omega
+  unfold through
+  rw [he,filter_insert]
+
 private def approx : ℕ → ℕ
   | 0 => 10^8
   | n+1 => if test (n+1) then approx n * n / (n+1) else approx n
@@ -40,13 +49,7 @@ private theorem correct {n : ℕ} (hn : n ≤ 8192) :
     norm_num [he,density,approx]
   | succ n ih =>
     obtain ⟨h0,h1⟩ := ih (by omega)
-    have he : Ioc 0 (n+1) = insert (n+1) (Ioc 0 n) := by
-      ext p
-      simp only [mem_Ioc,mem_insert]
-      omega
-    have hs : through (n+1) = if Nat.Prime (n+1) then insert (n+1) (through n)
-        else through n := by unfold through; rw [he,filter_insert]
-    rw [approx,hs]
+    rw [approx,through_succ]
     simp only [test_iff hn]
     split_ifs with hp
     · have hne : n+1 ∉ through n := by simp [through]
@@ -98,5 +101,51 @@ theorem euler_small :
   obtain ⟨a,b,c,d,e,f,g⟩ := checkpoints
   exact ⟨enclose (by decide) a,enclose (by decide) b,enclose (by decide) c,
     enclose (by decide) d,enclose (by decide) e,enclose (by decide) f,enclose (by decide) g⟩
+
+/-- Moving to the quotient by p spends at most ⌊log₂ p⌋+1 bits. -/
+def rankinFactor (p : ℕ) : ℚ := 1 + (117/115:ℚ)^(9*(Nat.log 2 p+1))/p
+
+-- Scale the product by 100000 and round the increment up at each prime.
+private def cost : ℕ → ℕ
+  | 0 => 100000
+  | n+1 =>
+    if test (n+1) then
+      let j := 9*(Nat.log 2 (n+1)+1)
+      cost n + cost n * 117^j / (115^j * (n+1)) + 1
+    else cost n
+
+private theorem majorize {n : ℕ} (hn : n ≤ 8192) :
+    100000 * (∏ p ∈ through n, rankinFactor p) ≤ cost n := by
+  induction n with
+  | zero => simp [show through 0 = ∅ by simp [through],cost]
+  | succ n ih =>
+    have lo := ih (by omega)
+    simp only [through_succ,cost,test_iff hn]
+    split_ifs with hp
+    · have hne : n+1 ∉ through n := by simp [through]
+      rw [prod_insert hne,mul_left_comm]
+      have hpos : 0 ≤ rankinFactor (n+1) := add_nonneg zero_le_one
+        (div_nonneg (pow_nonneg (by norm_num) _) (Nat.cast_nonneg _))
+      refine le_trans (mul_le_mul_of_nonneg_left lo hpos) ?_
+      let j := 9*(Nat.log 2 (n+1)+1)
+      let v := cost n * 117^j / (115^j*(n+1))
+      have hc : (cost n:ℚ)*117^j ≤ ((v:ℚ)+1)*(115^j*(n+1:ℚ)) := by
+        exact_mod_cast (show cost n * 117^j ≤ (v+1)*(115^j*(n+1)) by
+          rw [Nat.succ_mul]
+          exact (Nat.lt_div_mul_add (by positivity)).le)
+      change (1+(117/115:ℚ)^j/((n+1:ℕ):ℚ))*cost n ≤ ((cost n+v+1:ℕ):ℚ)
+      push_cast
+      rw [div_pow]
+      field_simp
+      linarith only [hc]
+    · exact lo
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 4000000 in
+private theorem cost_bound : cost 8192 ≤ 40000000 := by decide +kernel
+
+theorem rankin_small : ∏ p ∈ through 8192, rankinFactor p ≤ 400 := by
+  linarith only [majorize (le_refl 8192),
+    show (cost 8192:ℚ) ≤ 40000000 by exact_mod_cast cost_bound]
 
 end Legendre.Profile

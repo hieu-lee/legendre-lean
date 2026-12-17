@@ -85,7 +85,7 @@ private def bundle (a x : ℕ) (P : Finset ℕ) (w : ℕ → ℚ) (D : ℕ)
 /-- The same signed profile works with a level of distribution D rather
 than an interval length. The one aggregate absolute divisor remainder is
 paid only once. All outer labels and their nonnegative weights are arbitrary. -/
-theorem aggregate_profile_at (q : ℕ) {H k s : ℕ} (hH : Ready H k s) :
+theorem aggregate_profile_at (q : ℕ) {H k s : ℕ} {seed : Seed} (hH : Ready H k s seed) :
     ∀ a x D : ℕ, 40 ≤ k → 2 ≤ s →
     2^(H + k*s/320) ≤ D → ∀ (P : Finset ℕ) (w : ℕ → ℚ), (∀ p ∈ P, 0 ≤ w p) →
     ∀ S : Finset ℕ, (∀ p ∈ S, p.Prime ∧ p ≤ 2^k) → (∀ p ∈ S, Nat.Coprime p q) →
@@ -94,7 +94,7 @@ theorem aggregate_profile_at (q : ℕ) {H k s : ℕ} (hH : Ready H k s) :
     (1-fine_fee true s)*M - E ≤ B a x P w 1 S ∧ B a x P w 1 S ≤ (1+fine_fee false s)*M + E := by
   intro a x D hk hs hD P w hw S hS hq
   let F := bundle a x P w D hw
-  have start : F.Start 5 := by
+  have start : F.Start seed.rate := by
     intro u d hd hy
     have hu : (1:ℚ) ≤ F.budget/d :=
       (one_le_pow₀ (by norm_num : (1:ℚ) ≤ 2)).trans hy
@@ -132,7 +132,7 @@ theorem aggregate_profile_coprime (q : ℕ) (H : ℕ) (hH : 1000000 ≤ H) :
     let E := ∑ d ∈ Icc 1 D with Nat.Coprime d q, |B a x P w d ∅ - X x P w/d|
     (1-fine_fee true s)*M - E ≤ B a x P w 1 S ∧ B a x P w 1 S ≤ (1+fine_fee false s)*M + E := by
   intro k s
-  exact aggregate_profile_at q (Or.inl hH)
+  exact aggregate_profile_at q (seed:=.uniform) (Or.inl hH)
 
 /-- Without a restriction on the prime mask, take the auxiliary modulus one. -/
 theorem aggregate_profile (H : ℕ) (hH : 1000000 ≤ H) :

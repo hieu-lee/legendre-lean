@@ -139,10 +139,10 @@ small prime certificates, with no extension of the finite search.
 [SharpWindow](Legendre/SharpWindow.lean) also gives squarefree counts
 at a variable dyadic cutoff, starting at `n = 32,768`.
 
-### Squarefree P₂s from n = 2^10562
+### Squarefree P₂s from n = 2^5600
 
 [EarlyTwo](Legendre/EarlyTwo.lean) proves that **every** open square
-window with **`⌊log₂ n⌋ ≥ 10562`** contains a prime or a product of two
+window with **`⌊log₂ n⌋ ≥ 5600`** contains a prime or a product of two
 distinct primes, with every prime factor above `n^(2/9)`
 (`Legendre.Two.early_squarefree_P2`). In fact, for `t = ⌊log₂ n⌋`,
 every segment `(a,a+x]` of length `x ≥ n` inside the window contains

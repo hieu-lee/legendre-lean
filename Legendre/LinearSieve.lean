@@ -1,5 +1,6 @@
 import Legendre.EulerScale
 import Legendre.SmallEuler
+import Mathlib.Algebra.Order.Ring.Pow
 
 /-!
 # Signed linear sieve on every translate
@@ -471,6 +472,17 @@ theorem Family.root (F : Family) {H : ℕ} (hH : 1000000 ≤ H) (hstart : F.Star
   simp only [delta, Bool.false_eq_true, if_false, if_true, Nat.cast_one,div_one] at hlo hhi
   constructor <;> linarith only [hlo,hhi]
 
+private theorem mask_density {P : Finset ℕ} (hP : primes P) (hb : ∀ p ∈ P, p ≤ 2^16) :
+    (1/23:ℚ) ≤ density P := by
+  have ht : primes (through (2^16)) := fun p h => (mem_filter.mp h).2
+  refine le_trans ?_ (density_subset ht (fun p hp =>
+    mem_filter.mpr ⟨mem_Ioc.mpr ⟨(hP p hp).pos,hb p hp⟩,hP p hp⟩))
+  have he := Level.ratio (by decide : 13 ≤ 16)
+  have hfour : (62/1000:ℚ) ≤ density (through (2^13)) :=
+    Legendre.Profile.euler_small.2.2.2.2.2.2.1
+  norm_num only [Nat.cast_ofNat] at he
+  linarith only [he,hfour]
+
 private theorem small_mask (F : Family) (hstart : F.Start 5) {P : Finset ℕ} (hP : primes P)
     (hb : ∀ p ∈ P, p ≤ 2^16) (neg : Bool) {s d L : ℕ} (hs : 2 ≤ s) (hd : 0 < d)
     (hx : 2^L ≤ F.budget/d) (hl : 16*s + 320*231 ≤ 320*L) :
@@ -480,15 +492,7 @@ private theorem small_mask (F : Family) (hstart : F.Start 5) {P : Finset ℕ} (h
     ((pow_le_pow_right₀ (by norm_num : (1:ℚ) ≤ 2) hw).trans hx)
   have hD := density_pos hP
   have hm := div_nonneg F.mass_nonneg (Nat.cast_nonneg d)
-  have hmin : (1/23:ℚ) ≤ density P := by
-    have ht : primes (through (2^16)) := fun p h => (mem_filter.mp h).2
-    refine le_trans ?_ (density_subset ht (fun p hp =>
-      mem_filter.mpr ⟨mem_Ioc.mpr ⟨(hP p hp).pos,hb p hp⟩,hP p hp⟩))
-    have he := Level.ratio (by decide : 13 ≤ 16)
-    have hfour : (62/1000:ℚ) ≤ density (through (2^13)) :=
-      Legendre.Profile.euler_small.2.2.2.2.2.2.1
-    norm_num only [Nat.cast_ofNat] at he
-    linarith only [he,hfour]
+  have hmin := mask_density hP hb
   have hy : (4:ℚ)*16 ≤ (117/115:ℚ)^1155 * density P ^ 5 := by
     refine le_trans ?_ (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by norm_num) hmin 5)
       (by positivity : 0 ≤ (117/115:ℚ)^1155))
@@ -500,6 +504,192 @@ private theorem small_mask (F : Family) (hstart : F.Start 5) {P : Finset ℕ} (h
   refine le_of_mul_le_mul_left ?_
     (by positivity : 0 < (117/115:ℚ)^(s/4+1155) * density P ^ 4)
   exact absorb h (mul_le_mul_of_nonneg_right hv hm)
+
+open Legendre.Profile in
+private theorem rankin_one (P : Finset ℕ) : 1 ≤ ∏ p ∈ P, rankinFactor p := by
+  induction P using Finset.induction_on with
+  | empty => simp
+  | @insert p P hp ih =>
+    rw [prod_insert hp]
+    exact one_le_mul_of_one_le_of_one_le (le_add_of_nonneg_right
+      (div_nonneg (pow_nonneg (by norm_num) _) (Nat.cast_nonneg _))) ih
+
+open Legendre.Profile in
+private theorem rankin_bound {P : Finset ℕ} (hP : primes P) (hb : ∀ p ∈ P, p ≤ 2^16) :
+    ∏ p ∈ P, rankinFactor p ≤ 400*(75/53:ℚ)^12 := by
+  let T := P.filter (· ≤ 8192)
+  let U := P.filter (fun p => ¬p ≤ 8192)
+  have hT : T ⊆ through 8192 := by
+    intro p hp
+    obtain ⟨hp,h⟩ := mem_filter.mp hp
+    exact mem_filter.mpr ⟨mem_Ioc.mpr ⟨(hP p hp).pos,h⟩,hP p hp⟩
+  have h₁ : ∏ p ∈ T, rankinFactor p ≤ 400 := by
+    have h := mul_le_mul_of_nonneg_right (rankin_one (through 8192 \ T))
+      (zero_le_one.trans (rankin_one T))
+    rw [one_mul,prod_sdiff hT] at h
+    exact h.trans rankin_small
+  have hU : ∀ p ∈ U, p.Prime ∧ 2^13 < p ∧ p ≤ 2^16 := by
+    intro p hp
+    obtain ⟨hp,h⟩ := mem_filter.mp hp
+    exact ⟨hP p hp,lt_of_not_ge h,hb _ hp⟩
+  have h₂ : (53/75:ℚ) ≤ density U := by
+    have h := Level.shell_ratio (by decide : 13 ≤ 16) hU
+    norm_num at h
+    linarith
+  have h₃ : (∏ p ∈ U, rankinFactor p) * density U ^ 12 ≤ 1 := by
+    unfold density
+    rw [← prod_pow,← prod_mul_distrib]
+    apply prod_le_one
+    · intro p hp
+      have hp1 : (1:ℚ) < p := by exact_mod_cast (hU _ hp).1.one_lt
+      have hp0 : (0:ℚ) < p := by linarith
+      exact mul_nonneg (add_nonneg zero_le_one (div_nonneg (pow_nonneg (by norm_num) _) hp0.le))
+        (pow_nonneg (sub_nonneg.mpr ((div_le_iff₀ hp0).mpr (by linarith))) _)
+    intro p hp
+    have hpp := (hU _ hp).1
+    have hi : Nat.log 2 p + 1 ≤ 16 := by
+      have hlt : p < 2^16 := (hU _ hp).2.2.lt_of_ne (by
+        intro he; exact (Nat.Prime.not_prime_pow (x:=2) (by decide : 2 ≤ 16)) (he ▸ hpp))
+      exact Nat.log_lt_of_lt_pow hpp.ne_zero hlt
+    have hp1 : (1:ℚ) < p := by exact_mod_cast hpp.one_lt
+    let y := 1/(p:ℚ)
+    have hy : 0 ≤ y := div_nonneg zero_le_one (Nat.cast_nonneg _)
+    have hy' : 0 ≤ 1-y := sub_nonneg.mpr ((div_le_iff₀ (by linarith : (0:ℚ) < p)).mpr (by linarith))
+    have hpow : (117/115:ℚ)^(9*(Nat.log 2 p+1)) ≤ 12 :=
+      (pow_le_pow_right₀ (by norm_num : (1:ℚ) ≤ 117/115) (Nat.mul_le_mul_left 9 hi)).trans
+        (by decide +kernel)
+    have hstep : rankinFactor p ≤ (1+y)^12 := by
+      have h := one_add_mul_le_pow (show (-2:ℚ) ≤ y by linarith) 12
+      push_cast at h
+      refine le_trans ?_ h
+      unfold rankinFactor y
+      rw [← mul_div_assoc,mul_one]
+      exact add_le_add_right (div_le_div_of_nonneg_right hpow (Nat.cast_nonneg _)) _
+    refine (mul_le_mul_of_nonneg_right hstep (pow_nonneg hy' 12)).trans ?_
+    rw [← mul_pow]
+    exact pow_le_one₀ (mul_nonneg (by linarith) hy') (by linarith [sq_nonneg y])
+  have hv : ∏ p ∈ U, rankinFactor p ≤ (75/53:ℚ)^12 := by
+    apply le_of_mul_le_mul_right _ (by norm_num : (0:ℚ) < (53/75)^12)
+    refine (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by norm_num) h₂ 12)
+      (zero_le_one.trans (rankin_one U))).trans (h₃.trans ?_)
+    norm_num
+  rw [← prod_filter_mul_prod_filter_not P (· ≤ 8192)]
+  exact mul_le_mul h₁ hv (zero_le_one.trans (rankin_one U)) (by norm_num)
+
+open Legendre.Profile in
+/-- The exponential cost of dividing by p is charged at the bit length of p.
+For a short budget the trivial lower estimate starts the same induction. -/
+private theorem rankin_error (F : Family) (hstart : F.Start 9) {P : Finset ℕ} (hP : primes P)
+    (hb : ∀ p ∈ P, p ≤ 2^16) (neg : Bool) {d L : ℕ} (hd : 0 < d)
+    (hx : 2^L ≤ F.budget/d) :
+    (117/115:ℚ)^(9*L) * delta F neg d P ≤ 12*(F.mass/d)*(∏ p ∈ P, rankinFactor p) := by
+  induction P using Finset.induction_on generalizing neg d L with
+  | empty =>
+    have hs := hstart (9*L) d hd (by rwa [show 9*L/9=L by omega])
+    simp only [delta,density,prod_empty,mul_one]
+    refine le_trans ?_ (hs.trans (mul_le_mul_of_nonneg_right (by norm_num : (2:ℚ) ≤ 12)
+      (div_nonneg F.mass_nonneg (Nat.cast_nonneg _))))
+    apply mul_le_mul_of_nonneg_left _ (by positivity)
+    apply sub_le_sub_right
+    split
+    · rw [← neg_sub]
+      exact neg_le_abs _
+    · exact le_abs_self _
+  | @insert p P hnot ih =>
+    have hp := hP p (mem_insert_self _ _)
+    have ht : primes P := fun q h => hP q (mem_insert_of_mem h)
+    have hy : ∀ q ∈ P, q ≤ 2^16 := fun q h => hb q (mem_insert_of_mem h)
+    let i := Nat.log 2 p+1
+    have hi : i ≤ 16 := by
+      have hlt := (hb p (mem_insert_self _ _)).lt_of_ne (by
+        intro he; exact (Nat.Prime.not_prime_pow (x:=2) (by decide : 2 ≤ 16)) (he ▸ hp))
+      exact Nat.log_lt_of_lt_pow hp.ne_zero hlt
+    have triv (m : ℕ) (Q : Finset ℕ) (hQ : primes Q) (hl : L < i) :
+        (117/115:ℚ)^(9*L) * delta F true m Q ≤ 12*(F.mass/m)*(∏ p ∈ Q, rankinFactor p) := by
+      have hv : density Q ≤ 1 := by
+        simpa only [density,prod_empty] using density_subset hQ (empty_subset _)
+      have hn := div_nonneg F.mass_nonneg (Nat.cast_nonneg m)
+      refine (mul_le_mul_of_nonneg_left ((trivial_lower F m Q).trans
+        (mul_le_of_le_one_right hn hv)) (by positivity)).trans ?_
+      have hu : (117/115:ℚ)^(9*L) ≤ 12 :=
+        (pow_le_pow_right₀ (by norm_num : (1:ℚ) ≤ 117/115)
+          (Nat.mul_le_mul_left 9 (hl.le.trans hi))).trans (by decide +kernel)
+      exact (mul_le_mul_of_nonneg_right hu hn).trans
+        (le_mul_of_one_le_right (by positivity) (rankin_one Q))
+    by_cases hsmall : L < i ∧ neg = true
+    · rw [hsmall.2]; exact triv _ _ hP hsmall.1
+    have h₁ := ih ht hy neg hd hx
+    have h₂ : (117/115:ℚ)^(9*L) * delta F (!neg) (d*p) P ≤
+        (117/115:ℚ)^(9*i)*(12*(F.mass/(d*p:ℕ))*(∏ p ∈ P, rankinFactor p)) := by
+      by_cases h : i ≤ L
+      · have hw : 2^(L-i) ≤ F.budget/(d*p:ℕ) := by
+          rw [Nat.cast_mul,div_mul_eq_div_div,le_div_iff₀ (by exact_mod_cast hp.pos : (0:ℚ) < p)]
+          have hq : (p:ℚ) ≤ 2^i := by exact_mod_cast (Nat.lt_pow_succ_log_self (by decide : 1 < 2) p).le
+          refine (mul_le_mul_of_nonneg_left hq (by positivity)).trans ?_
+          rwa [←pow_add,Nat.sub_add_cancel h]
+        have he := ih ht hy (!neg) (Nat.mul_pos hd hp.pos) hw
+        rw [show 9*L = 9*i+9*(L-i) by omega,pow_add,mul_assoc]
+        exact mul_le_mul_of_nonneg_left he (by positivity)
+      · have he : (!neg) = true := by
+          cases neg
+          · rfl
+          · exact (hsmall ⟨lt_of_not_ge h,rfl⟩).elim
+        rw [he]
+        have hm := div_nonneg F.mass_nonneg (Nat.cast_nonneg (α:=ℚ) (d*p))
+        exact (triv _ _ ht (lt_of_not_ge h)).trans
+          (le_mul_of_one_le_left (mul_nonneg (by positivity) (zero_le_one.trans (rankin_one P)))
+            (one_le_pow₀ (by norm_num)))
+    refine (mul_le_mul_of_nonneg_left (delta_insert F ht hp hnot neg d)
+      (by positivity : 0 ≤ (117/115:ℚ)^(9*L))).trans ?_
+    rw [mul_add,prod_insert hnot]
+    rw [Nat.cast_mul,div_mul_eq_div_div] at h₂
+    refine (add_le_add h₁ h₂).trans_eq ?_
+    unfold rankinFactor i
+    ring
+
+open Legendre.Profile in
+private theorem rankin_mask (F : Family) (hstart : F.Start 9) {P : Finset ℕ} (hP : primes P)
+    (hb : ∀ p ∈ P, p ≤ 2^16) (neg : Bool) {s d L : ℕ} (hs : 2 ≤ s) (hd : 0 < d)
+    (hx : 2^L ≤ F.budget/d) (hl : 16*s + 320*120 ≤ 320*L) :
+    delta F neg d P ≤ fine_fee neg s * (F.mass/d * density P) := by
+  have hmin := mask_density hP hb
+  have h₁ : 12*(∏ p ∈ P, rankinFactor p) ≤ (117/115:ℚ)^1080 / 16 * density P := by
+    refine (mul_le_mul_of_nonneg_left (rankin_bound hP hb) (by norm_num : (0:ℚ) ≤ 12)).trans ?_
+    refine le_trans ?_ (mul_le_mul_of_nonneg_left hmin (by decide +kernel : 0 ≤ (117/115:ℚ)^1080 / 16))
+    decide +kernel
+  have h₂ : (117/115:ℚ)^1080 / 16 ≤ (117/115:ℚ)^(9*L) * fine_fee neg s := by
+    refine le_trans ?_ (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num : (1:ℚ) ≤ 117/115)
+      (by omega : 1080+s/4 ≤ 9*L)) (fine_fee_nonneg neg s))
+    rw [pow_add,mul_assoc,div_eq_mul_one_div]
+    exact mul_le_mul_of_nonneg_left (by linarith only [fee_seed hs neg]) (by positivity)
+  apply le_of_mul_le_mul_left _ (by positivity : 0 < (117/115:ℚ)^(9*L))
+  refine (rankin_error F hstart hP hb neg hd hx).trans ?_
+  have h₃ := h₁.trans (mul_le_mul_of_nonneg_right h₂ (density_pos hP).le)
+  rw [mul_right_comm (12:ℚ)]
+  exact (mul_le_mul_of_nonneg_right h₃ (div_nonneg F.mass_nonneg (Nat.cast_nonneg d))).trans_eq (by ring)
+
+/-- The stronger empty-mask estimate supports a shorter starting reserve.
+The original seed remains available for families known only at u/5. -/
+inductive Seed where
+  | uniform
+  | rankin
+
+def Seed.rate : Seed → ℕ
+  | .uniform => 5
+  | .rankin => 9
+
+def Seed.bits : Seed → ℕ
+  | .uniform => 231
+  | .rankin => 120
+
+private theorem seed_mask (F : Family) (seed : Seed) (hstart : F.Start seed.rate)
+    {P : Finset ℕ} (hP : primes P) (hb : ∀ p ∈ P, p ≤ 2^16)
+    (neg : Bool) {s d L : ℕ} (hs : 2 ≤ s) (hd : 0 < d)
+    (hx : 2^L ≤ F.budget/d) (hl : 16*s + 320*seed.bits ≤ 320*L) :
+    delta F neg d P ≤ fine_fee neg s * (F.mass/d * density P) := by
+  cases seed
+  · exact small_mask F hstart hP hb neg hs hd hx hl
+  · exact rankin_mask F hstart hP hb neg hs hd hx hl
 
 private theorem peel (F : Family) {P T : Finset ℕ} (hP : primes P) (ht : T ⊆ P)
     (neg : Bool) (d : ℕ) {u v : ℚ}
@@ -528,23 +718,23 @@ private theorem peel (F : Family) {P T : Finset ℕ} (hP : primes P) (ht : T ⊆
 
 /-- The reserve pays 41/3200 of a bit on a precision step.
 A divisor step costs at most c+41/10 bits and keeps the precision reserve. -/
-private theorem euler_bound (F : Family) (hstart : F.Start 5) (r : ℕ) {c : ℚ}
+private theorem euler_bound (F : Family) (seed : Seed) (hstart : F.Start seed.rate) (r : ℕ) {c : ℚ}
     (hc : 119/10 ≤ c) (hcap : c ≤ 119/10*(2561/2560:ℚ)^r)
     {P : Finset ℕ} (hP : primes P) (hf : Fits P (c+7/10))
     (neg : Bool) {s d L : ℕ} (hs : 2 ≤ s) (hd : 0 < d)
-    (hx : 2^L ≤ F.budget/d) (hl : (c+41/10)*s + 41/10*r + 320*232 ≤ 320*(L:ℚ)) :
+    (hx : 2^L ≤ F.budget/d) (hl : (c+41/10)*s + 41/10*r + 320*(seed.bits+1) ≤ 320*(L:ℚ)) :
     delta F neg d P ≤ fine_fee neg s * (F.mass/d * density P) := by
   have hc0 : 0 < c := by linarith
   induction r generalizing c P neg s d L with
   | zero =>
     rw [pow_zero,mul_one] at hcap
-    refine small_mask F hstart hP ?_ neg hs hd hx ?_
+    refine seed_mask F seed hstart hP ?_ neg hs hd hx ?_
     · intro p hp
       have hh := hf.size (by linarith) hP hp
       exact (Nat.lt_pow_succ_log_self (by decide : 1 < 2) p).le.trans
         (Nat.pow_le_pow_right (by decide) (by exact_mod_cast
           (show (Nat.log 2 p:ℚ)+1 ≤ 16 by linarith)))
-    · exact_mod_cast (show 16*(s:ℚ)+320*231 ≤ 320*L by
+    · exact_mod_cast (show 16*(s:ℚ)+320*seed.bits ≤ 320*L by
         linarith [mul_le_mul_of_nonneg_right hc (Nat.cast_nonneg (α:=ℚ) s)])
   | succ r ih =>
     induction P using Finset.strongInductionOn generalizing neg s d L with
@@ -565,9 +755,9 @@ private theorem euler_bound (F : Family) (hstart : F.Start 5) (r : ℕ) {c : ℚ
       have hbase : delta F neg d T ≤ fine_fee neg (s+1) * (F.mass/d*density T) := by
         have small (hu : ∀ p ∈ T, p ≤ 2^16) : delta F neg d T ≤
             fine_fee neg (s+1) * (F.mass/d*density T) := by
-          refine small_mask F hstart hT hu neg (by omega) hd hx ?_
+          refine seed_mask F seed hstart hT hu neg (by omega) hd hx ?_
           push_cast at hl
-          have he : 16*((s:ℚ)+1)+320*231 ≤ 320*L := by
+          have he : 16*((s:ℚ)+1)+320*seed.bits ≤ 320*L := by
             linarith [mul_le_mul_of_nonneg_right hc (Nat.cast_nonneg (α:=ℚ) s),
               Nat.cast_nonneg (α:=ℚ) r]
           exact_mod_cast he
@@ -626,11 +816,11 @@ private theorem euler_bound (F : Family) (hstart : F.Start 5) (r : ℕ) {c : ℚ
 
 /-- Either the uniform dyadic reserve or a product-scale reserve
 paying for r precision steps and the initial rounding at the root. -/
-def Ready (H k s : ℕ) : Prop :=
-  1000000 ≤ H ∨ ∃ r : ℕ, (k:ℚ) ≤ 119/10*(2561/2560:ℚ)^r ∧ 41*r + 24*s + 3200*233 ≤ 3200*H
+def Ready (H k s : ℕ) (seed : Seed := .uniform) : Prop :=
+  1000000 ≤ H ∨ ∃ r : ℕ, (k:ℚ) ≤ 119/10*(2561/2560:ℚ)^r ∧ 41*r + 24*s + 3200*(seed.bits+2) ≤ 3200*H
 
 /-- The same signed profile, with either reserve. -/
-theorem Family.root_at (F : Family) {H k s : ℕ} (hH : Ready H k s) (hstart : F.Start 5)
+theorem Family.root_at (F : Family) {H k s : ℕ} {seed : Seed} (hH : Ready H k s seed) (hstart : F.Start seed.rate)
     (hk : 40 ≤ k) (hs : 2 ≤ s) (hx : 2 ^ (H + k*s/320) ≤ F.budget)
     {P : Finset ℕ} (hP : primes P) (hb : ∀ p ∈ P, p ≤ 2 ^ k) :
     (1-fine_fee true s)*(F.mass*density P) - F.loss 1 P ≤ F.count 1 P ∧
@@ -639,14 +829,14 @@ theorem Family.root_at (F : Family) {H k s : ℕ} (hH : Ready H k s) (hstart : F
   · refine F.root ho ?_ hk hs hx hP hb
     intro u d hd hy
     exact hstart u d hd ((pow_le_pow_right₀ (by norm_num : (1:ℚ) ≤ 2)
-      (by omega : u/5 ≤ u/2)).trans hy)
+      (by cases seed <;> simp only [Seed.rate] <;> omega : u/seed.rate ≤ u/2)).trans hy)
   have hc : 119/10 ≤ (k:ℚ)-17/10 := by
     linarith only [show (40:ℚ) ≤ k by exact_mod_cast hk]
   have ht : (k:ℚ)-17/10 ≤ 119/10*(2561/2560:ℚ)^r := (sub_le_self _ (by norm_num)).trans hu
-  have hl : ((k:ℚ)-17/10+41/10)*s + 41/10*r + 320*232 ≤ 320*((H+k*s/320:ℕ):ℚ) := by
-    have hh : 10*(k*s)+24*s+41*r+3200*232 ≤ 3200*(H+k*s/320) := by omega
-    linarith only [show 10*((k:ℚ)*s)+24*s+41*r+3200*232 ≤ 3200*((H+k*s/320:ℕ):ℚ) by exact_mod_cast hh]
-  have he (neg : Bool) := euler_bound F hstart r hc ht hP (by rw [show (k:ℚ)-17/10+7/10=k-1 by ring]; exact fits_initial hP hb) neg hs
+  have hl : ((k:ℚ)-17/10+41/10)*s + 41/10*r + 320*(seed.bits+1) ≤ 320*((H+k*s/320:ℕ):ℚ) := by
+    have hh : 10*(k*s)+24*s+41*r+3200*(seed.bits+1) ≤ 3200*(H+k*s/320) := by omega
+    linarith only [show 10*((k:ℚ)*s)+24*s+41*r+3200*(seed.bits+1) ≤ 3200*((H+k*s/320:ℕ):ℚ) by exact_mod_cast hh]
+  have he (neg : Bool) := euler_bound F seed hstart r hc ht hP (by rw [show (k:ℚ)-17/10+7/10=k-1 by ring]; exact fits_initial hP hb) neg hs
     (by decide : 0 < 1) (by simpa using hx : 2^(H+k*s/320) ≤ F.budget / ((1:ℕ):ℚ)) hl
   have hlo := he true
   have hhi := he false
@@ -667,7 +857,7 @@ private def interval (a b : ℕ) (x : ℚ) (hx : 0 ≤ x) : Family where
   separate _ _ _ _ _ _ := by simp
 
 /-- Interval profile with a reserve chosen for the mask and precision. -/
-theorem fine_profile_at {H k s : ℕ} (hH : Ready H k s) (hk : 40 ≤ k)
+theorem fine_profile_at {H k s : ℕ} {seed : Seed} (hH : Ready H k s seed) (hk : 40 ≤ k)
     (a b : ℕ) (x : ℚ) : 2 ≤ s → aligned a b x →
     2 ^ (H + k*s/320) ≤ x → ∀ P : Finset ℕ, (∀ p ∈ P, p.Prime ∧ p ≤ 2 ^ k) →
     (1-fine_fee true s)*(x*density P) ≤ (sift P a b).card ∧
@@ -675,7 +865,7 @@ theorem fine_profile_at {H k s : ℕ} (hH : Ready H k s) (hk : 40 ≤ k)
   intro hs ha hx P hp
   have hx' : 0 ≤ x := (pow_nonneg (by norm_num : (0:ℚ) ≤ 2) _).trans hx
   let F := interval a b x hx'
-  have start : F.Start 5 := by
+  have start : F.Start 9 := by
     intro u d hd hy
     have hc := error_crude (S := ∅) (by simp [primes]) (aligned_div ha hd)
     simp only [error, density, prod_empty, mul_one, card_empty, pow_zero] at hc
@@ -683,13 +873,17 @@ theorem fine_profile_at {H k s : ℕ} (hH : Ready H k s) (hk : 40 ≤ k)
     rw [sub_zero]
     refine (mul_le_of_le_one_right (by positivity) hc).trans ?_
     calc
-      _ ≤ (117/115:ℚ)^(4+5*(u/5)) := pow_le_pow_right₀ (by norm_num) (by omega)
-      _ ≤ 2 * (2:ℚ)^(u/5) := by
+      _ ≤ (117/115:ℚ)^(8+9*(u/9)) := pow_le_pow_right₀ (by norm_num) (by omega)
+      _ ≤ 2 * (2:ℚ)^(u/9) := by
         rw [pow_add,pow_mul]
         exact mul_le_mul (by norm_num) (pow_le_pow_left₀ (by norm_num) (by norm_num) _)
           (by positivity) (by norm_num)
       _ ≤ _ := mul_le_mul_of_nonneg_left hy (by norm_num)
-  have he := F.root_at hH start hk hs hx (P := P) (fun p h => (hp p h).1)
+  have hs' : F.Start seed.rate := by
+    intro u d hd hy
+    exact start u d hd ((pow_le_pow_right₀ (by norm_num : (1:ℚ) ≤ 2)
+      (by cases seed <;> simp only [Seed.rate] <;> omega : u/9 ≤ u/seed.rate)).trans hy)
+  have he := F.root_at hH hs' hk hs hx (P := P) (fun p h => (hp p h).1)
     (fun p h => (hp p h).2)
   simpa only [F,interval,Nat.div_one,sub_zero,add_zero] using he
 
@@ -701,7 +895,7 @@ theorem fine_profile (H : ℕ) (hH : 1000000 ≤ H) : ∀ k : ℕ, 40 ≤ k →
     (1-fine_fee true s)*(x*density P) ≤ (sift P a b).card ∧
     ((sift P a b).card : ℚ) ≤ (1+fine_fee false s)*(x*density P) := by
   intro k hk s a b x
-  exact fine_profile_at (Or.inl hH) hk a b x
+  exact fine_profile_at (seed:=.uniform) (Or.inl hH) hk a b x
 
 /-- Two-sided bounds for every prime mask, homogeneous under division.
 The ratio of logarithmic width to logarithmic prime cutoff is s/80. -/

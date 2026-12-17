@@ -7,16 +7,16 @@ or independently rebuilt. The cutoff depends only on the local Lean proof.
 
 ## The estimate a transfer would have to improve
 
-Fix an index with **`t = ⌊log₂ n⌋ ≥ 10562`** and a single segment
-`(a,a+x]` in `(n²,(n+1)²)` with `x ≥ n`. Write `k = ⌊113t/10562⌋` and
-`M = x ∏_{p ≤ 2^(21k)} (1−1/p)` over primes. The local proof gives
-a lower count `0.98849 M` after sieving and removing repeated factors.
-It bounds the total Richert charge by `0.91638 · 91k M`. A surviving
-squarefree label with three or more factors costs at least `273k − 2(t+1)`.
+Fix an index with **`t = ⌊log₂ n⌋ ≥ 5600`** and a single segment
+`(a,a+x]` in `(n²,(n+1)²)` with `x ≥ n`. Write `k = ⌊5372t/5600⌋`,
+`l = ⌈1264k/5372⌉` and `M = x ∏_{p ≤ 2^l} (1−1/p)` over primes. The local proof gives
+a lower count `0.98630 M` after sieving and removing repeated factors.
+It bounds the total Richert charge by `0.90131 · k M`. A surviving
+squarefree label with three or more factors costs at least `3k − 2(t+1)`.
 
 A useful comparison at any new scale is to bound the lower proportion
 `L` and normalized charge `D` on this same segment. The positive-margin
-test is `L (273k − 2(t+1)) > 91k D` for this choice of weights.
+test is `L (3k − 2(t+1)) > k D` for this choice of weights.
 The [proof guide](short-interval-sieve.md) gives the actual certificate.
 Passing the numerical test would still require proofs of both bounds
 at the new scale.
@@ -95,9 +95,9 @@ at the new scale.
 ## A quantitative test for the next attempt
 
 The most direct place to try joint accounting is the additive remainder
-in [`weighted_total`](../Legendre/ShellPrices.lean). Seventy applications
-at `M/30600` each cost up to `70 M/30600` in the normalized sum. A shared
+in [`weighted_total`](../Legendre/ShellPrices.lean). The 220 applications
+at `M/127000` each cost up to `220 M/127000` in the normalized sum. A shared
 estimate would need to preserve the sign of the charge, use the same
-endpoints and justify its cost after all 70 slices are combined. For
+endpoints and justify its cost after all 220 slices are combined. For
 comparison, removing even the entire repeated-factor allowance would
 recover only `M/500000` in the lower count.
