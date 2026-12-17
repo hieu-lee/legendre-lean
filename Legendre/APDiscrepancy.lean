@@ -9,7 +9,8 @@ Write the lifted starting point as q b = c + J. On every invertible
 label m dividing J, the fractional part of (b+t)/m is the fractional
 part of (c/q+t)/m shifted by ((J/m) mod q)/q. This shift depends only
 on m mod q, even when b is much larger than the endpoints c and c+qx.
-Thus the dyadic argument pays for q residue classes, not q².
+The completed periodic estimate costs no additional term in the level:
+the elementary constraint xq ≤ 2n puts q inside the allowed range.
 -/
 
 open Finset
@@ -41,32 +42,14 @@ private theorem lifted_phase {q b c : ℕ} (hq : 0 < q) (hbc : c ≤ q*b) :
     linarith only [h₁]
   rw [h₃,Int.fract_add_natCast,←hf]
 
-private theorem left_scale {q s a c t : ℕ} (ha : 2^(2*t) ≤ a)
-    (hq : 0 < q) (hqs : q ≤ 2^s) (hs : 2*s+2 ≤ t) (hc : a < c+q) :
-    (2:ℝ)^(2*(t-s)) ≤ (c:ℝ)/q := by
-  apply (le_div_iff₀ (by positivity)).mpr
-  suffices 2^(2*(t-s))*q ≤ c by exact_mod_cast this
-  by_cases hs0 : s = 0
-  · have hq1 : q=1 := by rw [hs0,pow_zero] at hqs; omega
-    rw [hq1,mul_one,hs0,Nat.sub_zero]
-    omega
-  have h₁ : 2^(2*(t-s))*q ≤ 2^(2*t-1) := by
-    refine (Nat.mul_le_mul_left _ hqs).trans ?_
-    rw [←pow_add]
-    exact Nat.pow_le_pow_right (by decide) (by omega)
-  have h₂ : q ≤ 2^(2*t-1) := hqs.trans (Nat.pow_le_pow_right (by decide) (by omega))
-  rw [show 2*t=2*t-1+1 by omega,pow_succ] at ha
-  omega
-
 /-- The level of distribution on a lifted progression. Only the
 cofactor divisors coprime to its step are charged. -/
-theorem ap_divisor_remainder {u v n k r a x q s b c : ℕ} (hm : 800 ≤ k)
+theorem ap_divisor_remainder {u v n k r a x q b c : ℕ} (hm : 800 ≤ k)
     (hn : 0 < n) (ha : n^2 ≤ a) (hb : a+x*q ≤ n^2+2*n) (hx : n ≤ x*2^r)
-    (hq : 0 < q) (hqs : q ≤ 2^s) (hs : 2*s+2 ≤ Nat.log 2 n)
-    (hc : c ≤ a) (hc' : a < c+q) (hbc : c ≤ q*b)
+    (hq : 0 < q) (hc : c ≤ a) (hc' : a < c+q) (hbc : c ≤ q*b)
     (hdiv : ∀ d : ℕ, 0 < d → d ≤ 2^(2*Nat.log 2 n) → Nat.Coprime d q → d ∣ q*b-c)
-    (ht : Nat.log 2 n ≤ 10700*k)
-    (h : admissible (Nat.log 2 n) (k+r+3*s) u v)
+    (ht : Nat.log 2 n ≤ 11000*k)
+    (h : admissible (Nat.log 2 n) (k+r) u v)
     {P : Finset ℕ} (hp : ∀ p ∈ P, 1 < p ∧ p ≤ 2^u ∧ Nat.Coprime p q)
     {w : ℕ → ℚ} (hw : ∀ p ∈ P, |w p| ≤ 1) :
     (∑ d ∈ Icc 1 (2^v) with Nat.Coprime d q, |B b x P w d ∅ - X x P w/d|) ≤
@@ -74,21 +57,36 @@ theorem ap_divisor_remainder {u v n k r a x q s b c : ℕ} (hm : 800 ≤ k)
   let t := Nat.log 2 n
   let D := (Icc 1 (2^v)).filter fun d => Nat.Coprime d q
   let R := ∑ d ∈ D, |B b x P w d ∅ - X x P w/d|
-  have ht0 : 0 < t := by unfold t; omega
+  have ht0 : 0 < t := by unfold admissible at h; unfold t; omega
+  have hqs : q ≤ 2^(r+1) := by
+    have hx₀ : 0 < x := by
+      by_contra! h
+      rw [show x=0 by omega,zero_mul] at hx
+      omega
+    apply Nat.le_of_mul_le_mul_left _ hx₀
+    rw [pow_succ,←mul_assoc]
+    have := Nat.mul_le_mul_right 2 hx
+    omega
   have hn₁ : 2^t ≤ n := Nat.pow_log_le_self _ hn.ne'
   have hn₂ : n+1 ≤ 2^(t+1) := Nat.lt_pow_succ_log_self (by decide : 1 < 2) n
-  have hlo : (2:ℝ)^(2*(t-s)) ≤ (c:ℝ)/q := by
-    apply left_scale _ hq hqs hs hc'
-    rw [mul_comm 2 (Nat.log 2 n),pow_mul]
-    exact (Nat.pow_le_pow_left hn₁ 2).trans ha
-  have hhi : (c:ℝ)/q+x ≤ 2^(2*t+2) := by
-    refine (add_le_add_left (div_le_self (Nat.cast_nonneg c) (by exact_mod_cast hq : (1:ℝ) ≤ q))
-      (x:ℝ)).trans ?_
-    suffices c+x ≤ 2^(2*t+2) by exact_mod_cast this
-    rw [show 2*t+2=(t+1)*2 by omega,pow_mul]
+  have hlo : (2:ℝ)^(2*t-1) ≤ (c:ℝ)/q*q := by
+    rw [div_mul_cancel₀ _ (by positivity)]
+    suffices 2^(2*t-1) ≤ c by exact_mod_cast this
+    have hh : q ≤ 2^(2*t-1) :=
+      hqs.trans (Nat.pow_le_pow_right (by decide) (by unfold admissible at h; unfold t; omega))
+    have ht' : 2^(2*t) ≤ a := by
+      rw [mul_comm 2 t,pow_mul]
+      exact (Nat.pow_le_pow_left hn₁ 2).trans ha
+    rw [show 2*t=2*t-1+1 by omega,pow_succ] at ht'
+    omega
+  have hhi : ((c:ℝ)/q+x)*q ≤ 2^(2*t+5) := by
+    rw [add_mul,div_mul_cancel₀ _ (by positivity)]
+    suffices c+x*q ≤ 2^(2*t+5) by exact_mod_cast this
+    refine le_trans ?_ (Nat.pow_le_pow_right (by decide : 0 < 2)
+      (by omega : (t+1)*2 ≤ 2*t+5))
+    rw [pow_mul]
     refine le_trans ?_ (Nat.pow_le_pow_left hn₂ 2)
-    have hh := Nat.le_mul_of_pos_right x hq
-    nlinarith only [hc,hh,hb]
+    nlinarith only [hc,hb]
   have hwid : (2:ℝ)^(t-r) ≤ (c:ℝ)/q+x-(c:ℝ)/q := by
     rw [add_sub_cancel_left]
     suffices 2^(t-r) ≤ x by exact_mod_cast this
@@ -98,7 +96,7 @@ theorem ap_divisor_remainder {u v n k r a x q s b c : ℕ} (hm : 800 ≤ k)
   obtain ⟨θ,hθ⟩ := lifted_phase hq hbc
   obtain ⟨β,hβ,hR⟩ := aggregate_discrepancy b x D P w
   have hw' : ∀ p ∈ P, |(w p:ℝ)| ≤ 1 := fun p hp => by exact_mod_cast hw p hp
-  have hsum := dyadic_discrepancy θ hm ht hq hqs hlo hhi hwid h
+  have hsum := dyadic_shifted θ hm ht hq hqs hlo hhi hwid h
     (fun p h => ⟨(hp p h).1,(hp p h).2.1⟩) (filter_subset _ _ : D ⊆ Icc 1 (2^v)) hw' hβ
   rw [add_sub_cancel_left] at hsum
   have he : (R:ℝ) = ∑ p ∈ P, ∑ d ∈ D, (w p:ℝ)*β d*

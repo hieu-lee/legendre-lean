@@ -107,8 +107,13 @@ import Legendre.Million
 #print axioms Legendre.WeightedShell.budget_quote
 #print axioms Legendre.WeightedLabels.excess
 #print axioms Legendre.Reciprocal.kusmin_landau
+#print axioms Legendre.Reciprocal.periodic_bound
+#print axioms Legendre.Reciprocal.second_linear
 #print axioms Legendre.Reciprocal.second_derivative
+#print axioms Legendre.Reciprocal.rational_low
 #print axioms Legendre.Reciprocal.band_phase
+#print axioms Legendre.Reciprocal.frequency_band
+#print axioms Legendre.Reciprocal.periodic_band
 #print axioms Legendre.Reciprocal.bin_collision
 #print axioms Legendre.Reciprocal.coherent
 #print axioms Legendre.Reciprocal.mean_wave
@@ -119,7 +124,7 @@ import Legendre.Million
 #print axioms Legendre.Reciprocal.wave_correction
 #print axioms Legendre.Reciprocal.saw_bound
 #print axioms Legendre.Reciprocal.interval_bound
-#print axioms Legendre.Reciprocal.dyadic_discrepancy
+#print axioms Legendre.Reciprocal.dyadic_shifted
 #print axioms Legendre.LinearSieve.aggregate_discrepancy
 #print axioms Legendre.LinearSieve.divisor_remainder
 #print axioms Legendre.LinearSieve.ap_divisor_remainder
@@ -141,7 +146,11 @@ import Legendre.Million
 #print axioms Legendre.Strip.count
 #print axioms Legendre.Strip.full_radius
 #print axioms Legendre.Strip.power_radius
+#print axioms Legendre.Strip.balanced_loss
+#print axioms Legendre.Strip.retain_loss
 #print axioms Legendre.Strip.clean_loss
+#print axioms Legendre.LinearSieve.switched_lower
+#print axioms Legendre.LinearSieve.Switch.upper
 #print axioms Legendre.Two.weighted_labels
 #print axioms Legendre.Two.weighted_high
 #print axioms Legendre.Two.short_profile
@@ -149,8 +158,9 @@ import Legendre.Million
 #print axioms Legendre.Two.weighted_samples
 #print axioms Legendre.Two.class_profile
 #print axioms Legendre.Two.class_squarefree_P2
-#print axioms Legendre.Two.short_squarefree_P2_mod
+#print axioms Legendre.Two.dense_class_P2
 #print axioms Legendre.Two.residue_squarefree_P2
+#print axioms Legendre.Two.dense_residue_P2
 #print axioms Legendre.Two.eventual_squarefree_P2_mod
 #print axioms Legendre.Two.medium_squarefree_P2
 #print axioms Legendre.Two.dense_short_squarefree_P2

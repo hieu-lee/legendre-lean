@@ -70,11 +70,11 @@ private theorem trivial_sum (S : Finset ℕ) (f : ℕ → ℝ) :
   simpa only [norm_e, sum_const, nsmul_eq_mul, mul_one] using
     norm_sum_le S (fun u => e (f u))
 
-private theorem edge {L δ : ℝ} (hL : 0 < L) (hd : 0 < δ) {U : ℕ} (hU : 0 < U)
+private theorem edge (θ : ℝ) {L δ : ℝ} (hL : 0 < L) (hd : 0 < δ) {U : ℕ} (hU : 0 < U)
     {S : Finset ℕ} (hl : ∀ u ∈ S, U ≤ u ∧ u ≤ 2*U)
     (hgap : ∀ u ∈ S, ∀ v ∈ S, drop L U u - drop L U v ≤ δ) :
-    ‖∑ u ∈ S, e (L * U / u)‖ ≤ 18*U^2*δ/L + 1 := by
-  refine (trivial_sum _ (fun u => L * U / u)).trans ?_
+    ‖∑ u ∈ S, e (L * U / u - θ*u)‖ ≤ 18*U^2*δ/L + 1 := by
+  refine (trivial_sum _ (fun u => L * U / u - θ*u)).trans ?_
   rcases S.eq_empty_or_nonempty with h|h
   · rw [h,card_empty,Nat.cast_zero]
     positivity
@@ -93,11 +93,11 @@ private theorem edge {L δ : ℝ} (hL : 0 < L) (hd : 0 < δ) {U : ℕ} (hU : 0 <
     rwa [Nat.cast_sub (show i ≤ j+1 from Nat.le_succ_of_le hij),Nat.cast_succ] at hc
   linarith only [hs,(le_div_iff₀ hL).mpr he]
 
-private theorem middle {L δ : ℝ} (hL : 0 < L) (hd : 0 < δ) {U a b k : ℕ}
+private theorem middle (θ : ℝ) {L δ : ℝ} (hL : 0 < L) (hd : 0 < δ) {U a b k : ℕ}
     (hU : 0 < U) (ha : U ≤ a) (hb : b ≤ 2*U) {S : Finset ℕ}
     (hmem : ∀ u, u ∈ S ↔ u ∈ Ioc a b ∧
-      δ ≤ drop L U u - k ∧ drop L U u - k ≤ 1 - δ) :
-    ‖∑ u ∈ S, e (L * U / u)‖ ≤ 2/δ := by
+      δ ≤ drop L U u + θ - k ∧ drop L U u + θ - k ≤ 1 - δ) :
+    ‖∑ u ∈ S, e (L * U / u - θ*u)‖ ≤ 2/δ := by
   rcases S.eq_empty_or_nonempty with h|h
   · rw [h,sum_empty,norm_zero]
     positivity
@@ -107,11 +107,11 @@ private theorem middle {L δ : ℝ} (hL : 0 < L) (hd : 0 < δ) {U a b k : ℕ}
   have hj := (hmem j).mp (S.max'_mem h)
   have hl := (mem_Ioc.mp hi.1).1
   have hu := (mem_Ioc.mp hj.1).2
-  have hc : ∀ u ∈ Icc i j, δ ≤ drop L U u - k ∧ drop L U u - k ≤ 1 - δ := by
+  have hc : ∀ u ∈ Icc i j, δ ≤ drop L U u + θ - k ∧ drop L U u + θ - k ≤ 1 - δ := by
     intro u h
     obtain ⟨h₁,h₂⟩ := mem_Icc.mp h
-    exact ⟨hj.2.1.trans (sub_le_sub_right (decreasing hL hU (by omega) h₂ (by omega)) _),
-      (sub_le_sub_right (decreasing hL hU (by omega) h₁ (by omega)) _).trans hi.2.2⟩
+    exact ⟨hj.2.1.trans (sub_le_sub_right (add_le_add_left (decreasing hL hU (by omega) h₂ (by omega)) θ) _),
+      (sub_le_sub_right (add_le_add_left (decreasing hL hU (by omega) h₁ (by omega)) θ) _).trans hi.2.2⟩
   have he : S = Icc i j := by
     ext u
     constructor
@@ -120,66 +120,71 @@ private theorem middle {L δ : ℝ} (hL : 0 < L) (hd : 0 < δ) {U a b k : ℕ}
       obtain ⟨h₁,h₂⟩ := mem_Icc.mp h
       exact (hmem u).mpr ⟨mem_Ioc.mpr ⟨hl.trans_le h₁,h₂.trans hu⟩,hc u h⟩
   rw [he]
-  refine kusmin_landau (fun u => L * U / u) (S.min'_le_max' h) hd hc ?_
+  have hdrop (u : ℕ) : L * U / u - θ*u - (L * U / ((u+1:ℕ):ℝ) - θ*((u+1:ℕ):ℝ)) =
+      drop L U u + θ := by rw [drop,Nat.cast_succ]; ring
+  refine kusmin_landau (k:=k) (fun u => L * U / u - θ*u) (S.min'_le_max' h) hd ?_ ?_
+  · intro u hu
+    rw [hdrop]
+    exact hc u hu
   intro u h
   change u ∈ Ico i j at h
   obtain ⟨h₁,h₂⟩ := mem_Ico.mp h
-  exact decreasing hL hU (u := u) (v := u+1) (by omega) (by omega) (by omega)
+  rw [hdrop (u+1),hdrop u]
+  exact add_le_add_left (decreasing hL hU (u := u) (v := u+1) (by omega) (by omega) (by omega)) θ
 
-private theorem cell {L δ : ℝ} (hL : 0 < L) (hd : 0 < δ) {U a b : ℕ}
+private theorem cell {θ : ℝ} (hθ : 0 ≤ θ) {L δ : ℝ} (hL : 0 < L) (hd : 0 < δ) {U a b : ℕ}
     (hU : 0 < U) (ha : U ≤ a) (hb : b ≤ 2*U) (k : ℕ) :
-    ‖∑ u ∈ Ioc a b with ⌊drop L U u⌋₊ = k, e (L * U / u)‖ ≤
+    ‖∑ u ∈ Ioc a b with ⌊drop L U u + θ⌋₊ = k, e (L * U / u - θ*u)‖ ≤
       (18*U^2*δ/L + 1) + ((18*U^2*δ/L + 1) + 2/δ) := by
-  let T := (Ioc a b).filter (fun u => ⌊drop L U u⌋₊ = k)
-  let lo := fun u => drop L U u - k < δ
-  let hi := fun u => 1-δ < drop L U u - k
+  let T := (Ioc a b).filter (fun u => ⌊drop L U u + θ⌋₊ = k)
+  let lo := fun u => drop L U u + θ - k < δ
+  let hi := fun u => 1-δ < drop L U u + θ - k
   let V := T.filter (fun u => ¬lo u)
   have hT (u : ℕ) (hu : u ∈ T) :
-      (U ≤ u ∧ u ≤ 2*U) ∧ k ≤ drop L U u ∧ drop L U u < k + 1 := by
+      (U ≤ u ∧ u ≤ 2*U) ∧ k ≤ drop L U u + θ ∧ drop L U u + θ < k + 1 := by
     obtain ⟨hl,he⟩ := mem_filter.mp hu
     obtain ⟨h₁,h₂⟩ := mem_Ioc.mp hl
     have hu := ha.trans h₁.le
-    exact ⟨⟨hu,h₂.trans hb⟩,(Nat.floor_eq_iff (drop_range hL hU hu).1).mp he⟩
-  have hlow : ‖∑ u ∈ T with lo u, e (L * U / u)‖ ≤ 18*U^2*δ/L + 1 := by
-    refine edge hL hd hU (fun u h => (hT u (mem_filter.mp h).1).1) ?_
+    exact ⟨⟨hu,h₂.trans hb⟩,(Nat.floor_eq_iff (add_nonneg (drop_range hL hU hu).1 hθ)).mp he⟩
+  have hlow : ‖∑ u ∈ T with lo u, e (L * U / u - θ*u)‖ ≤ 18*U^2*δ/L + 1 := by
+    refine edge θ hL hd hU (fun u h => (hT u (mem_filter.mp h).1).1) ?_
     intro u hu v hv
-    have h₁ : drop L U u - k < δ := (mem_filter.mp hu).2
+    have h₁ : drop L U u + θ - k < δ := (mem_filter.mp hu).2
     have h₂ := (hT v (mem_filter.mp hv).1).2.1
     linarith
-  have hhigh : ‖∑ u ∈ V with hi u, e (L * U / u)‖ ≤ 18*U^2*δ/L + 1 := by
-    refine edge hL hd hU (fun u h => (hT u (mem_filter.mp (mem_filter.mp h).1).1).1) ?_
+  have hhigh : ‖∑ u ∈ V with hi u, e (L * U / u - θ*u)‖ ≤ 18*U^2*δ/L + 1 := by
+    refine edge θ hL hd hU (fun u h => (hT u (mem_filter.mp (mem_filter.mp h).1).1).1) ?_
     intro u hu v hv
     have h₁ := (hT u (mem_filter.mp (mem_filter.mp hu).1).1).2.2
-    have h₂ : 1-δ < drop L U v - k := (mem_filter.mp hv).2
+    have h₂ : 1-δ < drop L U v + θ - k := (mem_filter.mp hv).2
     linarith
-  have hmid : ‖∑ u ∈ V with ¬hi u, e (L * U / u)‖ ≤ 2/δ := by
-    refine middle (k := k) hL hd hU ha hb ?_
+  have hmid : ‖∑ u ∈ V with ¬hi u, e (L * U / u - θ*u)‖ ≤ 2/δ := by
+    refine middle θ (k := k) hL hd hU ha hb ?_
     intro u
     simp only [V,T,lo,hi,mem_filter,not_lt]
     constructor
     · exact fun h => ⟨h.1.1.1,h.1.2,h.2⟩
     · rintro ⟨hu,h₁,h₂⟩
-      have h := (drop_range hL hU (ha.trans (mem_Ioc.mp hu).1.le)).1
+      have h := add_nonneg (drop_range hL hU (ha.trans (mem_Ioc.mp hu).1.le)).1 hθ
       exact ⟨⟨⟨hu,(Nat.floor_eq_iff h).mpr ⟨by linarith, by linarith⟩⟩,h₁⟩,h₂⟩
   rw [← sum_filter_add_sum_filter_not T lo,← sum_filter_add_sum_filter_not V hi]
   exact (norm_add_le _ _).trans (add_le_add hlow
     ((norm_add_le _ _).trans (add_le_add hhigh hmid)))
 
-/-- Reciprocal-phase second derivative estimate, uniform on subintervals
-of a dyadic block. L is the size of the phase. -/
-theorem second_derivative {U a b : ℕ} (hU : 0 < U) (ha : U ≤ a) (hb : b ≤ 2*U)
+/-- A linear tilt shifts every forward drop by the same amount, so the
+separation bound and the price per unit cell are unchanged. -/
+theorem second_linear {θ : ℝ} (hθ : 0 ≤ θ) {U a b : ℕ} (hU : 0 < U) (ha : U ≤ a) (hb : b ≤ 2*U)
     {L : ℝ} (hL : 0 < L) :
-    ‖∑ u ∈ Ioc a b, e (L * U / u)‖ ≤ 32 * (Real.sqrt L + U / Real.sqrt L) := by
+    ‖∑ u ∈ Ioc a b, e (L * U / u - θ*u)‖ ≤ 32 * (Real.sqrt L + (1+θ)*U / Real.sqrt L) := by
   let X := Real.sqrt L
   have hp : (0:ℝ) < U := by exact_mod_cast hU
   have hX : 0 < X := Real.sqrt_pos.mpr hL
   have hsq : X^2 = L := Real.sq_sqrt hL.le
-  have hpos : 0 ≤ (U:ℝ)/X := by positivity
   by_cases hs : (U:ℝ) ≤ X
   · have hc : (Ioc a b).card ≤ U := by rw [Nat.card_Ioc]; omega
-    refine (trivial_sum _ (fun u => L * U / u)).trans ((Nat.cast_le.mpr hc).trans ?_)
-    change (U:ℝ) ≤ 32 * (X + U/X)
-    linarith
+    refine (trivial_sum _ (fun u => L * U / u - θ*u)).trans ((Nat.cast_le.mpr hc).trans ?_)
+    change (U:ℝ) ≤ 32 * (X + (1+θ)*U/X)
+    linarith only [hs,hX,show 0 ≤ (1+θ)*U/X by positivity]
   let δ := X/(2*U)
   have hd : 0 < δ := by unfold δ; positivity
   have hδ : 18*U^2*δ/L = 9*(U:ℝ)/X := by
@@ -192,34 +197,72 @@ theorem second_derivative {U a b : ℕ} (hU : 0 < U) (ha : U ≤ a) (hb : b ≤ 
     field_simp
     ring
   have h₁ : 1 ≤ (U:ℝ)/X := (le_div_iff₀ hX).mpr (by linarith)
-  let W := range (⌊L/U⌋₊+1)
-  have hmap : ∀ u ∈ Ioc a b, ⌊drop L U u⌋₊ ∈ W := by
+  let W := range (⌊L/U+θ⌋₊+1)
+  have hmap : ∀ u ∈ Ioc a b, ⌊drop L U u + θ⌋₊ ∈ W := by
     intro u hu
     exact mem_range.mpr (Nat.lt_succ_of_le (Nat.floor_mono
-      (drop_range hL hU (ha.trans (mem_Ioc.mp hu).1.le)).2))
+      (add_le_add_left (drop_range hL hU (ha.trans (mem_Ioc.mp hu).1.le)).2 θ)))
   rw [← sum_fiberwise_of_maps_to hmap]
   refine (norm_sum_le _ _).trans ?_
   have hcost (k : ℕ) :
-      ‖∑ u ∈ Ioc a b with ⌊drop L U u⌋₊ = k, e (L * U / u)‖ ≤ 32 * (U/X) := by
-    refine (cell hL hd hU ha hb k).trans ?_
+      ‖∑ u ∈ Ioc a b with ⌊drop L U u + θ⌋₊ = k, e (L * U / u - θ*u)‖ ≤ 32 * (U/X) := by
+    refine (cell hθ hL hd hU ha hb k).trans ?_
     rw [hδ,hrec,mul_div_assoc,mul_div_assoc]
     linarith only [h₁]
   refine (sum_le_sum (fun k _ => hcost k)).trans ?_
-  rw [sum_const,nsmul_eq_mul,show W.card = ⌊L/U⌋₊+1 from card_range _,Nat.cast_succ]
+  rw [sum_const,nsmul_eq_mul,show W.card = ⌊L/U+θ⌋₊+1 from card_range _,Nat.cast_succ]
   refine (mul_le_mul_of_nonneg_right
-    (add_le_add_left (Nat.floor_le (div_nonneg hL.le hp.le)) 1) (by positivity)).trans ?_
-  change (L/U+1)*(32*(U/X)) ≤ 32*(X+U/X)
+    (add_le_add_left (Nat.floor_le (add_nonneg (div_nonneg hL.le hp.le) hθ)) 1) (by positivity)).trans ?_
+  change (L/U+θ+1)*(32*(U/X)) ≤ 32*(X+(1+θ)*U/X)
   rw [← hsq]
   apply le_of_eq
   field_simp
+  ring
+
+/-- Reciprocal-phase second derivative estimate, uniform on subintervals
+of a dyadic block. L is the size of the phase. -/
+theorem second_derivative {U a b : ℕ} (hU : 0 < U) (ha : U ≤ a) (hb : b ≤ 2*U)
+    {L : ℝ} (hL : 0 < L) :
+    ‖∑ u ∈ Ioc a b, e (L * U / u)‖ ≤ 32 * (Real.sqrt L + U / Real.sqrt L) := by
+  simpa only [zero_mul,sub_zero,add_zero,one_mul] using
+    second_linear (θ:=0) le_rfl hU ha hb hL
+
+/-- A nonzero rational tilt separates the small-drop phase from both
+edges of its cell, without any cost depending on the interval length. -/
+theorem rational_low {U a b j q : ℕ} (hU : 0 < U) (ha : U ≤ a) (hb : b ≤ 2*U)
+    (hj : 0 < j) (hjq : j < q) {L : ℝ} (hL : 0 < L) (hsmall : 2*q*L ≤ U) :
+    ‖∑ u ∈ Ioc a b, e (L * U / u - (j:ℝ)/q*u)‖ ≤ 4*q := by
+  have hq := hj.trans hjq
+  have hp : (0:ℝ) < q := by exact_mod_cast hq
+  have h₀ : (1:ℝ) ≤ j := by exact_mod_cast hj
+  have h₁ : (j:ℝ)+1 ≤ q := by exact_mod_cast hjq
+  have h₂ : L/U ≤ 1/(2*q:ℝ) := by
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    linarith
+  refine (middle ((j:ℝ)/q) (k:=0) hL (δ:=1/(2*q)) (by positivity) hU ha hb ?_).trans_eq ?_
+  · intro u
+    simp only [Nat.cast_zero,sub_zero]
+    refine ⟨fun hu => ⟨hu, ?_⟩,fun h => h.1⟩
+    obtain ⟨hl,hh⟩ := drop_range hL hU (ha.trans (mem_Ioc.mp hu).1.le)
+    constructor
+    · refine le_trans ?_ (le_add_of_nonneg_left hl)
+      field_simp
+      linarith
+    · refine le_trans (add_le_add_left (hh.trans h₂) _) ?_
+      field_simp
+      linarith
+  · field_simp
+    norm_num
 
 private theorem low_cell {U a b : ℕ} (hU : 0 < U)
     (ha : U ≤ a) (hb : b ≤ 2*U) {L : ℝ} (hL : 0 < L) (h : 2*L ≤ U) :
     ‖∑ u ∈ Ioc a b, e (L * U / u)‖ ≤ 2/(L/(6*U)) := by
   have hp : (0:ℝ) < U := by exact_mod_cast hU
-  refine middle (k:=0) hL (by positivity) hU ha hb ?_
+  suffices hh : ‖∑ u ∈ Ioc a b, e (L * U / u - (0:ℝ)*u)‖ ≤ 2/(L/(6*U)) by
+    simpa only [zero_mul,sub_zero] using hh
+  refine middle 0 (k:=0) hL (by positivity) hU ha hb ?_
   intro u
-  simp only [Nat.cast_zero,sub_zero]
+  simp only [Nat.cast_zero,sub_zero,add_zero]
   refine ⟨fun hu => ⟨hu, ?_, ?_⟩,fun h => h.1⟩
   · obtain ⟨hl,hh⟩ := mem_Ioc.mp hu
     have h₁ : (u:ℝ) ≤ 2*U := by exact_mod_cast hh.trans hb

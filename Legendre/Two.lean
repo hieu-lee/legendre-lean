@@ -20,11 +20,11 @@ open Rough WeightedLabels
 /-- At most two prime factors counted with multiplicity, no repeats,
 all factors strictly above the cube root of n, and no integer divisor
 in the central band with multiplicative radius `Strip.radius n x`. -/
-def separatedP2 (n x m : ℕ) : Prop :=
+def separatedP2 (n x m : ℕ) (K : ℕ := 10000) : Prop :=
   Squarefree m ∧ m.primeFactorsList.length ≤ 2 ∧ n < m.minFac ^ 3 ∧
-    Strip.separated n x m
+    Strip.separated n x m K
 
-instance instDecidableRoughP2 (n x m : ℕ) : Decidable (separatedP2 n x m) := by
+instance instDecidableRoughP2 (n x m K : ℕ) : Decidable (separatedP2 n x m K) := by
   unfold separatedP2
   infer_instance
 
@@ -32,14 +32,15 @@ instance instDecidableRoughP2 (n x m : ℕ) : Decidable (separatedP2 n x m) := b
 abbrev IsRoughP2 (n m : ℕ) : Prop := separatedP2 n (2*n) m
 
 /-- Qualifying integers in the segment (a,a+x]. -/
-def segmentGood (n a x : ℕ) := (Ioc a (a+x)).filter (separatedP2 n x)
+def segmentGood (n a x : ℕ) := (Ioc a (a+x)).filter (fun m => separatedP2 n x m)
 
 /-- Keep only labels coprime to the selected family of primes. -/
 def segmentAvoiding (n a x : ℕ) (P : Finset ℕ) :=
   (segmentGood n a x).filter (fun m => ∀ p ∈ P, ¬p ∣ m)
 
 /-- All qualifying integers strictly between the two squares. -/
-def good (n : ℕ) := (Ioo (n^2) ((n+1)^2)).filter (IsRoughP2 n)
+def good (n : ℕ) (K : ℕ := 10000) :=
+  (Ioo (n^2) ((n+1)^2)).filter (fun m => separatedP2 n (2*n) m K)
 
 /-- Candidates with no prime from P dividing them. -/
 def avoiding (n : ℕ) (P : Finset ℕ) := (good n).filter (fun m => ∀ p ∈ P, ¬p ∣ m)
@@ -420,10 +421,10 @@ theorem eventual_squarefree_P2 (n : ℕ) (hn : effective ≤ Nat.log 2 n) :
 
 /-- In a composite candidate the smaller prime is below the central
 band, and the other prime is above it. -/
-theorem factor_pair {n m : ℕ} (hn : 0 < n) (hi : m ∈ Ioo (n^2) ((n+1)^2))
-    (hsize : m.primeFactorsList.length ≤ 2) (hsep : Strip.separated n (2*n) m) :
+theorem factor_pair {n m K : ℕ} (hn : 0 < n) (hi : m ∈ Ioo (n^2) ((n+1)^2))
+    (hsize : m.primeFactorsList.length ≤ 2) (hsep : Strip.separated n (2*n) m K) :
     m.Prime ∨ ∃ q : ℕ, q.Prime ∧ m.minFac*q=m ∧
-      Strip.radius n (2*n)*m.minFac ≤ n ∧ Strip.radius n (2*n)*n < q := by
+      Strip.radius n (2*n) K*m.minFac ≤ n ∧ Strip.radius n (2*n) K*n < q := by
   obtain ⟨hl,hu⟩ := mem_Ioo.mp hi
   have hm' : 1 < m := (Nat.one_le_pow _ _ hn).trans_lt hl
   have hm0 : 0 < m := by omega
@@ -434,7 +435,7 @@ theorem factor_pair {n m : ℕ} (hn : 0 < n) (hi : m ∈ Ioo (n^2) ((n+1)^2))
   have hp' : m.minFac ≤ n := by
     have hs := (Nat.minFac_sq_le_self hm0 h).trans_lt hu
     exact Nat.le_of_lt_succ ((Nat.pow_lt_pow_iff_left (by decide : 2 ≠ 0)).mp hs)
-  let C := Strip.radius n (2*n)
+  let C := Strip.radius n (2*n) K
   have hc : 0 < C := by unfold C Strip.radius; positivity
   have hsmall : C*m.minFac ≤ n := by
     by_contra! h
@@ -462,10 +463,10 @@ theorem factor_pair {n m : ℕ} (hn : 0 < n) (hi : m ∈ Ioo (n^2) ((n+1)^2))
       _ = C*m.minFac*n := by ring
       _ ≤ n^2 := by rw [sq]; exact Nat.mul_le_mul_right _ hsmall)
 
-/-- Full-window specialization for the cube-root class. -/
-theorem split_label {n m : ℕ} (hn : 0 < n) (hm : m ∈ good n) :
+/-- Full-window specialization for any allowed central radius. -/
+theorem split_label {n m K : ℕ} (hn : 0 < n) (hm : m ∈ good n K) :
     m.Prime ∨ ∃ q : ℕ, q.Prime ∧ m.minFac*q=m ∧
-      Strip.radius n (2*n)*m.minFac ≤ n ∧ Strip.radius n (2*n)*n < q := by
+      Strip.radius n (2*n) K*m.minFac ≤ n ∧ Strip.radius n (2*n) K*n < q := by
   obtain ⟨hi,_,hsize,_,hsep⟩ := mem_filter.mp hm
   exact factor_pair hn hi hsize hsep
 

@@ -29,7 +29,7 @@ structure Segment (k n a x r : ℕ) : Prop where
   right : a+x ≤ n^2+2*n
   width : n ≤ x*2^r
   deep : 20000*k+3*r ≤ 2*Nat.log 2 n
-  top : Nat.log 2 n ≤ 10700*k
+  top : Nat.log 2 n ≤ 11000*k
 
 namespace Segment
 

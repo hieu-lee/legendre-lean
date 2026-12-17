@@ -130,7 +130,7 @@ theorem short_profile {n a x k r c i j : ℕ}
     by_contra! hh
     rw [show n=0 by omega,Nat.log_zero_right] at hdeep
     omega
-  have hu : Nat.log 2 n ≤ 10700*k := by
+  have hu : Nat.log 2 n ≤ 11000*k := by
     have := Nat.mul_le_mul_right k hc
     omega
   have seg : Segment k n a x r := ⟨hn,ha,hb,hx,hdeep,hu⟩
@@ -182,12 +182,12 @@ theorem raised_short_squarefree_P2 {n a x : ℕ} (ht : 11000000000 ≤ Nat.log 2
 to the Richert loss. Paying only the remaining shortfall, rather
 than discarding the label at full cost, raises the least-factor floor. -/
 private theorem lifted_charge {n a x k u i b : ℕ} (seg : Segment k n a x 0)
-    (ht : 100*(Nat.log 2 n+1) ≤ 1000001*k) (hu : u ≤ 4353*k)
+    (ht : 100*(Nat.log 2 n+1) ≤ 1000001*k) (hu : u ≤ 4445*k)
     (hi : 0 < i) (hpow : (Nat.log 2 n+1)*i ≤ u*b) :
     let A := clipped a x (2^(4287*k))
     let P := shell (4287*k) u
     6999980*k*A.card ≤ 1000*(∑ m ∈ A, loss (4287*k) (9000*k) m) +
-      541*(∑ p ∈ P, Nat.log 2 p * (A.filter (p ∣ ·)).card) +
+      551*(∑ p ∈ P, Nat.log 2 p * (A.filter (p ∣ ·)).card) +
       6999980*k*(shortGood n a x i b).card := by
   intro A P
   let G := shortGood n a x i b
@@ -201,7 +201,7 @@ private theorem lifted_charge {n a x k u i b : ℕ} (seg : Segment k n a x 0)
   have hn := Nat.lt_pow_succ_log_self (by decide : 1 < 2) n
   calc
     _ = ∑ _m ∈ A, 6999980*k := by rw [sum_const,Nat.nsmul_eq_mul,mul_comm]
-    _ ≤ ∑ m ∈ A, (1000*loss (4287*k) (9000*k) m + 541*bill m +
+    _ ≤ ∑ m ∈ A, (1000*loss (4287*k) (9000*k) m + 551*bill m +
           if m ∈ G then 6999980*k else 0) := by
       apply sum_le_sum
       intro m h
@@ -248,35 +248,35 @@ private theorem lifted_charge {n a x k u i b : ℕ} (seg : Segment k n a x 0)
         (card_le_card (fun _ h => (mem_filter.mp h).2))) _
 
 private theorem lifted_rate {k t x j A B C G : ℕ} {M L : ℚ}
-    (hk : 1000000 ≤ k) (ht : 10000*k ≤ t) (hj : j ≤ 66)
+    (hk : 1000000 ≤ k) (ht : 10000*k ≤ t) (hj : j ≤ 158)
     (hm : 0 ≤ M) (hl : L ≤ (j:ℚ)*k+2)
-    (h₁ : (75130/100000:ℚ)*M ≤ A)
-    (h₂ : (B:ℚ) ≤ (9000:ℚ)*k*(57623/100000)*M)
-    (h₃ : (C:ℚ) ≤ (2037/1000)*M*L + k*M/500)
-    (hcov : 6999980*k*A ≤ 1000*B + 541*C + 6999980*k*G)
+    (h₁ : (75617/100000:ℚ)*M ≤ A)
+    (h₂ : (B:ℚ) ≤ (9000:ℚ)*k*(56555/100000)*M)
+    (h₃ : (C:ℚ) ≤ (2070/1000)*M*L + k*M/500)
+    (hcov : 6999980*k*A ≤ 1000*B + 551*C + 6999980*k*G)
     (hden : (x:ℚ) ≤ (101/80:ℚ)*4287*k*M) :
-    (73013-1103*j)*x ≤ 3789000*t*G := by
+    (203220-1141*j)*x ≤ 3789000*t*G := by
   have hk' : (1000000:ℚ) ≤ k := by exact_mod_cast hk
   have ht' : (10000:ℚ)*k ≤ t := by exact_mod_cast ht
-  have hcov' : (6999980:ℚ)*k*A ≤ 1000*B + 541*C + 6999980*k*G := by exact_mod_cast hcov
-  have hpay : ((73013:ℚ)-1103*j)*k*M ≤ 6999980*k*G := by
+  have hcov' : (6999980:ℚ)*k*A ≤ 1000*B + 551*C + 6999980*k*G := by exact_mod_cast hcov
+  have hpay : ((203220:ℚ)-1141*j)*k*M ≤ 6999980*k*G := by
     linarith only [mul_le_mul_of_nonneg_left h₁ (Nat.cast_nonneg (α:=ℚ) k),h₂,h₃,hcov',
       mul_le_mul_of_nonneg_left hl hm,mul_le_mul_of_nonneg_right hk' hm,hm,
       mul_nonneg (by positivity : 0 ≤ (j:ℚ)*k) hm]
-  have hpos : (1103:ℚ)*j ≤ 73013 := by exact_mod_cast (show 1103*j ≤ 73013 by omega)
-  have he : ((73013:ℚ)-1103*j)*x ≤ 3789000*t*G := by
+  have hpos : (1141:ℚ)*j ≤ 203220 := by exact_mod_cast (show 1141*j ≤ 203220 by omega)
+  have he : ((203220:ℚ)-1141*j)*x ≤ 3789000*t*G := by
     linarith only [mul_le_mul_of_nonneg_right ht' (Nat.cast_nonneg (α:=ℚ) G),
       mul_le_mul_of_nonneg_left hden (sub_nonneg.mpr hpos),hpay,
       mul_nonneg (Nat.cast_nonneg (α:=ℚ) k) (Nat.cast_nonneg (α:=ℚ) G)]
-  have hh : (((73013-1103*j:ℕ):ℚ))*x ≤ 3789000*t*G := by
-    push_cast [Nat.cast_sub (show 1103*j ≤ 73013 by omega)]
+  have hh : (((203220-1141*j:ℕ):ℚ))*x ≤ 3789000*t*G := by
+    push_cast [Nat.cast_sub (show 1141*j ≤ 203220 by omega)]
     exact he
   exact_mod_cast hh
 
 /-- Raising the high cutoff by j logarithmic units permits any
 least-factor exponent i/b satisfying these integer constraints. -/
 def HighCut (i b j : ℕ) : Prop :=
-  0 < i ∧ b ≤ 3*i ∧ j ≤ 66 ∧ 1000001*i ≤ 100*(4287+j)*b
+  0 < i ∧ b ≤ 3*i ∧ j ≤ 158 ∧ 1000001*i ≤ 100*(4287+j)*b
 
 instance (i b j : ℕ) : Decidable (HighCut i b j) := by
   unfold HighCut
@@ -285,7 +285,7 @@ instance (i b j : ℕ) : Decidable (HighCut i b j) := by
 private theorem high_rate (i b j : ℕ) (hcut : HighCut i b j)
     {n a x : ℕ} (ht : 10000000000 ≤ Nat.log 2 n)
     (ha : n^2 ≤ a) (hb : a+x ≤ n^2+2*n) (hx : n ≤ x) :
-    (73013-1103*j)*x ≤ 3789000*Nat.log 2 n*(shortGood n a x i b).card := by
+    (203220-1141*j)*x ≤ 3789000*Nat.log 2 n*(shortGood n a x i b).card := by
   obtain ⟨hi,_,hj,hup⟩ := hcut
   let t := Nat.log 2 n
   let k := t/10000
@@ -299,7 +299,7 @@ private theorem high_rate (i b j : ℕ) (hcut : HighCut i b j)
     omega
   have seg : Segment k n a x 0 :=
     ⟨hn,ha,hb,by simpa using hx,by unfold k t; omega,by unfold k t; omega⟩
-  have hu : u ≤ 4353*k := Nat.mul_le_mul_right _ (by omega)
+  have hu : u ≤ 4445*k := Nat.mul_le_mul_right _ (by omega)
   have hl : 4287*k ≤ u := Nat.mul_le_mul_right _ (by omega)
   have hpow : (Nat.log 2 n+1)*i ≤ u*b := by
     unfold u
@@ -315,8 +315,8 @@ private theorem high_rate (i b j : ℕ) (hcut : HighCut i b j)
     rw [hu',Nat.cast_mul,Nat.cast_ofNat] at hh
     unfold logMass
     linarith only [hh]
-  have h₃ := incidence_cost k n a x 4287 hk (by decide) (by decide) seg u 561 7527
-    (2037/1000) (by omega) (by decide) (by decide) (by decide +kernel)
+  have h₃ := incidence_cost k n a x 4287 hk (by decide) (by decide) seg u 552 7404
+    (2070/1000) (by omega) (by decide) (by decide) (by decide +kernel)
     (Or.inr ⟨by unfold t at *;omega,by unfold t at *;omega⟩) P
     (fun p h => ⟨(hp p h).1,(hp p h).2.2⟩)
   obtain ⟨h₁,h₂⟩ := weighted_high k n a x 0 hk seg
@@ -332,9 +332,9 @@ private theorem high_rate (i b j : ℕ) (hcut : HighCut i b j)
     (lifted_charge seg htop hu hi hpow) hden
 
 /-- A range of minimum-factor guarantees. At (i,b,j)=(3,7,0)
-one can take c=52; at (37,85,66) one can take c=18000. -/
+one can take c=19; at (4,9,158) one can take c=166. -/
 theorem high_segment_P2 (i b j c : ℕ) (hcut : HighCut i b j)
-    (hpay : 3789000+1103*j*c ≤ 73013*c)
+    (hpay : 3789000+1141*j*c ≤ 203220*c)
     {n a x : ℕ} (ht : 10000000000 ≤ Nat.log 2 n)
     (ha : n^2 ≤ a) (hb : a+x ≤ n^2+2*n) (hx : n ≤ x) :
     x ≤ c*Nat.log 2 n*(shortGood n a x i b).card := by
@@ -345,11 +345,11 @@ theorem high_segment_P2 (i b j c : ℕ) (hcut : HighCut i b j)
 
 /-- Retain the high roughness floor while excluding all central
 divisors for the radius corresponding to the chosen width. -/
-theorem high_separated_P2 (i b j c : ℕ) (hcut : HighCut i b j)
-    (hpay : 757800000+220600*j*c ≤ 10813600*c)
+theorem high_separated_P2 (i b j c K : ℕ) (hcut : HighCut i b j) (hk : Strip.Allowed K)
+    (hpay : 3789000*K + 1141*j*c*K + 178083000*c ≤ 203220*c*K)
     {n a x : ℕ} (ht : 10000000000 ≤ Nat.log 2 n)
     (ha : n^2 ≤ a) (hb : a+x ≤ n^2+2*n) (hx : n ≤ x) :
-    x ≤ c*Nat.log 2 n*(Strip.retain n x (shortGood n a x i b)).card := by
+    x ≤ c*Nat.log 2 n*(Strip.retain n x (shortGood n a x i b) K).card := by
   let S := shortGood n a x i b
   have hn : 0 < n := by
     by_contra! h
@@ -371,13 +371,14 @@ theorem high_separated_P2 (i b j c : ℕ) (hcut : HighCut i b j)
     refine (Nat.pow_le_pow_left hu 3).trans (le_trans ?_ (Nat.pow_log_le_self 2 hn.ne'))
     rw [←pow_mul]
     exact Nat.pow_le_pow_right (by decide) (by omega)
-  have hlo : (73013-1103*j)*x ≤ 3789000*Nat.log 2 n*S.card := high_rate i b j hcut ht ha hb hx
-  have hhi := Strip.retain_loss hn ht hx (by omega) S hs
+  have hlo : (203220-1141*j)*x ≤ 3789000*Nat.log 2 n*S.card := high_rate i b j hcut ht ha hb hx
+  have hhi := Strip.retain_loss hn ht hx (by omega) hk S hs
   rw [Nat.mul_sub] at hhi
   rw [Nat.sub_mul] at hlo
-  apply Nat.le_of_mul_le_mul_left _ (show 0 < 757800000 by decide)
+  have hk' : 0 < K := lt_of_lt_of_le (by decide : 0 < 10000) hk.1
+  apply Nat.le_of_mul_le_mul_left _ (show 0 < 3789000*K by positivity)
   linarith only [Nat.mul_le_mul_right x hpay,
-    Nat.mul_le_mul_left c (Nat.sub_le_iff_le_add.mp hlo),
-    Nat.mul_le_mul_left c (Nat.sub_le_iff_le_add.mp hhi)]
+    Nat.mul_le_mul_left (c*K) (Nat.sub_le_iff_le_add.mp hlo),
+    Nat.mul_le_mul_left (3789000*c) (Nat.sub_le_iff_le_add.mp hhi)]
 
 end Legendre.Two

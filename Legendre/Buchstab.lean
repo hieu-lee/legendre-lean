@@ -7,8 +7,8 @@ import Legendre.Distribution
 Start well below the desired sieving threshold. For each new shell, the
 averaged quotient estimate pays for labels lost to that shell. Compare
 this loss with the *new* Euler product before paying for the next one.
-Three cutoffs trade density for roughness. All use the same 70-step proof,
-with every transition certified over the rationals.
+Three cutoffs trade density for roughness. The highest uses a finer grid;
+every transition is certified over the rationals.
 -/
 
 open Finset
@@ -177,13 +177,17 @@ def cutoff : Regime → ℕ
 /-- Certified lower proportions in the three regimes. -/
 def retained : Regime → ℚ
   | .regular => 95071/100000
-  | .high => 75130/100000
+  | .high => 75617/100000
   | .quarter => 99625/100000
+
+private def span : Regime → ℕ
+  | .high => 150
+  | _ => 70
 
 private def level (reg : Regime) (j : ℕ) :=
   match reg with
   | .regular => 1843 + 1491*j/70
-  | .high => 1909 + 2378*j/70
+  | .high => 1830 + 2457*j/150
   | .quarter => 1784 + 717*j/70
 
 private def depth (reg : Regime) (j : ℕ) :=
@@ -204,14 +208,23 @@ private def floorRate (reg : Regime) (j : ℕ) : ℚ :=
        9888259,9881100,9873114,9865029,9856434,9846845,9837129,9826795,9815865,
        9803666,9791362,9778341,9763886,9749296,9733943,9716941,9699943,9682151,
        9663555,9643204,9622968,9601896,9578915,9556232,9532679,9507167]
-    | .high => [9990160,9988294,9986305,9984284,9982221,9980102,9977910,9975628,9973239,
-       9970726,9968064,9965242,9962224,9959000,9955540,9951811,9947810,9943485,
-       9938753,9933509,9927676,9921198,9914021,9906054,9897238,9887469,9876686,
-       9864772,9851665,9837233,9821417,9804072,9785038,9764251,9741537,9716700,
-       9690591,9661677,9630589,9597429,9562154,9524718,9485236,9443665,9399963,
-       9354084,9306154,9256132,9203976,9149640,9093266,9034621,8973850,8911110,
-       8846161,8779163,8709864,8638429,8564815,8489201,8411321,8331361,8249280,
-       8165037,8078587,7989885,7898883,7805796,7710584,7612932,7513064]
+    | .high => [9994626,9994144,9993659,9993115,9992622,9992123,9991563,9991050,9990473,
+       9989941,9989399,9988789,9988221,9987637,9986980,9986362,9985665,9985006,
+       9984324,9983555,9982821,9982059,9981199,9980371,9979438,9978538,9977597,
+       9976537,9975512,9974357,9973230,9972056,9970732,9969441,9968092,9966579,
+       9965105,9963451,9961837,9960147,9958262,9956418,9954464,9952250,9950043,
+       9947555,9945084,9942475,9939518,9936592,9933295,9930011,9926560,9922671,
+       9918815,9914761,9910220,9905713,9900665,9895681,9890439,9884568,9878768,
+       9872701,9865907,9859230,9851753,9844402,9836710,9828145,9819722,9810906,
+       9801090,9791431,9780737,9770212,9759192,9746991,9735064,9721819,9708899,
+       9695509,9680764,9666419,9651589,9635299,9619556,9602285,9585538,9568355,
+       9549538,9531395,9512803,9492473,9472892,9451582,9431071,9410088,9387274,
+       9365333,9341491,9318573,9295159,9269736,9245399,9220551,9193681,9167883,
+       9139994,9113227,9086013,9056606,9028395,8999724,8968754,8939150,8907179,
+       8876624,8845587,8812079,8780063,8747550,8712458,8678936,8642871,8608424,
+       8573456,8535841,8499921,8461171,8424280,8386952,8346690,8308364,8269475,
+       8227658,8187855,8144935,8104084,8062760,8018333,7976051,7933283,7887307,
+       7843554,7796521,7751764,7706497,7657840,7611539,7561771]
     | .quarter => [9996323,9996122,9995920,9995717,9995513,9995270,9995063,9994854,9994643,
        9994393,9994178,9993960,9993740,9993479,9993252,9993022,9992788,9992512,
        9992270,9992023,9991772,9991476,9991214,9990946,9990672,9990351,9990064,
@@ -222,9 +235,10 @@ private def floorRate (reg : Regime) (j : ℕ) : ℚ :=
        9969807,9968895,9967952,9966876,9965874,9964843,9963777,9962562]
   (rows.getD j 0 : ℚ) / 10000000
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 3500000 in
+set_option maxRecDepth 8192 in
 private theorem certificate :
-    ∀ reg : Regime, ∀ j : Fin 70,
+    ∀ reg : Regime, ∀ j : Fin (span reg),
       let l := level reg j
       let u := level reg (j.val+1)
       let s := steps reg j
@@ -237,7 +251,7 @@ private theorem certificate :
   intro reg
   cases reg <;> decide +kernel
 
-/-- Lift either schedule using the same sample and the same effective
+/-- Lift any schedule using the same sample and the same effective
 volume at every level, including the terminal cofactor estimates. -/
 theorem lift_samples (reg : Regime) {k n r₀ : ℕ} {I : Finset ℕ} {x : ℚ}
     (hk : 1000000 ≤ k) (data : SieveData k n r₀ I x) :
@@ -246,11 +260,11 @@ theorem lift_samples (reg : Regime) {k n r₀ : ℕ} {I : Finset ℕ} {x : ℚ}
   have ht := data.deep
   have hx := data.vol
   have hc := data.estimates
-  have hh (j : ℕ) (hj : j ≤ 70) :
+  have hh (j : ℕ) (hj : j ≤ span reg) :
       floorRate reg j * mass x k (level reg j) ≤ (samples I (2^(level reg j*k))).card := by
     induction j with
     | zero =>
-      let s := match reg with | .regular => 1736 | .high => 1676 | .quarter => 1793
+      let s := match reg with | .regular => 1736 | .high => 1748 | .quarter => 1793
       have he : floorRate reg 0 ≤ 1-fine_fee true s-1/10000000 := by
         unfold s
         cases reg <;> decide +kernel
@@ -269,11 +283,11 @@ theorem lift_samples (reg : Regime) {k n r₀ : ℕ} {I : Finset ℕ} {x : ℚ}
         omega
       exact step hk hx h₁ h₂ h₄ h₅ hadm (hc _ h₁ h₃).2 ha hb hstep (ih (by omega))
   refine ⟨?_,(hc _ (by cases reg <;> decide) (by cases reg <;> decide)).2⟩
-  have he : retained reg ≤ floorRate reg 70 := by cases reg <;> decide +kernel
-  rw [show cutoff reg = level reg 70 by cases reg <;> decide]
-  exact (mul_le_mul_of_nonneg_right he (mass_nonneg hx _ _)).trans (hh 70 le_rfl)
+  have he : retained reg ≤ floorRate reg (span reg) := by cases reg <;> decide +kernel
+  rw [show cutoff reg = level reg (span reg) by cases reg <;> decide]
+  exact (mul_le_mul_of_nonneg_right he (mass_nonneg hx _ _)).trans (hh (span reg) le_rfl)
 
-/-- Uniform lifting from a small initial mask to either final cutoff. -/
+/-- Uniform lifting from a small initial mask to any final cutoff. -/
 theorem lifted_base (reg : Regime) : ∀ k n a₀ x r₀ : ℕ, 1000000 ≤ k → Segment k n a₀ x r₀ →
     retained reg*((x:ℚ)*density (through (2^(cutoff reg*k)))) ≤
       (clipped a₀ x (2^(cutoff reg*k))).card ∧ ChildBounds k n (cutoff reg) a₀ x := by
