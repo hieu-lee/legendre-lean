@@ -396,16 +396,23 @@ theorem primorial_power_bound (m : ℕ) :
       rw [← pow_mul]
       exact Nat.pow_le_pow_right (by decide) (by omega)
 
+set_option exponentiation.threshold 279 in
 private theorem exponent_compare {a b e : ℕ}
-    (h : C ^ a ≤ C ^ b * 2 ^ e) : 39 * a ≤ 39 * b + e := by
+    (h : C ^ a ≤ C ^ b * 2 ^ e) : 279 * a ≤ 279 * b + 7 * e := by
   by_cases hab : a ≤ b
   · omega
   have hc : C ^ (a - b) ≤ 2 ^ e := by
     apply Nat.le_of_mul_le_mul_left _ (Nat.pow_pos (by decide : 0 < C) (n := b))
     rw [← pow_add, Nat.add_sub_of_le (by omega : b ≤ a)]
     exact h
-  have he := (Nat.pow_le_pow_left (by decide : 2 ^ 39 ≤ C) _).trans hc
-  rw [← pow_mul, Nat.pow_le_pow_iff_right (by decide : 1 < 2)] at he
+  have he : 2 ^ (279 * (a-b)) ≤ 2 ^ (7*e) := by
+    calc
+      _ = (2^279)^(a-b) := Nat.pow_mul _ _ _
+      _ ≤ (C^7)^(a-b) := Nat.pow_le_pow_left (by decide) _
+      _ = (C^(a-b))^7 := by rw [← Nat.pow_mul, Nat.mul_comm, Nat.pow_mul]
+      _ ≤ (2^e)^7 := Nat.pow_le_pow_left hc _
+      _ = _ := by rw [← Nat.pow_mul, Nat.mul_comm e 7]
+  rw [Nat.pow_le_pow_iff_right (by decide : 1 < 2)] at he
   omega
 
 private theorem primorial_block {x y m r : ℕ}
@@ -438,8 +445,8 @@ private theorem primorial_block {x y m r : ℕ}
 private theorem weighted_block {x y a b r : ℕ}
     (hx : 4096 ≤ x) (hxy : x ≤ y) (hy : y ≤ 2 * x) (ha : x ^ 2 ≤ 30 * a)
     (hb : 1 ≤ b) (hb' : 30 * b ≤ y ^ 2) (hr : y ^ 2 ≤ 2 ^ r) :
-    39 * (5 * b) ≤ 39 * (5 + (6 * a + 5 * (Nat.log 2 a + 1))) +
-      (30 * x + 40 * r + 5 * r * (blockPrimes x y).card) := by
+    279 * (5 * b) ≤ 279 * (5 + (6 * a + 5 * (Nat.log 2 a + 1))) +
+      7 * (30 * x + 40 * r + 5 * r * (blockPrimes x y).card) := by
   let d := (blockPrimes x y).card
   let P := primorial (30 * a)
   have hw : 30 * b ≤ (2 * x) ^ 2 := hb'.trans (Nat.pow_le_pow_left hy _)
@@ -470,10 +477,10 @@ private theorem weighted_block {x y a b r : ℕ}
 
 /-- Uniform prime-count inequality for nearby squares. In particular
 the cost of discarding all repeated prime contacts is only linear in `x`,
-not of order `x log x`. -/
+not of order `x log x`. Retain the factor `C⁷ ≥ 2²⁷⁹` before aggregation. -/
 theorem square_block_mass {x y : ℕ} (hx : 4096 ≤ x) (hy : y ≤ 2 * x) :
-    5 * y ^ 2 ≤ 6 * x ^ 2 + 30 * x +
-      8 * (Nat.log 2 x + 2) * (blockPrimes x y).card := by
+    465 * y ^ 2 ≤ 558 * x ^ 2 + 2300 * x +
+      700 * (Nat.log 2 x + 2) * (blockPrimes x y).card := by
   rcases le_total x y with hxy | hyx
   · let a := (x ^ 2 + 29) / 30
     let b := y ^ 2 / 30
@@ -498,7 +505,7 @@ theorem square_block_mass {x y : ℕ} (hx : 4096 ≤ x) (hy : y ≤ 2 * x) :
         (log_cube _ hl').trans (Nat.pow_log_le_self 2 (by omega : x ≠ 0))
       rw [pow_succ] at hc
       exact (Nat.mul_le_mul_right L (Nat.pow_le_pow_left (by dsimp [L]; omega : 14 ≤ L) 2)).trans hc
-    change _ ≤ _ + 8 * L * (blockPrimes x y).card
+    change _ ≤ _ + 700 * L * (blockPrimes x y).card
     dsimp [r] at hl hla
     nlinarith only [ha', hb'', hla, hl, hlx, hx, Nat.zero_le (L * (blockPrimes x y).card)]
   · have := Nat.pow_le_pow_left hyx 2
@@ -529,17 +536,17 @@ def richBlock (x y k : ℕ) : Finset ℕ :=
 theorem rich_density_of_mass {x y d k : ℕ} (hy : y ≤ 2 * x)
     (hw : d * (y - x) ≤ x + (d - 1))
     (hm : x * (x + (d - 1)) < d * k * (Nat.log 2 x + 2) * (blockPrimes x y).card) :
-    x < d * (2 * k * 27) * (richBlock x y (2 * k)).card := by
+    x < d * (2 * k * 17) * (richBlock x y (2 * k)).card := by
   let L := Nat.log 2 x + 2
   have hcap : 2 * k * L * (blockPrimes x y).card ≤
-      (y - x) * x + (richBlock x y (2 * k)).card * (2 * k * 27 * x) := by
+      (y - x) * x + (richBlock x y (2 * k)).card * (2 * k * 17 * x) := by
     rw [block_card_eq_sum, mul_sum]
     calc
       _ ≤ ∑ n ∈ Ico x y, (x + if x ≤ 2 * k * L * (windowPrimes n).card then
-          2 * k * 27 * x else 0) := by
+          2 * k * 17 * x else 0) := by
         refine sum_le_sum fun n hn => ?_
         obtain ⟨hl, hu⟩ := mem_Ico.mp hn
-        have hnup : L * (windowPrimes n).card ≤ 27 * x :=
+        have hnup : L * (windowPrimes n).card ≤ 17 * x :=
           Density.band_pointwise_cap (mem_Ico.mpr ⟨hl, hu.trans_le hy⟩)
         split
         · rw [Nat.mul_assoc (2 * k), Nat.mul_assoc (2 * k)]
@@ -596,14 +603,14 @@ def richTenth (x : ℕ) : Finset ℕ := richBlock x ((11 * x + 9) / 10) 40
 
 /-- A positive fraction of the windows in each tenth-width block are prime-rich. -/
 theorem rich_tenth_density {x : ℕ} (hx : 4096 ≤ x) :
-    x < 10800 * (richTenth x).card :=
+    x < 6800 * (richTenth x).card :=
   rich_density_of_mass (x := x) (y := (11 * x + 9) / 10) (d := 10) (k := 20)
     (by omega) (by omega) (tenth_block_mass hx)
 
-/-- **All scales.** At least `x/10800` indices `x ≤ n < 11x/10` have
+/-- **All scales.** At least `x/6800` indices `x ≤ n < 11x/10` have
 a prime in their open square window, including below the analytic cutoff. -/
 theorem occupied_tenth_density (x : ℕ) :
-    x ≤ 10800 * ((Ico x ((11 * x + 9) / 10)).filter
+    x ≤ 6800 * ((Ico x ((11 * x + 9) / 10)).filter
       (fun n => (windowPrimes n).Nonempty)).card := by
   by_cases hx : 4096 ≤ x
   · apply (rich_tenth_density hx).le.trans

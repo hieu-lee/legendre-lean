@@ -15,10 +15,12 @@ inequalities for whole ranges of indices, not individual windows.
 
 ## Counts in sufficiently large windows
 
-The two quantitative entry points are
-[`Legendre.Richert.short_squarefree_P3_mod`](../Legendre/Richert.lean)
+The quantitative entry points are
+[`Legendre.Richert.short_squarefree_P3_mod`](../Legendre/Richert.lean),
+[`Legendre.Unbalanced.large_factor_P3_mod`](../Legendre/Unbalanced.lean),
+[`Legendre.Unbalanced.sparse_factor_P3_mod`](../Legendre/Unbalanced.lean)
 and [`Legendre.LinearSieve.many_squarefree_four`](../Legendre/Four.lean).
-Both use natural numbers `n, a, x, q, r` with
+They use natural numbers `n, a, x, q, r` with
 
 ```text
 n² ≤ a,  a + xq ≤ n² + 2n,  0 < q,  gcd(r,q) = 1.
@@ -63,6 +65,31 @@ on cofactor counts and [summation by parts](../Legendre/WeightedShell.lean)
 give an upper bound `195 · (283/250) k M` for the total cost across all
 candidates. Subtracting the four-or-more-factor count leaves at least
 `M / 87` squarefree P₃s, hence at least `x / (24 ⌊log₂ x⌋)`.
+
+### Two bounds on the large prime factors of a P₃
+
+[Unbalanced](../Legendre/Unbalanced.lean) gives each prime up to a cutoff
+unit cost. In a band `2^L < p ≤ 2^U`, put `t = ⌊log₂ p⌋`. The inequality
+`L U ≤ (L + U − t)t` and the [log-mass bound](../Legendre/FactorShell.lean)
+summed over intermediate exponents give a trapezoid bound on reciprocal
+mass. Multiplying each band's cost by its own quotient-sieve bound and
+summing gives two kernel-checked price certificates:
+
+- For `n^15 ≤ x^16`, use `409k ≤ ⌊log₂ x⌋`, `n < 2^(437k)`, cutoff
+  `2^(397k)` and fewer than three charged factors. At least `M/90`
+  candidates qualify. Two charged factors cannot reach `n²` alone,
+  so one prime exceeds the cutoff and hence `x^(33/34)`. Four factors
+  would force at least two uncharged primes, giving a product above
+  `2^((2 · 397 + 2 · 40)k) = 2^(874k)`, outside the window.
+- For `n^11 ≤ x^14`, use `251k ≤ ⌊log₂ x⌋`, `n < 2^(320k)`, cutoff
+  `2^(201k)` and fewer than two charged factors. At least `M/220`
+  candidates qualify. Four factors would force three uncharged primes,
+  giving a product above `2^((3 · 201 + 40)k) = 2^(643k)`. Thus at most
+  three factors occur, with at most one at or below `x^(4/5)`.
+
+These are separate counts, not a simultaneous assertion about the same
+integers. They trade the shorter intervals and stronger least-factor bound
+of the Richert theorem for control over the largest prime factors.
 
 ### The P₄ count
 

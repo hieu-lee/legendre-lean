@@ -20,4 +20,5 @@ import Legendre.Grids
 import Legendre.SharpWindow
 import Legendre.Four
 import Legendre.Richert
+import Legendre.Unbalanced
 import Legendre.UniformFour

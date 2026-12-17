@@ -80,46 +80,9 @@ instance instDecidableRoughP3 (n m : ℕ) : Decidable (IsRoughP3 n m) := by
 /-- All qualifying integers in (a,a+x]. -/
 def good (n a x : ℕ) := (Ioc a (a+x)).filter (IsRoughP3 n)
 
-private def threshold (H : ℕ) := 2^(2*(H+202*(1000000000+1000*(H+202))))
-
-private theorem scales {H n x : ℕ} (hn : threshold H ≤ n)
-    (hw : n^8 ≤ x^11) :
-    ∃ k R : ℕ, 1000000000 ≤ k ∧ 2^(H+202*k) ≤ x ∧ 202*k ≤ Nat.log 2 x ∧
-      n ≤ x * 2^(76*k) ∧ n < 2^R ∧ R ≤ 278*k := by
-  let B := H+202*(1000000000+1000*(H+202))
-  have hl : 2^B ≤ x := by
-    apply (Nat.pow_le_pow_iff_left (by decide : 11 ≠ 0)).mp
-    rw [← pow_mul]
-    apply le_trans _ ((Nat.pow_le_pow_left hn 8).trans hw)
-    change 2^(B*11) ≤ (2^(2*B))^8
-    rw [← pow_mul]
-    exact Nat.pow_le_pow_right (by decide) (by omega)
-  let k := (Nat.log 2 x - H)/202
-  have hb : B ≤ Nat.log 2 x := Nat.le_log_of_pow_le (by decide) hl
-  have hkb : 1000000000 + 1000*(H+202) ≤ k := by dsimp [k,B] at *; omega
-  have hp : 0 < x := lt_of_lt_of_le (by positivity) hl
-  have hkl : H+202*k ≤ Nat.log 2 x := by dsimp [k]; omega
-  have hku : Nat.log 2 x + 1 ≤ H+202*(k+1) := by dsimp [k]; omega
-  have hlo : 2^(H+202*k) ≤ x := Nat.pow_le_of_le_log hp.ne' hkl
-  let T := H+202*(k+1)
-  have hhi : x < 2^T := (Nat.lt_pow_succ_log_self (by decide : 1 < 2) x).trans_le
-    (Nat.pow_le_pow_right (by decide) hku)
-  let R := 11*T/8+1
-  have hr : n < 2^R := by
-    apply (Nat.pow_lt_pow_iff_left (by decide : 8 ≠ 0)).mp
-    apply lt_of_lt_of_le (hw.trans_lt (Nat.pow_lt_pow_left hhi (by decide : 11 ≠ 0)))
-    rw [← pow_mul,← pow_mul]
-    exact Nat.pow_le_pow_right (by decide) (by dsimp [R]; omega)
-  have hR : R ≤ 278*k := by dsimp [R,T]; omega
-  refine ⟨k,R,by omega,hlo,by omega,?_,hr,hR⟩
-  apply hr.le.trans
-  exact le_trans (b := 2^(H+202*k)*2^(76*k))
-    (by rw [← pow_add]; exact Nat.pow_le_pow_right (by decide) (by omega))
-    (Nat.mul_le_mul_right _ hlo)
-
-private theorem extract_count {n k R x : ℕ} {A B : Finset ℕ}
+private theorem extract_count {n k x : ℕ} {A B : Finset ℕ}
     (hk : 1000000000 ≤ k) (hx : 0 < x) (hlog : 202*k ≤ Nat.log 2 x)
-    (hr : n < 2^R) (hR : R ≤ 278*k)
+    (hr : n < 2^(278*k))
     (hlabel : ∀ m ∈ A, 1 < m ∧ m < (n+1)^2 ∧ Squarefree m ∧
       ∀ p ∈ through (2^(40*k)), ¬p ∣ m)
     (hB : ∀ m ∈ A, IsRoughP3 n m → m ∈ B)
@@ -133,10 +96,10 @@ private theorem extract_count {n k R x : ℕ} {A B : Finset ℕ}
   have hd : 0 < density S := density_pos (fun _ hp => (mem_filter.mp hp).2)
   have hM : 0 < M := mul_pos (by exact_mod_cast hx) hd
   have hpay : M ≤ 87 * ((A.filter (fun m => m.primeFactorsList.length ≤ 3)).card : ℚ) := by
-    apply extract hk hM ha hc (R := R*2) (by omega)
+    apply extract hk hM ha hc (R := 278*k*2) (by omega)
     intro m hm
     obtain ⟨_,hmax,hs,hav⟩ := hlabel m hm
-    rw [pow_mul 2 R 2]
+    rw [pow_mul 2 (278*k) 2]
     exact ⟨hs,hav,hmax.le.trans (Nat.pow_le_pow_left hr _)⟩
   have hsub : A.filter (fun m => m.primeFactorsList.length ≤ 3) ⊆ B := by
     intro m hm
@@ -154,15 +117,7 @@ private theorem extract_count {n k R x : ℕ} {A B : Finset ℕ}
       (Nat.pow_le_pow_left hu.le _)
   have hcost : M ≤ 87 * (B.card : ℚ) := hpay.trans
     (mul_le_mul_of_nonneg_left (by exact_mod_cast card_le_card hsub) (by norm_num))
-  have he : 1 ≤ (139/100:ℚ) * (40*(k:ℚ)) * density S := by
-    simpa only [Nat.cast_mul,Nat.cast_ofNat] using Mertens.euler_lower (by omega : 1000000000 ≤ 40*k)
-  have hq : (x:ℚ) ≤ 4838 * k * B.card := by
-    dsimp only [M] at hcost
-    linarith only [mul_le_mul_of_nonneg_left he (Nat.cast_nonneg x),
-      mul_le_mul_of_nonneg_left hcost (Nat.cast_nonneg k),
-      mul_nonneg (Nat.cast_nonneg (α := ℚ) k) (Nat.cast_nonneg B.card)]
-  exact le_trans (by exact_mod_cast hq : x ≤ 4838*k*B.card)
-    (Nat.mul_le_mul_right _ (by omega))
+  exact count_of_cost (d := 87) hk hlog (by decide) (by exact_mod_cast hcost)
 
 /-- The arithmetic target in one prescribed residue class. -/
 def goodResidue (n a L q r : ℕ) :=
@@ -176,13 +131,18 @@ theorem short_squarefree_P3_mod :
       n^2 ≤ a → a+x*q ≤ n^2+2*n → n^8 ≤ x^11 →
       x ≤ 24 * Nat.log 2 x * (goodResidue n a (x*q) q r).card := by
   obtain ⟨H,h⟩ := adaptive_class_cost
-  refine ⟨threshold H,?_⟩
+  refine ⟨scaleThreshold H 202,?_⟩
   intro n hn a x q r hq hcop ha hx hw
-  obtain ⟨k,R,hk,hl,hlog,hwide,hr,hR⟩ := scales hn hw
-  obtain ⟨A,hA,hroot,hchild⟩ := h k n a x q r hk hl ha hx hwide hq hcop
+  obtain ⟨k,_,hk,hl,hlog,hwide,hr,_⟩ := choose_scale (b := 278) (by decide)
+    (by decide) (by decide) (by decide) (by decide) hn hw
+  obtain ⟨A,hA,hroot,hchild⟩ := h k 202 n a x q r hk (by decide) hl ha hx hwide hq hcop
   have hpos : 0 < x := lt_of_lt_of_le (by positivity) hl
-  have hn1 : 1 ≤ n := lt_of_lt_of_le (by unfold threshold; positivity) hn
-  refine extract_count hk hpos hlog hr hR ?_ ?_ hroot hchild
+  have hn1 : 1 ≤ n := lt_of_lt_of_le (by unfold scaleThreshold; positivity) hn
+  have hrate : (997/1000:ℚ) ≤ 1 - LinearSieve.fee true 202 - 1/10000 := by decide +kernel
+  have hM : 0 ≤ (x:ℚ)*density (through (2^(40*k))) := mul_nonneg (Nat.cast_nonneg x)
+    (density_pos (fun _ hp => (mem_filter.mp hp).2)).le
+  refine extract_count hk hpos hlog hr ?_ ?_
+    ((mul_le_mul_of_nonneg_right hrate hM).trans hroot) ?_
   · intro m hm
     obtain ⟨hI,_,hs,hav⟩ := hA m hm
     obtain ⟨hm1,hm2⟩ := mem_Ioc.mp hI
@@ -191,6 +151,10 @@ theorem short_squarefree_P3_mod :
   · intro m hm hg
     obtain ⟨hI,hmod,_⟩ := hA m hm
     exact mem_filter.mpr ⟨mem_filter.mpr ⟨hI,hg⟩,hmod⟩
+  · intro j p hj hp hu
+    have hu' := hchild (195-5*j) p (by omega) hp hu
+    rw [show 202-(195-5*j) = 7+5*j by omega] at hu'
+    exact hu'
 
 /-- All reduced residues modulo any q with q^11 ≤ n^3 occur in the same
 square window, each on at least n/(24 q ⌊log₂(2n)⌋) rough squarefree P₃s. -/

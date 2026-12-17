@@ -76,18 +76,19 @@ theorem progression_lift {a q : ℕ} (x r z : ℕ) (hq : 0 < q)
 
 /-- Simultaneous adaptive prices on every reduced arithmetic progression
 in a square window. The lower bound charges the complete squarefree loss. -/
-theorem adaptive_class_cost : ∃ H : ℕ, ∀ k n a x q r : ℕ, 1000000000 ≤ k →
-    2^(H+202*k) ≤ x → n^2 ≤ a → a+x*q ≤ n^2+2*n → n ≤ x*2^(76*k) →
+theorem adaptive_class_cost : ∃ H : ℕ, ∀ k s n a x q r : ℕ, 1000000000 ≤ k → 202 ≤ s →
+    2^(H+s*k) ≤ x → n^2 ≤ a → a+x*q ≤ n^2+2*n → n ≤ x*2^(76*k) →
     0 < q → Nat.Coprime r q → ∃ A : Finset ℕ,
     let S := through (2^(40*k))
     let M := (x:ℚ)*density S
     (∀ m ∈ A, m ∈ Ioc a (a+x*q) ∧ m ≡ r [MOD q] ∧ Squarefree m ∧ ∀ p ∈ S, ¬p ∣ m) ∧
-    (997/1000:ℚ)*M ≤ A.card ∧ ∀ j p : ℕ, j ≤ 30 → p.Prime →
-      p ≤ 2^((195-5*j)*k) →
-      ((A.filter (p ∣ ·)).card : ℚ) ≤ sliceRate j * M / p := by
+    (1 - fee true s - 1/10000)*M ≤ A.card ∧ ∀ t p : ℕ, t+2 ≤ s → p.Prime →
+      p ≤ 2^(t*k) →
+      ((A.filter (p ∣ ·)).card : ℚ) ≤ (1+fee false (s-t)) * M / p := by
   obtain ⟨H,h⟩ := adaptive_slice_cost
   refine ⟨H, ?_⟩
-  intro k n a x q r hk hx hlo hhi hn hq hr
+  intro k s n a x q r hk hs0 hx hlo hhi hn hq hr
+  have hs2 := Nat.mul_le_mul_right k hs0
   have hx' : 2^(202*k) ≤ x :=
     (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega)).trans hx
   have hxl : 2 ≤ x :=
@@ -96,9 +97,9 @@ theorem adaptive_class_cost : ∃ H : ℕ, ∀ k n a x q r : ℕ, 1000000000 ≤
     have := Nat.mul_le_mul_right q hxl
     have := Nat.le_self_pow (by decide : 2 ≠ 0) n
     omega
-  have hz : (2:ℕ)^(40*k) ≤ 2^(195*k) := Nat.pow_le_pow_right (by decide) (by omega)
-  obtain ⟨b,f,hf,hs⟩ := progression_lift x r (2^(195*k)) hq hqa hr
-  obtain ⟨hroot,hchild⟩ := h k b x (by omega) hx
+  have hz : (2:ℕ)^(40*k) ≤ 2^(s*k) := Nat.pow_le_pow_right (by decide) (by omega)
+  obtain ⟨b,f,hf,hs⟩ := progression_lift x r (2^(s*k)) hq hqa hr
+  obtain ⟨hroot,hchild⟩ := h k s b x (by omega) (by omega) hx
   let S := through (2^(40*k))
   let L := sift S b (b+x)
   let B := L.image f
@@ -124,12 +125,10 @@ theorem adaptive_class_cost : ∃ H : ℕ, ∀ k n a x q r : ℕ, 1000000000 ≤
     exact ⟨hi,hmod,hsq,hp⟩
   · have hloss := ap_squarefree_loss hk hx' hlo hhi hn hq hr hB
     rw [he] at hloss
-    have hm : 0 ≤ (x:ℚ)*density S := mul_nonneg (Nat.cast_nonneg x)
-      (density_pos (fun _ hp => (mem_filter.mp hp).2)).le
-    dsimp only [A,L,S] at hloss hm ⊢
-    linarith only [hroot,hloss,hm]
-  · intro j p hj hp hu
-    have hle : (195-5*j)*k ≤ 195*k := Nat.mul_le_mul_right k (Nat.sub_le _ _)
+    dsimp only [A,L,S] at hloss ⊢
+    linarith only [hroot,hloss]
+  · intro t p ht hp hu
+    have hle : t*k ≤ s*k := Nat.mul_le_mul_right k (by omega)
     have hP := hu.trans (Nat.pow_le_pow_right (by decide : 0 < 2) hle)
     have hh : A.filter (p ∣ ·) ⊆ (L.filter (p ∣ ·)).image f := by
       intro m hm
@@ -137,8 +136,92 @@ theorem adaptive_class_cost : ∃ H : ℕ, ∀ k n a x q r : ℕ, 1000000000 ≤
       obtain ⟨u,h,rfl⟩ := mem_image.mp (mem_filter.mp hA).1
       have hl' := (hs u (mem_filter.mp h).1).2.2 p hp hP hdiv
       exact mem_image.mpr ⟨u,mem_filter.mpr ⟨h,hl'⟩,rfl⟩
-    refine le_trans ?_ (hchild j p hj hp hu)
+    refine le_trans ?_ (hchild t p ht hp hu)
     exact_mod_cast (card_le_card hh).trans card_image_le
+
+/-- The window threshold for using `s` precision steps with overhead `H`. -/
+def scaleThreshold (H s : ℕ) := 2^(2*(H+s*(1000000000+1000*(H+s))))
+
+/-- Choose one scale for the main sieve, its quotient estimates, and the
+squarefree correction. The available number of positions has logarithm in
+the range [s k, (s + 1/1000) k]; the window index has logarithm below b k. -/
+theorem choose_scale {n x H s b u v : ℕ} (hs : 0 < s) (hv : 0 < v) (hw : v ≤ 2*u)
+    (hmax : (1000*s+1)*v ≤ 1000*b*u) (hb : b ≤ s+76)
+    (hn : scaleThreshold H s ≤ n) (hx : n^u ≤ x^v) :
+    ∃ k T : ℕ, 1000000000 ≤ k ∧ 2^(H+s*k) ≤ x ∧ s*k ≤ Nat.log 2 x ∧
+      n ≤ x * 2^(76*k) ∧ n < 2^(b*k) ∧ x < 2^T ∧ 1000*T ≤ (1000*s+1)*k := by
+  let B := H+s*(1000000000+1000*(H+s))
+  have hl : 2^B ≤ x := by
+    apply (Nat.pow_le_pow_iff_left hv.ne').mp
+    rw [← pow_mul]
+    apply le_trans _ ((Nat.pow_le_pow_left hn u).trans hx)
+    change 2^(B*v) ≤ (2^(2*B))^u
+    rw [← pow_mul, mul_comm 2 B, mul_assoc]
+    exact Nat.pow_le_pow_right (by decide) (Nat.mul_le_mul_left _ hw)
+  let k := (Nat.log 2 x - H)/s
+  have hB : B ≤ Nat.log 2 x := Nat.le_log_of_pow_le (by decide) hl
+  have hk : 1000000000 + 1000*(H+s) ≤ k := by
+    apply (Nat.le_div_iff_mul_le hs).mpr
+    rw [mul_comm]
+    unfold B at hB
+    omega
+  have hp : 0 < x := lt_of_lt_of_le (by positivity) hl
+  have hkl : H+s*k ≤ Nat.log 2 x := by
+    have hm : k*s ≤ Nat.log 2 x-H := Nat.div_mul_le_self _ _
+    rw [mul_comm] at hm
+    unfold B at hB
+    omega
+  let T := H+s*k+s
+  have hku : Nat.log 2 x + 1 ≤ T := by
+    have hm : Nat.log 2 x-H < k*s+s := Nat.lt_div_mul_add hs
+    rw [mul_comm] at hm
+    dsimp [T]
+    omega
+  have ht : 1000*T ≤ (1000*s+1)*k := by
+    dsimp only [T]
+    rw [add_mul,one_mul,mul_assoc]
+    omega
+  have hlo : 2^(H+s*k) ≤ x := Nat.pow_le_of_le_log hp.ne' hkl
+  have hhi : x < 2^T := (Nat.lt_pow_succ_log_self (by decide : 1 < 2) x).trans_le
+    (Nat.pow_le_pow_right (by decide) hku)
+  have hr : n < 2^(b*k) := by
+    apply (Nat.pow_lt_pow_iff_left (by omega : u ≠ 0)).mp
+    apply lt_of_lt_of_le (hx.trans_lt (Nat.pow_lt_pow_left hhi hv.ne'))
+    rw [← pow_mul,← pow_mul]
+    apply Nat.pow_le_pow_right (by decide)
+    apply Nat.le_of_mul_le_mul_left _ (by decide : 0 < 1000)
+    calc
+      _ = 1000*T*v := by ring
+      _ ≤ (1000*s+1)*k*v := Nat.mul_le_mul_right _ ht
+      _ = (1000*s+1)*v*k := by ring
+      _ ≤ 1000*b*u*k := Nat.mul_le_mul_right _ hmax
+      _ = _ := by ring
+  refine ⟨k,T,by omega,hlo,by omega,?_,hr,hhi,ht⟩
+  apply hr.le.trans
+  refine le_trans ?_ (Nat.mul_le_mul_right (2^(76*k)) hlo)
+  rw [← pow_add]
+  have hbk := Nat.mul_le_mul_right k hb
+  rw [add_mul] at hbk
+  exact Nat.pow_le_pow_right (by decide) (by omega)
+
+/-- Turn a lower count relative to the sieve density into an absolute count. -/
+theorem count_of_cost {s k x d c : ℕ} {B : Finset ℕ}
+    (hk : 1000000000 ≤ k) (hlog : s*k ≤ Nat.log 2 x)
+    (hd : 139*40*d ≤ 100*c*s)
+    (hcost : (x:ℚ)*density (through (2^(40*k))) ≤ d * (B.card : ℚ)) :
+    x ≤ c * Nat.log 2 x * B.card := by
+  have he : 1 ≤ (139/100:ℚ) * (40*(k:ℚ)) * density (through (2^(40*k))) := by
+    simpa only [Nat.cast_mul,Nat.cast_ofNat] using
+      Mertens.euler_lower (by omega : 1000000000 ≤ 40*k)
+  have hq : (100:ℚ)*x ≤ 139*40*d*k*B.card := by
+    linarith only [mul_le_mul_of_nonneg_left he (Nat.cast_nonneg x),
+      mul_le_mul_of_nonneg_left hcost (Nat.cast_nonneg k)]
+  apply Nat.le_of_mul_le_mul_left _ (by decide : 0 < 100)
+  calc
+    _ ≤ 139*40*d*k*B.card := by exact_mod_cast hq
+    _ ≤ 100*c*s*k*B.card := Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ hd)
+    _ = 100 * (c * (s*k) * B.card) := by ring
+    _ ≤ _ := Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ hlog))
 
 end Legendre.LinearSieve
 
