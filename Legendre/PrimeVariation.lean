@@ -99,8 +99,8 @@ private lemma flow_sparse (g : ℕ) {D : ℕ} (hd : 0 < D) (S : Finset ℕ) (N :
     (by norm_num)
 
 private lemma sparse_mask (g : ℕ) {D : ℕ} (hd : 0 < D) (S : Finset ℕ) :
-    Sparse (flow g D S) 2 D := by
-  refine ⟨⟨by norm_num,?_,fun N => (flow_prefix g hd S N).trans (by norm_num)⟩,flow_sparse g hd S⟩
+    Narrow (flow g D S) 2 D := by
+  refine ⟨⟨⟨by norm_num,?_⟩,fun N => (flow_prefix g hd S N).trans (by norm_num)⟩,flow_sparse g hd S⟩
   intro i
   have ht := (abs_sub _ _).trans (add_le_add (flow_prefix g hd S (i+1)) (flow_prefix g hd S i))
   rw [sum_range_succ,add_sub_cancel_left] at ht
@@ -133,13 +133,13 @@ private lemma flow_drop (g : ℕ) {X Y D : ℕ} (hd : 0 < D) :
   rw [he a (mem_Ico.mpr ⟨hl,by omega⟩),he _ (mem_Ico.mpr ⟨by omega,by omega⟩)]
   rfl
 
-private lemma prime_cells {X Y k M D g : ℕ} (hg : 0 < g) (hd : 0 < D)
+theorem prime_cells {X Y k M g : ℕ} (hg : 0 < g) {w : ℕ → ℚ}
+    (hs : Supported w (g*X) (g*Y))
     (hx : 2^k < X^2) (hy : Y^2 ≤ M) :
     (∑ p ∈ Ioc (2^k) M with p.Prime,
-      mark (flow g D (Ico (g*X) (g*Y-D))) g p/p) =
-      ∑ n ∈ Ico (g*X) (g*Y), flow g D (Ico (g*X) (g*Y-D)) n * cellMass g n := by
+      mark w g p/p) = ∑ n ∈ Ico (g*X) (g*Y), w n * cellMass g n := by
   have hx' : 0 < g*X := Nat.mul_pos hg (Nat.pos_of_ne_zero fun h => by simp [h] at hx)
-  rw [by_cells hg hx' (flow_supported g hd)]
+  rw [by_cells hg hx' hs]
   refine sum_congr rfl fun n hn => ?_
   obtain ⟨hl,hu⟩ := mem_Ico.mp hn
   have he : {m ∈ cell g n | m ∈ (Ioc (2^k) M).filter Nat.Prime} = cellPrimes g n := by
@@ -171,9 +171,14 @@ theorem total_drop {ε : ℚ} {D r A s t g : ℕ}
     omega
   have hx : 2^(2^r) < X^2 :=
     (Nat.pow_lt_pow_right (by decide : 1 < 2) hk).trans_le (Nat.le_self_pow (by decide) _)
-  have hh := prime_mask (sparse_mask g hD (Ico (g*X) (g*Y-D))) hg hg' hD hD' hA hl hr ht ht' he h₁
-    (by norm_num; exact h₂) (flow_supported g hD)
-  rw [prime_cells hg hD hx (strip_endpoint ht'),flow_drop g hD] at hh
+  have hw := sparse_mask g hD (Ico (g*X) (g*Y-D))
+  have hs : Supported (flow g D (Ico (g*X) (g*Y-D))) (g*X) (g*Y) := flow_supported g hD
+  have hb : (2:ℚ) ≤ 2*2^(2^r:ℕ) := le_mul_of_one_le_right (by norm_num)
+    (one_le_pow₀ (by norm_num))
+  have hh := prime_mask hw.sparse (r:=r)
+    ⟨⟨by positivity,fun n => (hw.bounded n).trans hb⟩,fun n => (hw.prefix_bound n).trans hb⟩
+    hg hg' hD hD' hA hl hr ht ht' he h₁ (by norm_num; exact h₂) hs
+  rw [prime_cells hg hs hx (strip_endpoint ht'),flow_drop g hD] at hh
   exact (div_le_iff₀ (by exact_mod_cast hD : (0:ℚ)<D)).mp
     (((le_abs_self _).trans hh).trans_eq (by ring))
 

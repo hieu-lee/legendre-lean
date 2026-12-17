@@ -103,4 +103,18 @@ theorem card_partition {g n : ℕ} (hg : 0 < g) (hn : 0 < n) :
     (∑ i ∈ Ico (g*n) (g*(n+1)), (cellPrimes g i).card) = (windowPrimes n).card := by
   simpa only [sum_const,smul_eq_mul,mul_one] using sum_partition (fun _ => (1:ℕ)) hg hn
 
+/-- Sum over a union of consecutive equal-length blocks. -/
+theorem partition_cost {M : Type*} [AddCommMonoid M] (f : ℕ → M) (g a b : ℕ) :
+    (∑ n ∈ Ico a b, ∑ i ∈ Ico (g*n) (g*(n+1)), f i) =
+      ∑ i ∈ Ico (g*a) (g*b), f i := by
+  rcases le_total b a with h|h
+  · rw [Ico_eq_empty_of_le h,Ico_eq_empty_of_le (Nat.mul_le_mul_left _ h),
+      sum_empty,sum_empty]
+  induction b,h using Nat.le_induction with
+  | base => simp
+  | succ b hb ih =>
+    rw [sum_Ico_succ_top hb,ih]
+    exact sum_Ico_consecutive f (Nat.mul_le_mul_left g hb)
+      (Nat.mul_le_mul_left g (Nat.le_succ b))
+
 end Legendre.Oscillation

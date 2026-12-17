@@ -170,6 +170,50 @@ $k$ primes in **each** of the next $M$ windows, starting at $n$.
    The two displayed bounds follow: when $gy\ge8x$ one has
    $M\ge1$, so $M+2\le3M$.
 
+## Near-complete occupancy of much longer tiles
+
+[LongTiles](../Legendre/LongTiles.lean), `long_tiles`, trades a small
+fraction of exceptions inside a tile for much greater length. For every
+$t$ with $L=\lfloor\log_2 t\rfloor\ge4096$ there is an integer $u$ satisfying
+
+$$L\le u\le t-12,\qquad t\le 2^{200}u^2 L^{14}.$$
+
+Put $H=2^u$. Outside at most $t/L$ exponents $j\in[t,2t)$, partition
+$[x,2x)$, $x=2^j$, into its $x/H$ disjoint aligned tiles of $H$ indices.
+**More than one quarter of these tiles** each have at most $H/L$ rows
+failing
+
+$$W_n\ge \frac{x}{3(j+2)}.$$
+
+Thus a single length $H\ge 2^{\sqrt{t}/(2^{100}L^7)}$ works throughout
+the strip. The near-full proportion is **within qualifying tiles**, not
+across a whole band. This is different from the uninterrupted runs above.
+
+### Multiscale proof
+
+* Put $a_n=\sum_{p\in(n^2,(n+1)^2)}1/p$ over primes. For a tile $I$ let
+  $E(I)=\sum_{n\in I}|a_n-\overline a_I|$. On joining adjacent length-$b$
+  halves $I_0,I_1$, the increase over $E(I_0)+E(I_1)$ is at most the
+  absolute difference between the two **sums** of $a_n$.
+* [PrimeTiles](../Legendre/PrimeTiles.lean) gives each half a constant
+  sign, positive on the larger sum and negative on the smaller. These
+  masks have partial sums bounded by $2b$ and total variation on a
+  prefix of $M$ rows bounded by $2M/b$. In [the correlation estimate](../Legendre/Oscillation.lean),
+  the factor $b$ in one bound cancels the factor $1/b$ in the other.
+  A single prime-mask estimate thus pays for every pair of halves at
+  the chosen scale, without a factor proportional to the tile length.
+* Iterate over $b=1,2,\ldots,2^{u-1}$ by doubling. The singleton
+  deviations are zero. [PrimeScales](../Legendre/PrimeScales.lean)
+  bounds the sum of the final $E(I)$ over all tiles and all bands
+  by $1/(3\cdot10^8 L^2)$.
+* In a nonqualifying tile, pair a prime-rich anchor with any poor row.
+  Since $4096H\le x$, at least one of the two reciprocal masses differs
+  from the tile mean by at least $1/(2000x(j+2))$. Either every anchor
+  pays that much or all the poor rows do. There are more than $H/L$
+  poor rows, so the resulting cost controls the anchor count up to a
+  factor of $L$. The anchor lower bound and the strip budget give the
+  announced counts.
+
 This is a finite Lean proof, not a priority claim. In the analytic
 literature, [Bazzanella, Theorem 1 (2000)](https://doi.org/10.1007/s000130050469)
 gives the expected prime count outside an exceptional set of square

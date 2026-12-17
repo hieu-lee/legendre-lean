@@ -63,6 +63,9 @@ import Legendre.Million
 #print axioms Legendre.Oscillation.almost_all_bands
 #print axioms Legendre.Oscillation.power_runs
 #print axioms Legendre.Oscillation.consecutive_many_primes
+#print axioms Legendre.Oscillation.tile_bound
+#print axioms Legendre.Oscillation.calibrated_tiles
+#print axioms Legendre.Oscillation.long_tiles
 #print axioms Legendre.Profiles.square_mass
 #print axioms Legendre.Profiles.prime_rich_fourteenth
 #print axioms Legendre.Profiles.rich_fourteenth_density

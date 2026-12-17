@@ -91,6 +91,14 @@ upload, while protected-`master` status checks control what can land.
   guaranteed resolution inside a single square window. Runs can overlap,
   and the exceptional **exponents** may depend on the choice of `g,K`.
   See [the proof](docs/prime-rich-windows.md#consecutive-runs-on-almost-all-dyadic-scales).
+- **Long disjoint tiles with very few exceptions.** For the same
+  `t,L`, choose `u` with `L ≤ u ≤ t−12` and `t ≤ 2^200 u² L^14`.
+  Except for at most `t/L` exponents `j ∈ [t,2t)`, split `[x,2x)`,
+  `x=2^j`, into aligned tiles of `H=2^u` windows. More than one
+  quarter of the tiles each have at most `H/L` windows below
+  `x/(3(j+2))` primes. Unlike the preceding runs, these much
+  longer tiles allow exceptions within each tile.
+  See [the multiscale proof](docs/prime-rich-windows.md#near-complete-occupancy-of-much-longer-tiles).
 - `BandDensity` proves that at least one in 18 windows in every index
   block `[x, 2x)` contains at least `x / (4(⌊log₂ x⌋ + 2))` primes.
   The fraction exceeds 1/11 for `x ≥ 4096`. For `L = ⌊log₂ x⌋ + 2 ≥ 4096`

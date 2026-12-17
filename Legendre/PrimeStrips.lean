@@ -114,7 +114,7 @@ private lemma discarded {r j q : ℕ} (hq : q ∈ cofactors (2^r) (4^(j+1))) :
 private def approximate (w : ℕ → ℚ) (g r q : ℕ) :=
   front w g (stage r (Nat.log 4 (q-1)) 4) q
 
-private lemma profile_gap {w : ℕ → ℚ} {K ε : ℚ} (hw : Balanced w K) (g : ℕ) {r q M : ℕ}
+private lemma profile_gap {w : ℕ → ℚ} {K ε : ℚ} (hw : Bounded w K) (g : ℕ) {r q M : ℕ}
     (hε : K*(29+6*r) ≤ ε*2^r) (hq : q ∈ cofactors (2^r) M) :
     |profile w g (multipliers (2^r) q) q| ≤ |approximate w g r q| + ε := by
   let j := Nat.log 4 (q-1)
@@ -430,7 +430,7 @@ theorem cofactor_bound {w : ℕ → ℚ} {K ε : ℚ} {D : ℕ} (hw : Sparse w K
     exact (total_energy hw hg hg' hD' hA (by omega) hr).trans (h₂.trans_eq (by ring))
   have ht (q : ℕ) (hq : q ∈ S) :
       |profile w g (multipliers (2^r) q) q| ≤ 2*ε + (approximate w g r q)^2/ε := by
-    have hh := profile_gap hw.toBalanced g h₁ hq
+    have hh := profile_gap hw.toBounded g h₁ hq
     have hb : |approximate w g r q| ≤ ε + (approximate w g r q)^2/ε := by
       rw [← sub_le_iff_le_add',le_div_iff₀ he]
       nlinarith only [sq_nonneg (|approximate w g r q|-ε),sq_abs (approximate w g r q),

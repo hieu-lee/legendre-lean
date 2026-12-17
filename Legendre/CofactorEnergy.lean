@@ -106,7 +106,7 @@ private lemma kernel_symm (u T g : ℕ) (w : ℕ → ℚ) (r p : ℕ) :
   exact sum_congr rfl fun _ _ => congrArg (_ * ·) (mul_comm _ _)
 
 private lemma kernel_bound {w : ℕ → ℚ} {K : ℚ} {D : ℕ} (hw : Sparse w K D) {u T p r g : ℕ} (hg : 0 < g)
-    (hu : 4 ≤ u) (hT : 0 < T) (hD : D ≤ T) (hp : 0 < p) (hpr : p ≤ r) :
+    (hu : 4 ≤ u) (hT : 0 < T) (hp : 0 < p) (hpr : p ≤ r) :
     (D:ℚ)*|kernel u T g w r p| ≤
       744*K^2*T^2*(p.sqrt:ℚ)/((u:ℚ)*r.sqrt) + 31*K^2*g*D*4^u*r.sqrt*T := by
   have hr := hp.trans_le hpr
@@ -125,7 +125,7 @@ private lemma kernel_bound {w : ℕ → ℚ} {K : ℚ} {D : ℕ} (hw : Sparse w 
     rw [mul_pow]
     exact Nat.mul_le_mul_left _ (Nat.sqrt_le' r)
   have hf := correlation hw (show (0:ℚ) ≤ 1/mass (2^u) by positivity) h₂
-    (majorant_bias hu) hD (Nat.mul_pos hg (root_pos hp))
+    (majorant_bias hu) (Nat.mul_pos hg (root_pos hp))
     (Nat.mul_le_mul_left g (Nat.sqrt_le_sqrt hpr)) hT (scale p hp) hlo (scale r hr)
   have hmain : (D:ℚ)*|kernel u T g w r p| ≤
       372*K^2*(1/mass (2^u))*T^2*(p.sqrt:ℚ)/r.sqrt + 31*K^2*g*D*4^u*r.sqrt*T := by
@@ -159,15 +159,11 @@ private lemma row_bound {w : ℕ → ℚ} {K : ℚ} {D : ℕ} (hw : Sparse w K D
   let B := 31*K^2*g*D*4^u*r.sqrt*T
   have ha : 0 ≤ A := by unfold A; positivity
   have hb : 0 ≤ B := by unfold B; positivity
-  have hD : D ≤ T := (Nat.le_mul_of_pos_left D (show 0 < 4^u*r.sqrt*u*k*g by
-    have := root_pos hr
-    have : 0 < u := by omega
-    positivity)).trans hcut
   have hh : (D:ℚ)*(∑ p ∈ P, |kernel u T g w r p|/p) ≤
       A*(∑ p ∈ P, (p.sqrt:ℚ)/p) + B*size P := by
     rw [size,mul_sum,mul_sum,mul_sum,← sum_add_distrib]
     refine sum_le_sum fun p hp => ?_
-    have hl := kernel_bound hw hg hu hT hD (hP p hp).1.pos (hP p hp).2.2
+    have hl := kernel_bound hw hg hu hT (hP p hp).1.pos (hP p hp).2.2
     rw [← mul_div_assoc]
     exact (div_le_div_of_nonneg_right hl (Nat.cast_nonneg _)).trans_eq (by unfold A B; ring)
   rw [mul_assoc ((u:ℚ)*k) (D:ℚ)]
