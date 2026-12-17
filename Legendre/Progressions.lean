@@ -196,8 +196,8 @@ theorem recurring_rich_progressions (s : ℕ) (hs : 0 < s) :
   obtain ⟨d,hd,h⟩ := rich_progressions_per_band hs hr
   exact ⟨d,hd,r,le_max_left _ _,h⟩
 
-private lemma rich_many {r k n c : ℕ} (hr : 2*c*k+4 ≤ r)
-    (hn : n ∈ Chebyshev.richBlock (2^r) (2*2^r) c) :
+private lemma rich_many {r k n c y : ℕ} (hr : 2*c*k+4 ≤ r)
+    (hn : n ∈ Chebyshev.richBlock (2^r) y c) :
     k < (windowPrimes n).card := by
   have hs : ∀ j : ℕ, 4 ≤ j → j ^ 2 ≤ 2 ^ j := by
     intro j hj
@@ -233,33 +233,47 @@ theorem fixed_step_many_primes :
   exact ⟨n, ((le_max_left _ _).trans hr).trans_lt (Nat.lt_two_pow_self.trans_le hnr),
     rich_many (c := 4) hrk ha, rich_many (c := 4) hrk hb, rich_many (c := 4) hrk hc⟩
 
-/-- For every step scale, a single spacing from its first four multiples
-recurs with positive proportion in arbitrarily high dyadic bands. -/
-theorem recurring_rich_pairs (s : ℕ) :
-    ∃ d ∈ Ioc 0 4, ∀ N : ℕ, ∃ r : ℕ, N ≤ r ∧
-      2^r < 10000 * (richPairs (2^r) 25 (s*d)).card := by
+private lemma recurring_pairs {s B C Y : ℕ}
+    (h : ∀ {x : ℕ}, C*s ≤ x → 4096 ≤ Nat.log 2 x + 2 →
+      ∃ d ∈ Ioc 0 B, x < C * (richPairs x (Y*x) 25 (s*d)).card) :
+    ∃ d ∈ Ioc 0 B, ∀ N : ℕ, ∃ r : ℕ, N ≤ r ∧
+      2^r < C * (richPairs (2^r) (Y*2^r) 25 (s*d)).card := by
   apply fixed_multiplier
   intro N
-  let r := max N (max 4096 (8000*s))
-  have hr : 8000*s ≤ 2^r :=
+  let r := max N (max 4096 (C*s))
+  have hr : C*s ≤ 2^r :=
     ((le_max_right _ _).trans (le_max_right _ _)).trans (Nat.lt_two_pow_self.le)
   have hl : 4096 ≤ Nat.log 2 (2^r) + 2 := by
     rw [Nat.log_pow (by decide : 1 < 2)]
     unfold r
     omega
-  obtain ⟨d,hd,h⟩ := close_pairs_per_band hr hl
+  obtain ⟨d,hd,h⟩ := h hr hl
   exact ⟨d,hd,r,le_max_left _ _,h⟩
 
-/-- There is a fixed positive multiple of `s`, at most `4s`, for which
+/-- For every step scale, a single spacing from its first three multiples
+recurs with positive proportion in arbitrarily high dyadic bands. -/
+theorem recurring_rich_pairs (s : ℕ) :
+    ∃ d ∈ Ioc 0 3, ∀ N : ℕ, ∃ r : ℕ, N ≤ r ∧
+      2^r < 100 * (richPairs (2^r) (2*2^r) 25 (s*d)).card :=
+  recurring_pairs close_pairs_per_band
+
+/-- On widening the block to five dyadic bands, a single one of the first
+two spacings suffices, again chosen before the requested height. -/
+theorem recurring_two_spacings (s : ℕ) :
+    ∃ d ∈ Ioc 0 2, ∀ N : ℕ, ∃ r : ℕ, N ≤ r ∧
+      2^r < 200 * (richPairs (2^r) (32*2^r) 25 (s*d)).card :=
+  recurring_pairs two_spacings
+
+/-- There is a fixed positive multiple of `s`, at most `2s`, for which
 both square windows contain arbitrarily many primes, arbitrarily far out.
-For `s=1` the fixed gap between their indices is at most four. -/
+For `s=1` the fixed gap between their indices is at most two. -/
 theorem bounded_step_many_primes (s : ℕ) (hs : 0 < s) :
-    ∃ d : ℕ, 0 < d ∧ s ∣ d ∧ d ≤ 4*s ∧ ∀ N k : ℕ, ∃ n : ℕ, N < n ∧
+    ∃ d : ℕ, 0 < d ∧ s ∣ d ∧ d ≤ 2*s ∧ ∀ N k : ℕ, ∃ n : ℕ, N < n ∧
       k < (windowPrimes n).card ∧ k < (windowPrimes (n+d)).card := by
-  obtain ⟨d,hd,h⟩ := recurring_rich_pairs s
-  obtain ⟨hd0,hd4⟩ := mem_Ioc.mp hd
+  obtain ⟨d,hd,h⟩ := recurring_two_spacings s
+  obtain ⟨hd0,hd2⟩ := mem_Ioc.mp hd
   refine ⟨s*d, Nat.mul_pos hs hd0, dvd_mul_right _ _,
-    (Nat.mul_le_mul_left s hd4).trans_eq (Nat.mul_comm _ _), ?_⟩
+    (Nat.mul_le_mul_left s hd2).trans_eq (Nat.mul_comm _ _), ?_⟩
   intro N k
   obtain ⟨r, hr, hc⟩ := h (max N (50*k+4))
   have hn := Nat.pos_of_mul_pos_left (lt_of_le_of_lt (Nat.zero_le _) hc)

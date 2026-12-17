@@ -113,33 +113,38 @@ theorem main_pos {n : ℕ} (hn : 0 < n) (k : ℕ) : 0 < main n k :=
 def feeOK (n k b : ℕ) (D : ℚ) : Prop :=
   ((∑ m ∈ clean n (2^k), loss k b m : ℕ) : ℚ) ≤ D * main n k
 
-/-- Existence from a calibrated mass, upper factor count and charge. -/
-theorem select {n k b R r : ℕ} {L D : ℚ}
+/-- Surviving squarefree labels with at most three prime factors. -/
+def selected (n k : ℕ) :=
+  (clean n (2^k)).filter (fun m => m.primeFactorsList.length ≤ 3)
+
+/-- Convert a surplus in the logarithmic charge into a lower count. -/
+theorem select {n k b R : ℕ} {L D δ : ℚ}
     (hn : 0 < n) (hr : (n+1)^2 ≤ 2^R) (hl : lowerOK n k L)
-    (hbill : feeOK n k b D)
-    (hr' : R ≤ (r+1)*b) (hs : D < L*(((r:ℚ)+1)*b - (R:ℚ))) :
-    ∃ m ∈ clean n (2^k), m.primeFactorsList.length ≤ r := by
-  by_contra h
-  have high : ∀ m ∈ clean n (2^k), (r+1)*b ≤ loss k b m + R := by
+    (hbill : feeOK n k b D) (hr' : R < 4*b)
+    (hs : D ≤ (L-δ)*(4*(b:ℚ) - (R:ℚ))) :
+    δ*main n k ≤ ((selected n k).card:ℚ) := by
+  let A := clean n (2^k)
+  let B := A.filter (fun m => ¬m.primeFactorsList.length ≤ 3)
+  have hc : (4*b-R)*B.card ≤ ∑ m ∈ A, loss k b m := by
+    refine excess (R := R) (by omega) ?_
     intro m hm
     obtain ⟨hm1,hm2⟩ := mem_filter.mp hm
     obtain ⟨hi,havoid⟩ := mem_filter.mp hm1
-    have hmle : m ≤ 2^R := (mem_Ioc.mp hi).2.trans
-      ((by nlinarith : n^2 + 2*n ≤ (n+1)^2).trans hr)
-    have hbad : r+1 ≤ m.primeFactorsList.length :=
-      lt_of_not_ge (fun he => h ⟨m,hm,he⟩)
-    exact bad_cost hm2 havoid hmle hbad
-  have h1 := sum_le_sum high
-  rw [sum_add_distrib, sum_const, sum_const, smul_eq_mul, smul_eq_mul] at h1
-  have h2 : ((clean n (2^k)).card:ℚ)*(((r:ℚ)+1)*b) ≤
-      ((∑ m ∈ clean n (2^k), loss k b m : ℕ) : ℚ) + (clean n (2^k)).card * (R:ℚ) := by
-    exact_mod_cast h1
-  have h3 := main_pos hn k
-  unfold feeOK at hbill
-  have hr0 : (R:ℚ) ≤ ((r:ℚ)+1)*b := by exact_mod_cast hr'
-  unfold lowerOK at hl
-  linarith only [h2,hbill,mul_lt_mul_of_pos_right hs h3,
-    mul_le_mul_of_nonneg_right hl (sub_nonneg.mpr hr0)]
+    exact ⟨hm2,havoid,(mem_Ioc.mp hi).2.trans
+      ((by nlinarith : n^2 + 2*n ≤ (n+1)^2).trans hr)⟩
+  have hc' : (4*(b:ℚ)-R)*B.card ≤ ((∑ m ∈ A,loss k b m : ℕ):ℚ) := by
+    have hh := Nat.cast_le (α := ℚ) |>.mpr hc
+    rw [Nat.cast_mul,Nat.cast_sub hr'.le,Nat.cast_mul,Nat.cast_ofNat] at hh
+    exact hh
+  have he : ((selected n k).card:ℚ)+B.card = (A.card:ℚ) := by
+    exact_mod_cast card_filter_add_card_filter_not (s:=A) (fun m => m.primeFactorsList.length ≤ 3)
+  have hc0 : 0 < 4*(b:ℚ)-R := sub_pos.mpr (by exact_mod_cast hr')
+  have hbad : (B.card:ℚ) ≤ (L-δ)*main n k := by
+    apply le_of_mul_le_mul_left _ hc0
+    exact (hc'.trans hbill).trans
+      ((mul_le_mul_of_nonneg_right hs (main_pos hn k).le).trans_eq (by ring))
+  have hl' : L*main n k ≤ (A.card:ℚ) := hl
+  linarith only [he,hl',hbad]
 
 /-- Remove the repeated-prime losses from a lower sieve bound. -/
 theorem to_clean {n k : ℕ} {L V δ : ℚ} (hk : 1 ≤ k)

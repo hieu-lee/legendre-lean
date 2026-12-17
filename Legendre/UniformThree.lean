@@ -1,76 +1,108 @@
 import Legendre.TripleAbel
 import Legendre.TripleBudget
 
-/-! # A squarefree three-almost-prime in every square window -/
+/-! # Explicit counts of squarefree three-almost-primes in every square window
+
+After the existing small prime certificates end, the same charge
+argument gives a quantitative result: at least n/(8⌊log₂ n⌋)
+squarefree labels have at most three prime factors, each greater
+than the eighth root of n.
+-/
 namespace Legendre.Triple
 open Finset Rough Repeated WeightedShell WeightedLabels Profile Block
 
-private theorem density_floor {k : ℕ} (hk : 16 ≤ k) :
-    (1000:ℚ) ≤ 2^k*density (through (2^k)) := by
-  have h := Level.ratio (by decide : 10 ≤ 16)
-  have h0 := euler_small.2.2.2
-  have hh : (1000:ℚ) ≤ 2^16*density (through (2^16)) := by
-    norm_num at h ⊢
-    linarith only [h,h0]
-  have h1 := density_growth (Nat.pow_le_pow_right (by decide : 0 < 2) hk)
-  push_cast at h1
-  exact hh.trans h1
+/-- All qualifying integers in the open square window. -/
+def good (n : ℕ) :=
+  (Ioo (n^2) ((n+1)^2)).filter (fun m =>
+    Squarefree m ∧ n < m.minFac^8 ∧ m.primeFactorsList.length ≤ 3)
 
-private theorem clean_estimate {n t l : ℕ} (hl : 25 ≤ l) (ht : 10*l ≤ t+10)
-    (hn : 2^t ≤ n) : lowerOK n (l+1) (978/1000) := by
-  have hsize : 16*(2^(l+1))^3 ≤ n := by
-    refine le_trans ?_ ((Nat.pow_le_pow_right (by decide : 0 < 2)
-      (by omega : 4+(l+1)*3 ≤ t)).trans hn)
-    rw [pow_add (2:ℕ) 4, pow_mul]
-    exact le_rfl
-  have hx : (2:ℚ)^(t+1) ≤ 2*n := by
-    have hh : 2^(t+1) ≤ 2*n := by rw [pow_succ,mul_comm]; exact Nat.mul_le_mul_left _ hn
-    exact_mod_cast hh
-  have h1 := (signed (by omega : 10 ≤ l+1) (t+1) _ _ _ (by omega)
-    (aligned_square n) hx).2
-  rw [discrepancy,Nat.cast_add_one,Nat.cast_add_one,add_sub_cancel_right] at h1
-  have hl' : (25:ℚ) ≤ l := by exact_mod_cast hl
-  have ht' : 10*(l:ℚ) ≤ t+10 := by exact_mod_cast ht
-  have hs : (32:ℚ)/5 ≤ (t+1)/(3/2*(l:ℚ)) :=
-    (le_div_iff₀ (by linarith)).mpr (by linarith)
-  have h2 := (lower_anti (by norm_num : (0:ℚ) < 32/5) hs).trans
-    (by decide +kernel : lower (32/5) ≤ 21/1000)
+private theorem subset_good {n t k : ℕ} (hn : 1 ≤ n) (hu : n < 2^(t+1)) (hk : t < 8*k) :
+    selected n k ⊆ good n := by
+  intro m hm
+  obtain ⟨hs,hf⟩ := mem_filter.mp hm
+  obtain ⟨hs,hsq⟩ := mem_filter.mp hs
+  obtain ⟨hi,havoid⟩ := mem_filter.mp hs
+  obtain ⟨lo,hi⟩ := mem_Ioc.mp hi
+  have hp := Nat.minFac_prime (by nlinarith : m ≠ 1)
+  have hl : 2^k < m.minFac := by
+    by_contra! hle
+    exact havoid m.minFac (mem_filter.mpr ⟨mem_Ioc.mpr ⟨hp.pos,hle⟩,hp⟩) (Nat.minFac_dvd m)
+  have hsize : n < (2^k)^8 := by
+    rw [← pow_mul, mul_comm k]
+    exact hu.trans_le (Nat.pow_le_pow_right (by decide) hk)
+  exact mem_filter.mpr ⟨mem_Ioo.mpr ⟨lo,by nlinarith⟩,hsq,
+    hsize.trans_le (Nat.pow_le_pow_left hl.le _),hf⟩
+
+private theorem to_count {n t k : ℕ} {δ : ℚ} (hn : 1 ≤ n)
+    (hu : n < 2^(t+1)) (hk : t < 8*k)
+    (hδ : 1 ≤ 16*(t:ℚ)*δ*density (through (2^k)))
+    (hs : δ*main n k ≤ ((selected n k).card:ℚ)) :
+    n ≤ 8*t*(good n).card := by
+  have he : δ*main n k ≤ ((good n).card:ℚ) :=
+    hs.trans (by exact_mod_cast card_le_card (subset_good hn hu hk))
+  have h : (n:ℚ) ≤ 8*t*(good n).card := by
+    unfold main at he
+    linarith only [mul_le_mul_of_nonneg_right hδ (Nat.cast_nonneg n),
+      mul_le_mul_of_nonneg_left he (Nat.cast_nonneg t)]
+  exact_mod_cast h
+
+private theorem block_count {n t k b e : ℕ} (h : valid k b e) (hb : b ≤ t) (he : t ≤ e)
+    (hn : 2^t ≤ n) (hu : n < 2^(t+1)) : n ≤ 8*t*(good n).card := by
+  obtain ⟨hs,_,hk,hr,hδ,hp⟩ := h
   have hn0 := lt_of_lt_of_le (by positivity : 0 < 2^t) hn
-  have h3 := mul_le_mul_of_nonneg_right h2 (main_pos hn0 (l+1)).le
-  have h4 : (1-21/1000)*main n (l+1) ≤ (pool n (l+1)).card := by
-    unfold main pool at *
-    linarith only [h1,h3]
-  exact to_clean (by omega) hsize (density_floor (by omega)) h4 (by norm_num) (by norm_num)
+  have hn' := (Nat.pow_le_pow_right (by decide : 0 < 2) hb).trans hn
+  have hr' : (n+1)^2 ≤ 2^(2*(e+1)) := by
+    rw [mul_comm 2,pow_mul]
+    exact Nat.pow_le_pow_left (hu.trans_le (Nat.pow_le_pow_right (by decide)
+      (Nat.succ_le_succ he))) 2
+  refine to_count (δ := reserve k / 1000) hn0 hu (he.trans_lt hk) ?_
+    (select hn0 hr' (root hn' hs) (bill hs hn') hr ?_)
+  · have hh : (62500:ℚ) ≤ t*(base k:ℚ)*reserve k := by
+      exact_mod_cast hδ.trans (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ hb))
+    linarith only [hh,mul_le_mul_of_nonneg_left (base_le hs)
+      (by positivity : 0 ≤ (t:ℚ)*reserve k)]
+  · have hq : (total k b:ℚ) + 5*reserve k*((4*b-2*(e+1):ℕ):ℚ) ≤
+        5*(gain k:ℚ)*((4*b-2*(e+1):ℕ):ℚ) := by exact_mod_cast hp
+    rw [Nat.cast_sub hr.le] at hq
+    push_cast at hq ⊢
+    linarith only [hq]
 
-private theorem extract {n t l : ℕ} (hl : 25 ≤ l) (ht : 10*l ≤ t+10) (hu : t ≤ 10*l)
-    (hn : 2^t ≤ n) (hn' : n < 2^(t+1)) :
-    ∃ m ∈ clean n (2^(l+1)), m.primeFactorsList.length ≤ 3 := by
+private theorem large_count {n t l : ℕ} (hl : 40 ≤ l) (ht : 8*l ≤ t) (ht' : t ≤ 8*l+7)
+    (hn : 2^t ≤ n) (hu : n < 2^(t+1)) : n ≤ 8*t*(good n).card := by
   have hn0 := lt_of_lt_of_le (by positivity : 0 < 2^t) hn
   have hr : (n+1)^2 ≤ 2^(2*(t+1)) := by
     rw [mul_comm 2,pow_mul]
-    exact Nat.pow_le_pow_left hn' 2
-  exact select (r := 3) hn0 hr (clean_estimate hl ht hn) (charge (by omega : 9 ≤ l) hu hn)
-    (by omega) (by push_cast; convert profit hl ht hu using 1; norm_num)
-
-private theorem block_extract {n k b e : ℕ} (h : valid k b e)
-    (hn : 2^b ≤ n) (hu : n < 2^(e+1)) :
-    ∃ m ∈ clean n (2^k), m.primeFactorsList.length ≤ 3 := by
-  obtain ⟨hs,_,_,hr,hp⟩ := h
-  have hn0 := lt_of_lt_of_le (by positivity : 0 < 2^b) hn
-  have hr' : (n+1)^2 ≤ 2^(2*(e+1)) := by
-    rw [mul_comm 2,pow_mul]
     exact Nat.pow_le_pow_left hu 2
-  refine select (r := 3) hn0 hr' (root hn hs) (bill hs hn) hr ?_
-  have hq : (total k b:ℚ) < 5*(gain k:ℚ)*((4*b-2*(e+1):ℕ):ℚ) := by
-    exact_mod_cast hp
-  rw [Nat.cast_sub hr] at hq
-  push_cast at hq ⊢
-  linarith only [hq]
+  have hL := root_large hn (by omega : 8 ≤ l+1) (by omega)
+  rw [show gain (l+1) = 962 by unfold gain; split_ifs <;> omega] at hL
+  refine to_count (δ := 12/1000) (k := l+1) hn0 hu (by omega) ?_
+    (select hn0 hr hL (charge hl ht' hn) (by omega) ?_)
+  · have h0 := scale_floor (by omega : 7 ≤ l+1)
+    rw [Nat.cast_add_one,add_sub_cancel_right] at h0
+    have hh : 8*(l:ℚ) ≤ t := by exact_mod_cast ht
+    have hd : 0 < density (through (2^(l+1))) :=
+      density_pos (fun _ f => (mem_filter.mp f).2)
+    linarith only [h0,mul_le_mul_of_nonneg_right hh hd.le]
+  · push_cast
+    convert (profit hl ht ht').le using 1
+    ring
+
+/-- Explicit lower count in each square window, starting at index 65,536. -/
+theorem many_squarefree_P3 (n : ℕ) (hn : 65536 ≤ n) :
+    n ≤ 8*Nat.log 2 n*(good n).card := by
+  let t := Nat.log 2 n
+  have ht : 16 ≤ t := Nat.le_log_of_pow_le (by decide : 1 < 2) hn
+  have hlo : 2^t ≤ n := Nat.pow_log_le_self _ (by omega)
+  have hhi : n < 2^(t+1) := Nat.lt_pow_succ_log_self (by decide : 1 < 2) n
+  by_cases ht' : t < 320
+  · obtain ⟨k,b,e,hv,hb,he⟩ := calibrated ht ht'
+    exact block_count hv hb he hlo hhi
+  exact large_count (l := t/8) (by omega) (by omega) (by omega) hlo hhi
 
 /-- Every open square window contains a squarefree number with at most
-three prime factors, all strictly larger than the tenth root of its index. -/
+three prime factors, all strictly larger than the eighth root of its index. -/
 theorem squarefree_P3 (n : ℕ) (hn : 1 ≤ n) :
-    ∃ m : ℕ, n^2 < m ∧ m < (n+1)^2 ∧ Squarefree m ∧ n < m.minFac^10 ∧
+    ∃ m : ℕ, n^2 < m ∧ m < (n+1)^2 ∧ Squarefree m ∧ n < m.minFac^8 ∧
       m.primeFactorsList.length ≤ 3 := by
   by_cases h : n ≤ 65536
   · obtain ⟨p,hp,lo,hi⟩ := Legendre.holdsAt_up_to_65536 n hn h
@@ -83,33 +115,10 @@ theorem squarefree_P3 (n : ℕ) (hn : 1 ≤ n) :
         (Nat.le_pow (by decide))
     · rw [Nat.primeFactorsList_prime hp]
       simp
-  let t := Nat.log 2 n
-  have ht : 16 ≤ t := Nat.le_log_of_pow_le (by decide : 1 < 2) (by omega : 2^16 ≤ n)
-  have hlo : 2^t ≤ n := Nat.pow_log_le_self _ (by omega)
-  have hhi : n < 2^(t+1) := Nat.lt_pow_succ_log_self (by decide : 1 < 2) n
-  have witness : ∃ k : ℕ, t < 10*k ∧ ∃ m ∈ clean n (2^k), m.primeFactorsList.length ≤ 3 := by
-    by_cases ht' : t < 240
-    · obtain ⟨k,b,e,hv,hb,he⟩ := calibrated ht ht'
-      have hu : n < 2^(e+1) := hhi.trans_le
-        (Nat.pow_le_pow_right (by decide) (Nat.succ_le_succ he))
-      exact ⟨k,he.trans_lt hv.2.2.1,
-        block_extract hv ((Nat.pow_le_pow_right (by decide) hb).trans hlo) hu⟩
-    let l := (t+10)/10
-    have hl : 25 ≤ l := by unfold l; omega
-    have ht0 : 10*l ≤ t+10 := by unfold l; omega
-    have ht1 : t ≤ 10*l := by unfold l; omega
-    exact ⟨l+1,by omega,extract hl ht0 ht1 hlo hhi⟩
-  obtain ⟨k,hk,m,hm,hf⟩ := witness
-  obtain ⟨hs,hsq⟩ := mem_filter.mp hm
-  obtain ⟨hi,havoid⟩ := mem_filter.mp hs
-  obtain ⟨lo,hi⟩ := mem_Ioc.mp hi
-  have hp := Nat.minFac_prime (by nlinarith : m ≠ 1)
-  have hl : 2^k < m.minFac := by
-    by_contra! hle
-    exact havoid m.minFac (mem_filter.mpr ⟨mem_Ioc.mpr ⟨hp.pos,hle⟩,hp⟩) (Nat.minFac_dvd m)
-  have hsize : n < (2^k)^10 := by
-    rw [← pow_mul, mul_comm k]
-    exact hhi.trans_le (Nat.pow_le_pow_right (by decide) hk)
-  exact ⟨m,lo,by nlinarith,hsq,hsize.trans_le (Nat.pow_le_pow_left hl.le _),hf⟩
+  have hh := many_squarefree_P3 n (by omega)
+  have hp : 0 < (good n).card := Nat.pos_of_ne_zero (fun he => by rw [he,mul_zero] at hh; omega)
+  obtain ⟨m,hm⟩ := card_pos.mp hp
+  obtain ⟨hi,hs⟩ := mem_filter.mp hm
+  exact ⟨m,(mem_Ioo.mp hi).1,(mem_Ioo.mp hi).2,hs⟩
 
 end Legendre.Triple

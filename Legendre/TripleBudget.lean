@@ -3,7 +3,7 @@ import Legendre.TripleCharge
 /-!
 # Paying two logarithmic bills in every sufficiently large block
 
-The complementary widths t and t−6l are both compared to fixed
+The complementary widths t and t−⌊28l/5⌋ are both compared to fixed
 multiples of l+1. Retaining the linear term in the tangent of log
 keeps the cost of rounding the scale bounded uniformly.
 -/
@@ -16,51 +16,53 @@ private theorem tangent {x y d : ℝ} (hx : 0 < x) (hy : 0 < y)
   rw [Real.log_div hx.ne' hy.ne'] at hh
   linarith
 
-private theorem log_ten : Real.log 10 ≤ 23026/10000 := by
-  have h := exp_quote (by norm_num : (0:ℚ) < 10)
-    (by norm_num : (0:ℚ) ≤ 23026/10000) (by decide +kernel)
+private theorem log_eight : Real.log 8 ≤ 20795/10000 := by
+  have h := exp_quote (by norm_num : (0:ℚ) < 8)
+    (by norm_num : (0:ℚ) ≤ 20795/10000) (by decide +kernel)
   push_cast at h
   exact h
 
-private theorem log_four : Real.log 4 ≤ 13863/10000 := by
-  have h := exp_quote (by norm_num : (0:ℚ) < 4)
-    (by norm_num : (0:ℚ) ≤ 13863/10000) (by decide +kernel)
+private theorem log_tail : Real.log (12/5) ≤ 8755/10000 := by
+  have h := exp_quote (by norm_num : (0:ℚ) < 12/5)
+    (by norm_num : (0:ℚ) ≤ 8755/10000) (by decide +kernel)
   push_cast at h
   exact h
 
-private theorem reciprocal {l t R : ℝ} (hl : 25 ≤ l)
-    (ht : 10*l ≤ t+10) (hu : t ≤ 10*l)
+private theorem reciprocal {l t R : ℝ} (hl : 40 ≤ l)
+    (ht : 8*l ≤ t) (hu : t ≤ 8*l+7)
     (hr : t*R ≤ t*Real.log (t/(l+1)) - (l+1-12/5)*(t/(l+1)-1) + (t-(l+1)+7/5)) :
-    l*R ≤ l*(23026/10000) + (13-(10*l-t))/10 := by
+    l*R ≤ l*(20795/10000) + (t-8*l)/8 + 128/100 := by
   have ht0 : 0 < t := by linarith
   have hl0 : 0 < l := by linarith
-  have h1 := tangent (by positivity : 0 < t/(l+1)) (by norm_num) log_ten
-  have h2 : t*R ≤ t*(23026/10000) + t*((t-10*l+14)/(10*(l+1))) - 1 := by
+  have h1 := tangent (by positivity : 0 < t/(l+1)) (by norm_num) log_eight
+  have h2 : t*R ≤ t*(20795/10000) + t*((t-8*l+56/5)/(8*(l+1))) - 1 := by
     refine hr.trans ?_
     have h := mul_le_mul_of_nonneg_left h1 ht0.le
     refine (add_le_add_left (sub_le_sub h le_rfl) _).trans_eq ?_
     field_simp
     ring
   have h3 := mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_left
-    (by linarith : 0 ≤ t-10*l+14) (by positivity : 0 < 10*l)
-    (by linarith : 10*l ≤ 10*(l+1))) ht0.le
-  have h4 : t/(10*l) ≤ 1 := (div_le_iff₀ (by positivity)).mpr (by linarith)
-  have h5 : t*R ≤ t*(23026/10000) + t*((t-10*l+14)/(10*l)) - t/(10*l) := by
+    (by linarith : 0 ≤ t-8*l+56/5) (by positivity : 0 < 8*l)
+    (by linarith : 8*l ≤ 8*(l+1))) ht0.le
+  have h4 : 3*t/(25*l) ≤ 1 := (div_le_iff₀ (by positivity)).mpr (by linarith)
+  have h5 : t*R ≤ t*(20795/10000) + t*((t-8*l+56/5)/(8*l)) - 3*t/(25*l) := by
     linarith only [h2,h3,h4]
   field_simp at h5
   linarith only [h5]
 
-private theorem weighted {l t : ℝ} (hl : 25 ≤ l) (ht : 10*l ≤ t+10) (hu : t ≤ 10*l) :
-    (t-6*l)*Real.log ((t-6*l)/(l+1)) - (l+1-12/5)*((t-6*l)/(l+1)-1) ≤
-      (t-6*l)*(13863/10000) - 3*l + 5 := by
+private theorem weighted {l w : ℝ} (hl : 40 ≤ l)
+    (hw : 12/5*l ≤ w) (hu : w ≤ 12/5*l+39/5) :
+    w*Real.log (w/(l+1)) - (l+1-12/5)*(w/(l+1)-1) ≤
+      w*(8755/10000) - 7/5*l + 13/5 := by
   have hl0 : 0 < l := by linarith
-  have ht0 : 0 < t-6*l := by linarith
-  have h1 := tangent (by positivity : 0 < (t-6*l)/(l+1)) (by norm_num) log_four
-  have h2 := mul_le_mul_of_nonneg_left h1 ht0.le
+  have hw0 : 0 < w := by linarith
+  have h1 := tangent (by positivity : 0 < w/(l+1)) (by norm_num) log_tail
+  have h2 := mul_le_mul_of_nonneg_left h1 hw0.le
   refine (sub_le_sub h2 le_rfl).trans ?_
-  have h3 : ((10*l-t)/4-7/5)*(10*l-t+4) ≤ 4/5*(l+1) := by
+  have h3 : (w-12/5*l-12/5)*((w-12/5*l)*5/12+7/5) ≤ 16/25*(l+1) := by
     calc
-      _ ≤ 11/10 * (10*l-t+4) := mul_le_mul_of_nonneg_right (by linarith) (by linarith)
+      _ ≤ 27/5 * ((w-12/5*l)*5/12+7/5) :=
+        mul_le_mul_of_nonneg_right (by linarith) (by linarith)
       _ ≤ _ := by linarith
   field_simp
   linarith only [h3]
@@ -74,8 +76,8 @@ private theorem split_bill {t : ℕ} (P : Finset ℕ) :
   exact_mod_cast (show t ≤ fee t p + Nat.log 2 p by unfold fee; omega)
 
 /-- The charge is strictly smaller than the cost of four factors. -/
-theorem profit {l t : ℕ} (hl : 25 ≤ l) (ht : 10*l ≤ t+10) (hu : t ≤ 10*l) :
-    cost l t < 978/1000 * (4*(t:ℚ)-2*(t+1)) := by
+theorem profit {l t : ℕ} (hl : 40 ≤ l) (ht : 8*l ≤ t) (hu : t ≤ 8*l+7) :
+    cost l t < 95/100 * (4*(t:ℚ)-2*(t+1)) := by
   let P := shell (l+1) t
   have hp : ∀ p ∈ P, p.Prime ∧ 2^(l+1) < p ∧ p ≤ 2^t :=
     fun p h => ⟨(mem_filter.mp h).2,mem_Ioc.mp (mem_filter.mp h).1⟩
@@ -86,19 +88,22 @@ theorem profit {l t : ℕ} (hl : 25 ≤ l) (ht : 10*l ≤ t+10) (hu : t ≤ 10*l
     (add_le_add le_rfl (FactorShell.log_mass hlt hp))
   have h1' := (Rat.cast_le (K := ℝ)).mpr h1
   have h2 := budget_bound (Nat.succ_pos l) hlt hp'
-  have h3 := budget_bound (Nat.succ_pos l) (by omega : l+1 ≤ t-6*l) hp'
-  have ht0 : 6*l ≤ t := by omega
-  rw [Nat.cast_sub ht0] at h3
-  have hl' : (25:ℝ) ≤ l := by exact_mod_cast hl
-  have ht' : 10*(l:ℝ) ≤ t+10 := by exact_mod_cast ht
-  have hu' : (t:ℝ) ≤ 10*l := by exact_mod_cast hu
+  let w := t - 28*l/5
+  have h3 := budget_bound (Nat.succ_pos l) (by unfold w; omega : l+1 ≤ w) hp'
+  have hl' : (40:ℝ) ≤ l := by exact_mod_cast hl
+  have ht' : 8*(l:ℝ) ≤ t := by exact_mod_cast ht
+  have hu' : (t:ℝ) ≤ 8*l+7 := by exact_mod_cast hu
+  have hw0 : 12*(l:ℝ) ≤ 5*w := by exact_mod_cast (show 12*l ≤ 5*w by unfold w; omega)
+  have hw1 : 5*(w:ℝ)+28*l ≤ 5*t+4 := by
+    exact_mod_cast (show 5*w+28*l ≤ 5*t+4 by unfold w; omega)
   push_cast at h1' h2 h3
   have h4 := reciprocal hl' ht' hu' (h1'.trans (add_le_add_left h2 _))
-  have h5 := h3.trans (weighted hl' ht' hu')
+  have h5 := h3.trans (weighted hl' (by linarith) (by linarith))
   apply (Rat.cast_lt (K := ℝ)).mp
   unfold cost
   push_cast
   unfold P at h4 h5
-  linarith only [h4,h5,hl',ht',hu']
+  unfold w at h5 hw1
+  linarith only [h4,h5,hl',ht',hw1]
 
 end Legendre.Triple

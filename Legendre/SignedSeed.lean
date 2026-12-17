@@ -26,7 +26,7 @@ theorem through_mono {u v : ℕ} (h : u ≤ v) : through u ⊆ through v := by
   obtain ⟨hl,hu⟩ := mem_Ioc.mp (mem_filter.mp hp).1
   exact mem_filter.mpr ⟨mem_Ioc.mpr ⟨hl,hu.trans h⟩,(mem_filter.mp hp).2⟩
 
-private theorem density_lo : 113/1000 ≤ density (through 128) := by decide +kernel
+private theorem density_lo : 113/1000 ≤ density (through 128) := euler_small.1.1
 
 private theorem odd_error {a b : ℕ} {x : ℚ} (ha : aligned a b x) :
     error {2} a b x ≤ 1 := by
@@ -194,7 +194,8 @@ private theorem small_lower {t a b : ℕ} {x : ℚ} (ht : 0 < t) (ht' : t ≤ 37
   rw [error, abs_le, show (through 64).card = 18 by decide +kernel] at h5
   have hd : 131/1000 ≤ density (through 64) := by decide +kernel
   have h6 := mul_le_mul_of_nonneg_left hd hx0.le
-  have h7 := mul_le_mul_of_nonneg_left euler_small.1 hx0.le
+  have h7 := mul_le_mul_of_nonneg_left euler_small.1.2 hx0.le
+  norm_num only [Nat.cast_ofNat] at h7
   unfold discrepancy
   by_cases h : t ≤ 27
   · have hl := lower_anti (div_pos (by exact_mod_cast ht : (0:ℚ) < t) (by norm_num : (0:ℚ) < 8))

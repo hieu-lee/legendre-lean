@@ -442,24 +442,24 @@ private theorem primorial_block {x y m r : ℕ}
     _ = (2 ^ r) ^ T.card := prod_const _
     _ ≤ _ := Nat.pow_le_pow_right (Nat.pow_pos (by decide)) (card_le_card hT)
 
-private theorem weighted_block {x y a b r : ℕ}
-    (hx : 4096 ≤ x) (hxy : x ≤ y) (hy : y ≤ 2 * x) (ha : x ^ 2 ≤ 30 * a)
+private theorem weighted_block {x y z a b r : ℕ}
+    (hz : 4096 ≤ z) (hxy : x ≤ y) (hy : y ≤ 2 * z) (ha : x ^ 2 ≤ 30 * a)
     (hb : 1 ≤ b) (hb' : 30 * b ≤ y ^ 2) (hr : y ^ 2 ≤ 2 ^ r) :
     279 * (5 * b) ≤ 279 * (5 + (6 * a + 5 * (Nat.log 2 a + 1))) +
-      7 * (30 * x + 40 * r + 5 * r * (blockPrimes x y).card) := by
+      7 * (30 * z + 40 * r + 5 * r * (blockPrimes x y).card) := by
   let d := (blockPrimes x y).card
   let P := primorial (30 * a)
-  have hw : 30 * b ≤ (2 * x) ^ 2 := hb'.trans (Nat.pow_le_pow_left hy _)
+  have hw : 30 * b ≤ (2 * z) ^ 2 := hb'.trans (Nat.pow_le_pow_left hy _)
   have hrad : radical (Q b) ≤ P * (2 ^ r) ^ d :=
     (radical_Q_le b).trans ((primorial_block hxy hb' hr).trans
       (Nat.mul_le_mul_right _ (primorial_mono ha)))
-  have hQ : Q b ≤ 2 ^ (6 * x) * (P * (2 ^ r) ^ d) :=
-    (Q_height_radical hx hw).trans (Nat.mul_le_mul_left _ hrad)
+  have hQ : Q b ≤ 2 ^ (6 * z) * (P * (2 ^ r) ^ d) :=
+    (Q_height_radical hz hw).trans (Nat.mul_le_mul_left _ hrad)
   have hb2 : b ≤ 2 ^ r := (show b ≤ y ^ 2 by omega).trans hr
-  have hc : C ^ b ≤ C * P * 2 ^ (6 * x + r * 8 + r * d) := by
+  have hc : C ^ b ≤ C * P * 2 ^ (6 * z + r * 8 + r * d) := by
     calc
       _ ≤ C * (b ^ 8 * Q b) := C_le_Q hb
-      _ ≤ C * ((2 ^ r) ^ 8 * (2 ^ (6 * x) * (P * (2 ^ r) ^ d))) :=
+      _ ≤ C * ((2 ^ r) ^ 8 * (2 ^ (6 * z) * (P * (2 ^ r) ^ d))) :=
         Nat.mul_le_mul_left _ (Nat.mul_le_mul (Nat.pow_le_pow_left hb2 _) hQ)
       _ = _ := by
         rw [pow_add, pow_add, pow_mul _ r 8, pow_mul _ r d]
@@ -467,24 +467,24 @@ private theorem weighted_block {x y a b r : ℕ}
   apply exponent_compare
   calc
     _ = (C ^ b) ^ 5 := by rw [← pow_mul, Nat.mul_comm b 5]
-    _ ≤ (C * P * 2 ^ (6 * x + r * 8 + r * d)) ^ 5 := Nat.pow_le_pow_left hc _
-    _ = C ^ 5 * P ^ 5 * 2 ^ (30 * x + 40 * r + 5 * r * d) := by
-      rw [mul_pow, mul_pow, ← pow_mul, show (6 * x + r * 8 + r * d) * 5 =
-        30 * x + 40 * r + 5 * r * d by ring]
+    _ ≤ (C * P * 2 ^ (6 * z + r * 8 + r * d)) ^ 5 := Nat.pow_le_pow_left hc _
+    _ = C ^ 5 * P ^ 5 * 2 ^ (30 * z + 40 * r + 5 * r * d) := by
+      rw [mul_pow, mul_pow, ← pow_mul, show (6 * z + r * 8 + r * d) * 5 =
+        30 * z + 40 * r + 5 * r * d by ring]
     _ ≤ _ := by
       rw [pow_add C 5]
       exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (primorial_Q_bound a))
 
-/-- Uniform prime-count inequality for nearby squares. In particular
-the cost of discarding all repeated prime contacts is only linear in `x`,
-not of order `x log x`. Retain the factor `C⁷ ≥ 2²⁷⁹` before aggregation. -/
-theorem square_block_mass {x y : ℕ} (hx : 4096 ≤ x) (hy : y ≤ 2 * x) :
-    465 * y ^ 2 ≤ 558 * x ^ 2 + 2300 * x +
-      700 * (Nat.log 2 x + 2) * (blockPrimes x y).card := by
+/-- Count a block of windows on an independent upper scale `z`, so
+the width of the block need not be bounded by its starting index. -/
+theorem scale_block_mass {x y z : ℕ} (hx : 4096 ≤ x) (hxz : x ≤ z) (hy : y ≤ 2 * z) :
+    465 * y ^ 2 ≤ 558 * x ^ 2 + 2300 * z +
+      700 * (Nat.log 2 z + 2) * (blockPrimes x y).card := by
+  have hz := hx.trans hxz
   rcases le_total x y with hxy | hyx
   · let a := (x ^ 2 + 29) / 30
     let b := y ^ 2 / 30
-    let L := Nat.log 2 x + 2
+    let L := Nat.log 2 z + 2
     let r := 2 * L
     have hs := Nat.pow_le_pow_left hx 2
     have hxy2 := Nat.pow_le_pow_left hxy 2
@@ -498,18 +498,26 @@ theorem square_block_mass {x y : ℕ} (hx : 4096 ≤ x) (hy : y ≤ 2 * x) :
       have har : a ≤ 2 ^ r := (show a ≤ y ^ 2 by omega).trans hr
       have h := Nat.log_mono_right (b := 2) har
       rwa [Nat.log_pow (by decide : 1 < 2)] at h
-    have hl := weighted_block hx hxy hy ha hb hb' hr
-    have hlx : 196 * L ≤ x := by
-      have hl' : 12 ≤ Nat.log 2 x := Nat.le_log_of_pow_le (by decide) hx
-      have hc : L ^ 3 ≤ x :=
-        (log_cube _ hl').trans (Nat.pow_log_le_self 2 (by omega : x ≠ 0))
+    have hl := weighted_block hz hxy hy ha hb hb' hr
+    have hlx : 196 * L ≤ z := by
+      have hl' : 12 ≤ Nat.log 2 z := Nat.le_log_of_pow_le (by decide) hz
+      have hc : L ^ 3 ≤ z :=
+        (log_cube _ hl').trans (Nat.pow_log_le_self 2 (by omega : z ≠ 0))
       rw [pow_succ] at hc
       exact (Nat.mul_le_mul_right L (Nat.pow_le_pow_left (by dsimp [L]; omega : 14 ≤ L) 2)).trans hc
     change _ ≤ _ + 700 * L * (blockPrimes x y).card
     dsimp [r] at hl hla
-    nlinarith only [ha', hb'', hla, hl, hlx, hx, Nat.zero_le (L * (blockPrimes x y).card)]
+    nlinarith only [ha', hb'', hla, hl, hlx, hz, Nat.zero_le (L * (blockPrimes x y).card)]
   · have := Nat.pow_le_pow_left hyx 2
     omega
+
+/-- Uniform prime-count inequality for nearby squares. In particular
+the cost of discarding all repeated prime contacts is only linear in `x`,
+not of order `x log x`. Retain the factor `C⁷ ≥ 2²⁷⁹` before aggregation. -/
+theorem square_block_mass {x y : ℕ} (hx : 4096 ≤ x) (hy : y ≤ 2 * x) :
+    465 * y ^ 2 ≤ 558 * x ^ 2 + 2300 * x +
+      700 * (Nat.log 2 x + 2) * (blockPrimes x y).card :=
+  scale_block_mass hx le_rfl hy
 
 /-- Transfer a block count to one prime-rich window.  Here `d` is the
 reciprocal relative width, including the one-sided rounding allowance. -/

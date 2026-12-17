@@ -1,4 +1,5 @@
 import Legendre.Chebyshev
+import Legendre.JointSelberg
 
 /-!
 # A uniform count of prime-rich windows
@@ -9,6 +10,7 @@ primorial wheels cover the transition range. Low-mass labels are charged
 only when they occur; high-mass labels do not also pay this baseline cost.
 The large-scale argument weights two families of prefix bounds so that
 windows at the expensive end of the band cannot carry too much total mass.
+The normalized moving sieve controls the total excess over a linear envelope.
 -/
 
 namespace Legendre.Density
@@ -248,76 +250,87 @@ private lemma ticket_mass {x : ℕ} (hx : 4096 ≤ x) :
   rw [← mul_sum, ← mul_sum]
   nlinarith only [Nat.mul_le_mul_left x hm,h,h',ha,hc,Nat.zero_le (x^2)]
 
-
 private lemma scale_large {x : ℕ} (hx : 4096 ≤ Nat.log 2 x + 2) : 1048576 ≤ x := by
   have h0 : x ≠ 0 := by intro h; subst x; norm_num at hx
   exact (Nat.pow_le_pow_right (by decide : 0 < 2)
     (by omega : 20 ≤ Nat.log 2 x)).trans (Nat.pow_log_le_self 2 h0)
 
 private lemma threshold_count {x a k : ℕ} (hx : 4096 ≤ Nat.log 2 x + 2)
-    (ha : a*k = 700) (hc : 40*a ≤ 329427) :
-    67394*x ≤ 210000 + 56*a*x +
-      (329427-40*a) * (Chebyshev.richBlock x (2*x) k).card := by
+    (ha : a*k = 700) (hc : 40*a ≤ 224532) :
+    67388*x ≤ 210000 + 56*a*x +
+      (224532-40*a) * (Chebyshev.richBlock x (2*x) k).card := by
   let L := Nat.log 2 x + 2
   have h0 := scale_large hx
+  have he : 100 * (∑ n ∈ Ico x (2*x), Spectral.excess L n) ≤ x^2 :=
+    Spectral.total_excess (by nlinarith) (by omega) le_rfl hx
   have hi : 700*L * (∑ n ∈ Ico x (2*x), ticket x n * (windowPrimes n).card) ≤
-      56*a*x^3 + (329427-40*a)*x^2*(Chebyshev.richBlock x (2*x) k).card := by
+      56*a*x^3 + (224532-40*a)*x^2*(Chebyshev.richBlock x (2*x) k).card + 6*x^3 := by
     rw [mul_sum]
     calc
       _ ≤ ∑ n ∈ Ico x (2*x), (a*x*ticket x n +
-          if x ≤ k*L*(windowPrimes n).card then (329427-40*a)*x^2 else 0) := by
+          (if x ≤ k*L*(windowPrimes n).card then (224532-40*a)*x^2 else 0) +
+          567*x*Spectral.excess L n) := by
         refine sum_le_sum fun n hn => ?_
+        have ht' : ticket x n ≤ 81*x := by
+          obtain ⟨hl,hu⟩ := mem_Ico.mp hn
+          unfold ticket
+          omega
         split
-        · have hw : 100*L*(windowPrimes n).card ≤ 581*n := band_width_cap hx hn
+        · have hw : 100*L*(windowPrimes n).card ≤ 396*n + Spectral.excess L n :=
+            by unfold Spectral.excess; omega
           have ht : 40*x ≤ ticket x n := by unfold ticket; omega
           nlinarith only [Nat.mul_le_mul_right (ticket x n) hw,ticket_cap hn,
-            Nat.mul_le_mul_left (a*x) ht,
+            Nat.mul_le_mul_right (Spectral.excess L n) ht', Nat.mul_le_mul_left (a*x) ht,
             congrArg (fun m => m*x^2) (Nat.sub_add_cancel hc)]
         · rename_i h
           have hh := Nat.mul_le_mul_left a (le_of_not_ge h)
           rw [← Nat.mul_assoc, ← Nat.mul_assoc,ha] at hh
-          nlinarith only [Nat.mul_le_mul_right (ticket x n) hh]
+          nlinarith only [Nat.mul_le_mul_right (ticket x n) hh,Nat.zero_le (x*Spectral.excess L n)]
       _ ≤ _ := by
-        rw [sum_add_distrib, ← mul_sum, ← sum_filter, sum_const, Nat.nsmul_eq_mul]
+        rw [sum_add_distrib, sum_add_distrib, ← mul_sum, ← sum_filter,
+          sum_const, Nat.nsmul_eq_mul, ← mul_sum]
         unfold Chebyshev.richBlock
-        change _ ≤ 56*a*x^3 + (329427-40*a)*x^2 * #{n ∈ Ico x (2*x) |
-          x ≤ k*L*(windowPrimes n).card}
-        nlinarith only [Nat.mul_le_mul_left (a*x) (ticket_total (by omega : 37 ≤ x))]
+        change _ ≤ 56*a*x^3 + (224532-40*a)*x^2 * #{n ∈ Ico x (2*x) |
+          x ≤ k*L*(windowPrimes n).card} + 6*x^3
+        nlinarith only [Nat.mul_le_mul_left (a*x) (ticket_total (by omega : 37 ≤ x)),
+          Nat.mul_le_mul_left x he,Nat.zero_le (x^3)]
   have hl := ticket_mass (by omega : 4096 ≤ x)
   change _ ≤ 210000*x^2 + 700*L * _ at hl
   apply Nat.le_of_mul_le_mul_right _ (show 0 < x^2 by positivity)
   nlinarith only [hi,hl]
 
-/-- More than five in twenty-eight square windows in every sufficiently
-large dyadic band meet the threshold of `x/(4(⌊log₂ x⌋+2))` primes. -/
+/-- More than 26% of square windows in every sufficiently large
+dyadic band meet the threshold of `x/(4(⌊log₂ x⌋+2))` primes. -/
 theorem prime_rich_fraction {x : ℕ} (hx : 4096 ≤ Nat.log 2 x + 2) :
-    5*x < 28*(richWindows x).card := by
+    13*x < 50*(richWindows x).card := by
   have h := threshold_count hx (by decide : 175*4=700) (by decide)
-  change 67394*x ≤ 210000 + 56*175*x + (329427-40*175)*(richWindows x).card at h
+  change 67388*x ≤ 210000 + 56*175*x + (224532-40*175)*(richWindows x).card at h
   have := scale_large hx
   omega
 
-/-- At the threshold of `x/(25(⌊log₂ x⌋+2))` primes, more than 20.05%
+/-- At the threshold of `x/(25(⌊log₂ x⌋+2))` primes, more than 29%
 of the square windows qualify in every sufficiently large dyadic band. -/
-theorem fifth_prime_rich {x : ℕ} (hx : 4096 ≤ Nat.log 2 x + 2) :
-    401*x < 2000*(Chebyshev.richBlock x (2*x) 25).card := by
+theorem lower_threshold_density {x : ℕ} (hx : 4096 ≤ Nat.log 2 x + 2) :
+    29*x < 100*(Chebyshev.richBlock x (2*x) 25).card := by
   have h := threshold_count hx (by decide : 28*25=700) (by decide)
   have := scale_large hx
   omega
 
 /-- Starts of pairs whose two windows both meet the threshold
-`x/(k(⌊log₂ x⌋+2))`, at distance d in a single dyadic band. -/
-def richPairs (x k d : ℕ) : Finset ℕ :=
-  (Chebyshev.richBlock x (2*x) k).filter
-    (fun n => n+d ∈ Chebyshev.richBlock x (2*x) k)
+`x/(k(⌊log₂ x⌋+2))`, at distance d in a single index band. -/
+def richPairs (x y k d : ℕ) : Finset ℕ :=
+  (Chebyshev.richBlock x y k).filter
+    (fun n => n+d ∈ Chebyshev.richBlock x y k)
 
-private lemma pairs_of_density {s x k B C : ℕ}
-    (h : C*(x+B*s)+(B+1)*B*x < C*(B+1)*(Chebyshev.richBlock x (2*x) k).card) :
-    ∃ d ∈ Ioc 0 B, x < C * (richPairs x k (s*d)).card := by
+private lemma pairs_of_mass {s x y k A B C : ℕ} (f : ℕ → ℕ) (hmono : Monotone f)
+    (hf : ∀ n ∈ Ico x y, f n ≤ A)
+    (h : C*(∑ n ∈ Ico x (y+B*s), f n)+(B+1)*B*x*A <
+      C*(B+1)*(∑ n ∈ Chebyshev.richBlock x y k, f n)) :
+    ∃ d ∈ Ioc 0 B, x < C * (richPairs x y k (s*d)).card := by
   let D := Ioc 0 B
-  let U := D.biUnion (fun d => richPairs x k (s*d))
-  let T := Chebyshev.richBlock x (2*x) k \ U
-  have ht (n : ℕ) (hn : n ∈ T) : x ≤ n ∧ n < 2*x :=
+  let U := D.biUnion (fun d => richPairs x y k (s*d))
+  let T := Chebyshev.richBlock x y k \ U
+  have ht (n : ℕ) (hn : n ∈ T) : x ≤ n ∧ n < y :=
     mem_Ico.mp (mem_filter.mp (mem_sdiff.mp hn).1).1
   let F (z : ℕ × ℕ) := z.1 + s*z.2
   have ordered (z w : ℕ × ℕ) (hz : z ∈ T ×ˢ range (B+1)) (hw : w ∈ T ×ˢ range (B+1))
@@ -340,7 +353,7 @@ private lemma pairs_of_density {s x k B C : ℕ}
     dsimp [F] at he
     rw [he2] at he
     exact Prod.ext (Nat.add_right_cancel he) he2
-  have sub : (T ×ˢ range (B+1)).image F ⊆ Ico x (2*x+B*s) := by
+  have sub : (T ×ˢ range (B+1)).image F ⊆ Ico x (y+B*s) := by
     intro n hn
     obtain ⟨z,hz,rfl⟩ := mem_image.mp hn
     obtain ⟨hz,hi⟩ := mem_product.mp hz
@@ -349,35 +362,125 @@ private lemma pairs_of_density {s x k B C : ℕ}
     rw [Nat.mul_comm s B] at hu
     dsimp [F]
     exact mem_Ico.mpr (by omega)
-  have hc := card_le_card sub
-  rw [Finset.card_image_of_injOn hinj,card_product,card_range,Nat.card_Ico,
-    show 2*x+B*s-x = x+B*s by omega] at hc
-  have hu : U.card ≤ ∑ d ∈ D, (richPairs x k (s*d)).card := card_biUnion_le
-  have hr : (Chebyshev.richBlock x (2*x) k).card ≤ T.card + U.card := card_le_card_sdiff_add_card
+  have hc : (B+1)*(∑ n ∈ T, f n) ≤ ∑ n ∈ Ico x (y+B*s), f n := by
+    refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg sub (fun _ _ _ => Nat.zero_le _))
+    rw [sum_image hinj,sum_product,mul_sum]
+    refine sum_le_sum fun n _ => ?_
+    have he : (B+1)*f n = ∑ _ ∈ range (B+1), f n := by
+      rw [sum_const,Nat.nsmul_eq_mul,card_range]
+    rw [he]
+    exact sum_le_sum fun i _ => hmono (Nat.le_add_right _ _)
+  have hu : U.card ≤ ∑ d ∈ D, (richPairs x y k (s*d)).card := card_biUnion_le
+  have hU : U ⊆ Chebyshev.richBlock x y k := by
+    intro n hn
+    obtain ⟨_,_,hp⟩ := mem_biUnion.mp hn
+    exact (mem_filter.mp hp).1
+  have hr : (∑ n ∈ Chebyshev.richBlock x y k, f n) ≤
+      (∑ n ∈ T, f n) + U.card*A := by
+    rw [← sum_sdiff hU]
+    refine Nat.add_le_add_left ?_ _
+    exact (sum_le_sum (s:=U) fun n hn => hf n (mem_filter.mp (hU hn)).1).trans_eq
+      (by rw [sum_const,Nat.nsmul_eq_mul])
   by_contra hb
-  have hle : ∀ d ∈ D, C * (richPairs x k (s*d)).card ≤ x :=
+  have hle : ∀ d ∈ D, C * (richPairs x y k (s*d)).card ≤ x :=
     fun d hd => le_of_not_gt (fun h => hb ⟨d,hd,h⟩)
   have hh := sum_le_sum hle
   rw [← mul_sum, sum_const, Nat.nsmul_eq_mul, show D.card = B by simp [D]] at hh
+  have hm := (Nat.mul_le_mul_left C hu).trans hh
   nlinarith only [h, Nat.mul_le_mul_left C hc, Nat.mul_le_mul_left (C*(B+1)) hr,
-    Nat.mul_le_mul_left (C*(B+1)) hu, Nat.mul_le_mul_left (B+1) hh]
+    Nat.mul_le_mul_left ((B+1)*A) hm]
 
-/-- For at least one of the first five multiples of `s`, more than
-`x/500` pairs clear the `x/(4L)` threshold in the same band. -/
-theorem rich_pairs_per_band {s x : ℕ} (hwide : 500*s ≤ x)
+private lemma pairs_of_density {s x k B C : ℕ}
+    (h : C*(x+B*s)+(B+1)*B*x < C*(B+1)*(Chebyshev.richBlock x (2*x) k).card) :
+    ∃ d ∈ Ioc 0 B, x < C * (richPairs x (2*x) k (s*d)).card := by
+  apply pairs_of_mass (A:=1) (fun _ => 1) monotone_const (fun _ _ => le_rfl)
+  simpa only [sum_const,Nat.nsmul_eq_mul,mul_one,Nat.card_Ico,
+    show 2*x+B*s-x=x+B*s by omega] using h
+
+/-- Some one of the first three multiples of `s` occurs more than
+`x/400` times as a spacing between windows meeting the `x/(4L)` threshold. -/
+theorem rich_pairs_per_band {s x : ℕ} (hwide : 400*s ≤ x)
     (hx : 4096 ≤ Nat.log 2 x + 2) :
-    ∃ d ∈ Ioc 0 5, x < 500 * (richPairs x 4 (s*d)).card := by
+    ∃ d ∈ Ioc 0 3, x < 400 * (richPairs x (2*x) 4 (s*d)).card := by
   apply pairs_of_density
-  change _ < 500*(5+1)*(richWindows x).card
+  change _ < 400*(3+1)*(richWindows x).card
   have := prime_rich_fraction hx
   omega
 
-/-- At the `x/(25L)` threshold, four multiples suffice. -/
-theorem close_pairs_per_band {s x : ℕ} (hwide : 8000*s ≤ x)
+/-- The lower prime threshold permits a denser set of pairs. -/
+theorem close_pairs_per_band {s x : ℕ} (hwide : 100*s ≤ x)
     (hx : 4096 ≤ Nat.log 2 x + 2) :
-    ∃ d ∈ Ioc 0 4, x < 10000 * (richPairs x 25 (s*d)).card := by
+    ∃ d ∈ Ioc 0 3, x < 100 * (richPairs x (2*x) 25 (s*d)).card := by
   apply pairs_of_density
-  have := fifth_prime_rich hx
+  have := lower_threshold_density hx
   omega
+
+/-- Lower bound for the sum of indices of the rich windows, in a
+longer block where the initial primorial costs comparatively little. -/
+private lemma wide_mass {x : ℕ} (hx : 4096 ≤ Nat.log 2 x + 2) :
+    513*x^2 ≤ 3*(∑ n ∈ Chebyshev.richBlock x (32*x) 25, n) := by
+  let L := Nat.log 2 (16*x)+2
+  have hx0 := scale_large hx
+  have hlo : 4096 ≤ L := hx.trans (Nat.add_le_add_right
+    (Nat.log_mono_right (by omega : x ≤ 16*x)) 2)
+  have hhi : 100*L ≤ 125*(Nat.log 2 x+2) := by
+    have hh : 16*x < 2^(4+(Nat.log 2 x+1)) := by
+      rw [pow_add]
+      exact Nat.mul_lt_mul_of_pos_left (Nat.lt_pow_succ_log_self (by decide : 1 < 2) x)
+        (by decide)
+    have hl := Nat.log_lt_of_lt_pow (by omega : 16*x ≠ 0) hh
+    unfold L
+    omega
+  have he : 100 * (∑ n ∈ Ico x (32*x), Spectral.excess L n) ≤ (16*x)^2 :=
+    Spectral.total_excess (by nlinarith) (by omega) (by omega) hlo
+  have hl := Chebyshev.scale_block_mass (by omega : 4096 ≤ x)
+    (by omega : x ≤ 16*x) (by omega : 32*x ≤ 2*(16*x))
+  change _ ≤ _ + 700*L*(blockPrimes x (32*x)).card at hl
+  have hu : 100*L*(blockPrimes x (32*x)).card ≤ 155*x^2 +
+      396*(∑ n ∈ Chebyshev.richBlock x (32*x) 25, n) +
+      (∑ n ∈ Ico x (32*x), Spectral.excess L n) := by
+    rw [block_card_eq_sum,mul_sum]
+    calc
+      _ ≤ ∑ n ∈ Ico x (32*x), (5*x +
+          (if x ≤ 25*(Nat.log 2 x+2)*(windowPrimes n).card then 396*n else 0) +
+            Spectral.excess L n) := by
+        refine sum_le_sum fun n _ => ?_
+        split
+        · unfold Spectral.excess
+          omega
+        · rename_i h
+          have hh := Nat.mul_le_mul_right (windowPrimes n).card hhi
+          have ht := Nat.mul_le_mul_left 5 (le_of_not_ge h)
+          nlinarith only [hh,ht,Nat.zero_le (Spectral.excess L n)]
+      _ = _ := by
+        rw [sum_add_distrib,sum_add_distrib,sum_const,Nat.card_Ico,Nat.nsmul_eq_mul,
+          show 32*x-x=31*x by omega,← sum_filter,← mul_sum]
+        unfold Chebyshev.richBlock
+        ring
+  nlinarith only [he,hl,hu,Nat.mul_le_mul_right x hx0,hx0]
+
+private lemma index_sum {x y : ℕ} (h : x ≤ y) :
+    2 * (∑ n ∈ Ico x y, n) + x^2 ≤ y^2 := by
+  induction y, h using Nat.le_induction with
+  | base => simp
+  | succ y hy ih =>
+    rw [sum_Ico_succ_top hy]
+    nlinarith only [ih]
+
+/-- At every large scale, more than `x/200` pairs of prime-rich
+windows in `[x,32x)` occur at the same spacing, either `s` or `2s`.
+The prime threshold at both ends is `x/(25(⌊log₂ x⌋+2))`. -/
+theorem two_spacings {s x : ℕ} (hwide : 200*s ≤ x)
+    (hx : 4096 ≤ Nat.log 2 x + 2) :
+    ∃ d ∈ Ioc 0 2, x < 200 * (richPairs x (32*x) 25 (s*d)).card := by
+  apply pairs_of_mass (A:=32*x) (fun n => n) monotone_id
+    (fun _ hn => (mem_Ico.mp hn).2.le)
+  have hm := wide_mass hx
+  have hs : (∑ n ∈ Ico x (32*x+2*s), n) ≤ 512*x^2 := by
+    have hh : 100*(32*x+2*s) ≤ 3201*x := by omega
+    nlinarith only [index_sum (by omega : x ≤ 32*x+2*s),Nat.pow_le_pow_left hh 2,
+      Nat.zero_le (x^2)]
+  have hx0 := scale_large hx
+  nlinarith only [hm,hs,Nat.pow_le_pow_left hx0 2]
 
 end Legendre.Density

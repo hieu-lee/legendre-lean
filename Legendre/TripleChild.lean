@@ -52,22 +52,22 @@ private theorem direct_cost {k b j v a c : ℕ} {x : ℚ} (h : sane k b) (hj : 0
       (by positivity : 0 ≤ (direct k v j:ℚ)*2^v*j*x)]
 
 private theorem smooth_cap {l v j : ℕ} (hl : 0 < l) (hv : 0 < v) (hj : 0 < j) :
-    (1+upper ((v:ℚ)/(3/2*l)))*(1000*v) ≤ (smooth l v j:ℚ)*j := by
+    (1+upper ((v:ℚ)/(7/5*l)))*(1000*v) ≤ (smooth l v j:ℚ)*j := by
   have hl' : 0 < (l:ℚ) := by exact_mod_cast hl
   have hv' : 0 < (v:ℚ) := by exact_mod_cast hv
-  have hc : ((v:ℚ)/(3/2*l) ≤ 4) ↔ v ≤ 6*l := by
-    rw [div_le_iff₀ (by positivity : 0 < 3/2*(l:ℚ))]
-    rw [show (4:ℚ)*(3/2*l) = 6*l by ring]
-    exact_mod_cast Iff.rfl
+  have hc : ((v:ℚ)/(7/5*l) ≤ 4) ↔ 5*v ≤ 28*l := by
+    rw [div_le_iff₀ (by positivity : 0 < 7/5*(l:ℚ))]
+    have hh : ((5:ℚ)*v ≤ 28*l) ↔ 5*v ≤ 28*l := by exact_mod_cast Iff.rfl
+    exact Iff.trans ⟨fun h => by linarith,fun h => by linarith⟩ hh
   simp only [upper,hc,smooth]
   split_ifs
-  · have hh : (1+(5/((v:ℚ)/(3/2*l))-1))*(1000*v) = 7500*l := by field_simp; ring
+  · have hh : (1+(5/((v:ℚ)/(7/5*l))-1))*(1000*v) = 7000*l := by field_simp; ring
     rw [hh]
-    exact_mod_cast rounded (7500*l) hj
-  · have hh : (1+256/((v:ℚ)/(3/2*l))^5)*(1000*v) =
-        1000*(v^5+1944*(l:ℚ)^5)/(v:ℚ)^4 := by field_simp; ring
+    exact_mod_cast rounded (7000*l) hj
+  · have hh : (1+256/((v:ℚ)/(7/5*l))^5)*(1000*v) =
+        1000*(3125*(v:ℚ)^5+4302592*(l:ℚ)^5)/(3125*(v:ℚ)^4) := by field_simp; ring
     rw [hh,div_le_iff₀ (by positivity),mul_assoc]
-    exact_mod_cast rounded (1000*(v^5+1944*l^5)) (by positivity : 0 < j*v^4)
+    exact_mod_cast rounded (1000*(3125*v^5+4302592*l^5)) (by positivity : 0 < j*(3125*v^4))
 
 private theorem quote_cost {k b v a c : ℕ} {x : ℚ} (h : sane k b) (hv : 0 < v) (hv' : v < b)
     (ha : aligned a c x) (hx : 2^v ≤ x) :
