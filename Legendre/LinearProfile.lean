@@ -104,6 +104,15 @@ private theorem denom (j : ℕ) : (0 : ℚ) < bottom j := by
   unfold bottom
   split <;> positivity
 
+/-- Numerator of the fine fee, for integer comparisons. -/
+def fineTop (neg : Bool) (s : ℕ) : ℕ := top neg s
+/-- Denominator of the fine fee. -/
+def fineBottom (s : ℕ) : ℕ := bottom s
+
+theorem fine_fee_eq (neg : Bool) (s : ℕ) : fine_fee neg s = (fineTop neg s : ℚ) / fineBottom s := rfl
+
+theorem fineBottom_pos (s : ℕ) : (0 : ℚ) < fineBottom s := denom s
+
 theorem fine_fee_nonneg (neg : Bool) (s : ℕ) : 0 ≤ fine_fee neg s :=
   div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
 

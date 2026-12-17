@@ -14,10 +14,10 @@ open Finset
 namespace Legendre.LinearSieve
 open Legendre.Rough
 
-private def labels (D d : ℕ) (S : Finset ℕ) :=
+def labels (D d : ℕ) (S : Finset ℕ) :=
   (Icc 1 (D/d)).filter fun m => m.primeFactorsList.toFinset ⊆ S
 
-private def expense (D : ℕ) (R : ℕ → ℚ) (d : ℕ) (S : Finset ℕ) : ℚ :=
+def expense (D : ℕ) (R : ℕ → ℚ) (d : ℕ) (S : Finset ℕ) : ℚ :=
   ∑ m ∈ labels D d S, |R (d*m)|
 
 private theorem disjoint_children (D d : ℕ) {S : Finset ℕ} {p : ℕ} (hp : p.Prime)
@@ -60,10 +60,10 @@ private theorem separate (D : ℕ) (R : ℕ → ℚ) (d : ℕ) {S : Finset ℕ}
   rw [he,expense,expense,← sum_union (disjoint_children D d hp hf)]
   exact sum_le_sum_of_subset_of_nonneg (labels_union D d S hp) (fun _ _ _ => abs_nonneg _)
 
-private def charges (a x : ℕ) (P : Finset ℕ) (w : ℕ → ℚ) (d : ℕ) :=
+def charges (a x : ℕ) (P : Finset ℕ) (w : ℕ → ℚ) (d : ℕ) :=
   B a x P w d ∅ - X x P w / d
 
-private def bundle (a x : ℕ) (P : Finset ℕ) (w : ℕ → ℚ) (D : ℕ)
+def bundle (a x : ℕ) (P : Finset ℕ) (w : ℕ → ℚ) (D : ℕ)
     (hw : ∀ p ∈ P, 0 ≤ w p) : Family where
   mass := X x P w
   budget := D

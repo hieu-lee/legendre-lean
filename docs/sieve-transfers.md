@@ -7,11 +7,11 @@ or independently rebuilt. The cutoff depends only on the local Lean proof.
 
 ## The estimate a transfer would have to improve
 
-Fix an index with **`t = ⌊log₂ n⌋ ≥ 3107`** and a single segment
-`(a,a+x]` in `(n²,(n+1)²)` with `x ≥ n`. Write `k = ⌊3005t/3107⌋`,
-`l = ⌈698k/3005⌉` and `M = x ∏_{p ≤ 2^l} (1−1/p)` over primes. The local proof gives
-a lower count `0.985123 M` after sieving and removing repeated factors.
-It bounds the total Richert charge by `0.91651 · k M`. A surviving
+Fix an index with **`t = ⌊log₂ n⌋ ≥ 2250`** and a single segment
+`(a,a+x]` in `(n²,(n+1)²)` with `x ≥ n`. Write `k = ⌊2150t/2250⌋`,
+`l = ⌈505k/2150⌉` and `M = x ∏_{p ≤ 2^l} (1−1/p)` over primes. The local proof gives
+a lower count `0.981489 M` after sieving and removing repeated factors.
+It bounds the total Richert charge by `0.88466 · k M`. A surviving
 squarefree label with three or more factors costs at least `3k − 2(t+1)`.
 
 A useful comparison at any new scale is to bound the lower proportion

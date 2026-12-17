@@ -14,9 +14,10 @@ import re
 import sys
 
 # Base index, top weight exponent, sieving exponent and number of slices.
-T0, K0, B0, N = (int(v) for v in sys.argv[1:5]) if len(sys.argv) > 4 else (3107, 3005, 698, 300)
+T0, K0, B0, N = (int(v) for v in sys.argv[1:5]) if len(sys.argv) > 4 else (2250, 2150, 505, 300)
 TQ = T0 // 31 + 3  # length of each block of indices between margin increments
-SEED = 90  # Seed.bits + 2 for the Rankin seed
+SEED = 90  # Seed.bits + 2 for the Rankin seed of the interval sieve
+EULER = 78  # reserve of the Euler-scale aggregate sieve at k = K0, see `euler`, `level` and `euler_ready` in EarlyTwo.lean
 PREC = 5  # digits of the rational quotes and of the price
 
 
@@ -90,6 +91,9 @@ STEP, GROW = rankin(Q8)
 R0 = SEED + ceil(39 * R / 3200)  # pays the Rankin seed and R precision steps at k = K0
 while 3200 * R0 < 3200 * SEED + 39 * R + 39 * (K0 // R0 + 1):
     R0 += 1  # the floor in R0*k/K0 lags by fewer than K0/R0 + 1 extra steps
+# The lower bound keeps the interval sieve with reserve R0; the slices use the
+# Euler-scale aggregate sieve, whose reserve EULER covers (17/5)(1923/320)log((l-1)/(68/5)).
+assert 17 / 5 * 1923 / 320 * log(B0 / 13.6) + 2 <= EULER
 W0 = 429 // isqrt(T0 + 1) + 1
 BASE = T0 + TQ
 ACC = 7 * W0 * (BASE + 2049) * (BASE + 1) ** 2 * BASE
@@ -120,7 +124,7 @@ def toll(j):
 
 def box(j, h, s):
     u = upper(j) * 3200
-    v = (R0 + 1) * 3200 + COST * s
+    v = (EULER + 1) * 3200 + COST * s
     m = (6 * (h - 9) + 4) * 3200
     first = 3 * u + 4 * v + m <= 4 * T0 * 3200 and u + 2 * h * 3200 <= T0 * 3200
     second = 3 * v + 4 * u + m <= 4 * T0 * 3200 and v + 2 * h * 3200 <= T0 * 3200
