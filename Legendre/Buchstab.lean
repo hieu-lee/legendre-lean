@@ -7,7 +7,7 @@ import Legendre.Distribution
 Start well below the desired sieving threshold. For each new shell, the
 averaged quotient estimate pays for labels lost to that shell. Compare
 this loss with the *new* Euler product before paying for the next one.
-Only 24 local transitions are needed; each is certified over the rationals.
+Only 64 local transitions are needed; each is certified over the rationals.
 -/
 
 open Finset
@@ -118,36 +118,40 @@ private theorem step {k n l u s v : ℕ} (hk : 2000000 ≤ k) (hn : 0 < n)
   simp only [one_mul] at hcut
   exact hc'.trans (add_le_add_right hcut _)
 
-private def level (j : ℕ) := 2050 + 808*j/24
+private def level (j : ℕ) := 1996 + 1338*j/64
 private def depth (j : ℕ) := (19998-level (j+1))/2
 private def steps (j : ℕ) := 40*(depth j-1)/level j
 
 /-- Lower multipliers in millionths; only the one-step inequalities
 matter. No values of n are tested. -/
 private def floorRate (j : ℕ) : ℚ :=
-  (([996708,996199,995636,995036,994418,993723,992991,992224,991351,
-     990423,989436,988342,987128,985869,984469,982962,981391,
-     979640,977749,975770,973558,971162,968645,965939,963002] : List ℕ).getD j 0 : ℚ)/1000000
+  (([997531,997314,997072,996819,996555,996277,995985,995676,995349,995002,
+     994633,994274,993868,993434,992985,992504,992006,991471,990895,990298,
+     989654,988986,988328,987578,986799,985956,985079,984167,983218,982189,
+     981118,980002,978840,977641,976326,974955,973526,972036,970482,968862,
+     967172,965409,963573,961756,959771,957710,955573,953359,951067,948696,
+     946245,943714,941101,938406,935762,932899,930037,927090,924057,920937,
+     917729,914432,911135,907748,904270] : List ℕ).getD j 0 : ℚ)/1000000
 
 private theorem certificate :
-    ∀ j : Fin 24,
+    ∀ j : Fin 64,
       let l := level j
       let u := level (j.val+1)
       let s := steps j
       let v := depth j
-      1 ≤ l ∧ l ≤ u ∧ l ≤ 3333 ∧ 2 ≤ s ∧ l*s+40 ≤ 40*v ∧
-      4*v+5*u+8 ≤ 50000 ∧ 2*v+u+2 ≤ 20000 ∧
+      1 ≤ l ∧ l ≤ u ∧ l ≤ 4000 ∧ 2 ≤ s ∧ l*s+40 ≤ 40*v ∧
+      3*v+4*u+7 ≤ 40000 ∧ 2*v+u+2 ≤ 20000 ∧
       floorRate j ≤ 1 ∧ 0 ≤ floorRate (j.val+1) ∧
       floorRate (j.val+1) ≤
         (floorRate j-(1+fee false s)*shellCost l u-1/100000)*(1+shellCost l u) := by
   decide +kernel
 
-/-- Lifting the lower estimate from the initial mask through 2^(2050k)
-beats direct sieving through 2^(2858k) at the same distribution level. -/
+/-- Lifting the lower estimate from the initial mask through 2^(1996k)
+beats direct sieving through 2^(3334k) at the same distribution level. -/
 theorem lifted_base : ∃ K : ℕ, ∀ k n : ℕ, K ≤ k →
     2^(10000*k) ≤ n → n < 2^(10001*k) →
-    (963/1000:ℚ)*((2:ℚ)*n*density (through (2^(2858*k)))) ≤ (clean n (2^(2858*k))).card ∧
-      ChildBounds k n 2858 := by
+    (9042/10000:ℚ)*((2:ℚ)*n*density (through (2^(3334*k)))) ≤ (clean n (2^(3334*k))).card ∧
+      ChildBounds k n 3334 := by
   obtain ⟨K,h⟩ := calibrated
   refine ⟨K+2000000,?_⟩
   intro k n hk hn hu
@@ -155,13 +159,13 @@ theorem lifted_base : ∃ K : ℕ, ∀ k n : ℕ, K ≤ k →
   have ht := Nat.le_log_of_pow_le (by decide : 1 < 2) hn
   have ht' : Nat.log 2 n ≤ 10001*k := (Nat.log_lt_of_lt_pow hn0.ne' hu).le
   have hc := h k n (by omega) hn
-  have hh (j : ℕ) (hj : j ≤ 24) :
+  have hh (j : ℕ) (hj : j ≤ 64) :
       floorRate j * mass n k (level j) ≤ (clean n (2^(level j*k))).card := by
     induction j with
     | zero =>
-      have he : floorRate 0 ≤ 1-fee true 195-1/100000 := by decide +kernel
+      have he : floorRate 0 ≤ 1-fee true 200-1/100000 := by decide +kernel
       exact (mul_le_mul_of_nonneg_right he (mass_nonneg _ _ _)).trans
-        ((hc (level 0) (by decide) (by decide)).1 195 (by decide) (by decide))
+        ((hc (level 0) (by decide) (by decide)).1 200 (by decide) (by decide))
     | succ j ih =>
       have he := certificate ⟨j,by omega⟩
       simp only at he
@@ -174,7 +178,7 @@ theorem lifted_base : ∃ K : ℕ, ∀ k n : ℕ, K ≤ k →
         omega
       exact step (by omega) hn0 ht' h₁ h₂ h₄ h₅ hadm (hc _ h₁ h₃).2 ha hb hstep (ih (by omega))
   refine ⟨?_,(hc _ (by decide) (by decide)).2⟩
-  have he : (963/1000:ℚ) ≤ floorRate 24 := by decide +kernel
-  exact (mul_le_mul_of_nonneg_right he (mass_nonneg _ _ _)).trans (hh 24 le_rfl)
+  have he : (9042/10000:ℚ) ≤ floorRate 64 := by decide +kernel
+  exact (mul_le_mul_of_nonneg_right he (mass_nonneg _ _ _)).trans (hh 64 le_rfl)
 
 end Legendre.LinearSieve

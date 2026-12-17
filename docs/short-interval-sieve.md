@@ -53,7 +53,7 @@ survivors at any admissible dyadic cutoff, starting at index 32,768.
 is a threshold `N` such that, for every `n ≥ N`, at least
 `n / (6 ⌊log₂ n⌋)` integers in `(n², (n+1)²)` are squarefree, have at most
 two prime factors counted with multiplicity, and have least prime factor
-`p` satisfying `p⁷ > n²`. The two-factor case is allowed. No assertion is
+`p` satisfying `p³ > n`. The two-factor case is allowed. No assertion is
 made that the threshold meets the finite certificates.
 
 The extra input compared with the translated sieve is a bound for
@@ -74,32 +74,38 @@ cofactor-divisor level exceeding the length of one quotient interval.
    [Fejer](../Legendre/Fejer.lean) and [Saw](../Legendre/Saw.lean) bound the
    resulting centered fractional parts by finite weighted Fourier sums.
 2. On `U < p ≤ 2U`, `V < d ≤ 2V`, the [bilinear estimate](../Legendre/Bilinear.lean)
-   groups the second variable into blocks of length `F²` and applies
-   Cauchy–Schwarz. Off-diagonal phases share one summation interval.
-   [KusminLandau](../Legendre/KusminLandau.lean) and
-   [Reciprocal](../Legendre/Reciprocal.lean) give cancellation there.
-   For an endpoint `Y`, the conditions `F² ≤ V`, `UV²F² ≤ Y` and
-   `YF⁷ ≤ U³V²` suffice for a bound `25UV/F` at each frequency up to `F`.
+   groups the frequency and denominator **together** by their ratio `h/d`.
+   Fine bins of width `1/(4V²)` detect exact equality of ratios. The
+   [collision bound](../Legendre/Collision.lean) counts these coincidences:
+   for `1 ≤ h ≤ H` the total multiplicity squared is at most `4HV H_H`,
+   where `H_H = 1 + 1/2 + ⋯ + 1/H`. Each coarse bin joins `F²` fine bins.
+   Cauchy–Schwarz then leaves a single interval for each pair of labels.
+   For unequal ratios in one bin, [Kusmin–Landau](../Legendre/KusminLandau.lean)
+   and the [second derivative bound](../Legendre/Reciprocal.lean) together
+   give a correlation bound `48U/F²`. Under `F² ≤ V`, `UV²F² ≤ Y` and
+   `YF⁶ ≤ U³V²`, the sum of absolute bilinear waves up to any frequency
+   `H ≥ 1` is at most `32UVH H_H/F`. The Fejér argument uses these
+   **prefix sums** directly by discrete summation by parts.
 3. [DivisorSieve](../Legendre/DivisorSieve.lean) carries the aggregate
    error through the signed sieve. At each split, the two children use
    disjoint sets of divisor labels. Thus an error is not paid twice.
 4. Choose `k = ⌊t/10000⌋` so that, for large `n`, the window is below
-   `2^(20002k)`. Write `M = 2n V(2858k)`, with `V` as below.
+   `2^(20002k)`. Write `M = 2n V(3334k)`, with `V` as below.
    [P2Base](../Legendre/P2Base.lean) bounds the count after sieving and
    the cost of excluding further primes, for a range of cutoffs.
-   [Buchstab](../Legendre/Buchstab.lean) starts at `2^(2050k)` and raises
-   the cutoff in 24 steps to `2^(2858k)`. For each newly excluded set of
+   [Buchstab](../Legendre/Buchstab.lean) starts at `2^(1996k)` and raises
+   the cutoff in 64 steps to `2^(3334k)`. For each newly excluded set of
    primes with reciprocal sum `r`, the old Euler product is at least
    `1+r` times the new one. Comparing the counts at this new scale leaves
-   at least `0.963 M` squarefree candidates.
+   at least `0.9042 M` squarefree candidates.
 5. [P2Weights](../Legendre/P2Weights.lean) and [ShellSplit](../Legendre/ShellSplit.lean)
-   sum 48 rational bounds. Charging each remaining prime divisor
-   `max(9560k − ⌊log₂ p⌋, 0)` costs in total at most `(337/400)·9560k M`.
+   sum 64 rational bounds. Charging each remaining prime divisor
+   `max(9370k − ⌊log₂ p⌋, 0)` costs in total at most `(7457/10000)·9370k M`.
    Every candidate with three or more prime factors costs at least
-   `(3·9560 − 20002)k = 8678k`.
+   `(3·9370 − 20002)k = 8108k`.
 6. [Separation](../Legendre/Separation.lean) removes all candidates with
    an integer divisor in `(n/C, Cn]`, where `C = 2^⌊t / 42500⌋`. This costs
-   at most `M/1000`. A central divisor forces a factorization
+   at most `M/800`. A central divisor forces a factorization
    `n² < dq ≤ n² + 2n` with `n/C < d ≤ n`. The two factors inherit the
    candidate's roughness. [PairSieve](../Legendre/PairSieve.lean) bounds
    their joint count using the product of two squared Selberg scores.
@@ -111,12 +117,59 @@ cofactor-divisor level exceeding the length of one quotient interval.
    `C^42501 > n` for sufficiently large `n`.
 7. One may simultaneously exclude a finite set `P` of primes up to
    `n^(3/4)`. Write `L = ∑_{p∈P} ⌊log₂ p⌋/p`. The bound from
-   [Two](../Legendre/Two.lean) is `n(t−80L)/(6t²)` remaining squarefree
+   [Two](../Legendre/Two.lean) is `n(t−70L)/(6t²)` remaining squarefree
    P₂s. The proof charges each occurrence of a forbidden factor `p` an
-   additional `(8/9)⌊log₂ p⌋`, so a candidate with such a factor pays
-   at least `8678k` including its original charge. Taking `P` empty
+   additional `(5/6)⌊log₂ p⌋`, so a candidate with such a factor pays
+   at least `8108k` including its original charge. Taking `P` empty
    recovers the full count. Choosing all primes in `(2^l, 2^u]` with
-   `0 ≤ l ≤ u`, `4u ≤ 3t`, and `162(u−l) ≤ t` leaves at least `n/(12t)`.
+   `0 ≤ l ≤ u`, `4u ≤ 3t`, and `142(u−l) ≤ t` leaves at least `n/(12t)`.
+
+#### Prescribed prime factors and pairwise coprime values
+
+[AnyMask](../Legendre/AnyMask.lean) allows **any** family of primes up
+to `Cn`. Factors with `p³ ≤ n` or `Cp > n` cost nothing, by the
+least-factor cutoff and the central exclusion. For the other factors let
+`L` be the log mass of those with `p⁴ ≤ n³` and let
+`U = ∑ 1/(p(t−⌊log₂ p⌋))` over the rest. The lower bound becomes
+`n(t−70L−35t²U)/(6t²)`.
+
+[Coprime](../Legendre/Coprime.lean) uses the lower band to raise the
+least-factor threshold. For positive integers `a,b,c` with `b ≤ 3a`
+and `c(73b−210a) > 18b`, at least `n/(ct)` of these squarefree P₂s
+have least prime factor above `n^(a/b)` in every sufficiently large
+window. The [cofactor bound](../Legendre/FactorHits.lean) limits the
+number of candidates lost when we select one and delete all others
+sharing a factor. This gives a pairwise coprime subfamily of size
+strictly greater than `n^(a/b)/(22c)`. For example, take
+`(a,b,c) = (347,1000,139)`.
+
+#### Arbitrary dyadic exclusions and factor separation
+
+[Balanced](../Legendre/Balanced.lean) prices a dyadic bin
+`(2^j, 2^(j+1)]` by counting the labels divisible by any prime in
+that bin. The proof of `square_strip` does not require squarefreeness
+or a bound on the number of factors. For `t ≥ 16,000,000` and `j ≤ t`,
+at most `230 n / t²` labels in the window with least prime factor above
+`n^(2/7)` meet the bin.
+
+- For `215 j ≤ 201 t`, put `L = min(⌊t/2⌋, t−j)`. The
+  [cofactor bound](../Legendre/FactorHits.lean) charges at most
+  `35n/(6Lp)` labels to each prime `p`. The logarithmic mass
+  of the bin is at most `12/5`, giving `14 n / (j L)` whenever
+  the bin contributes.
+- For larger `j`, the [two-coordinate bound](../Legendre/Band.lean)
+  with sieve depth `16 ⌊j/132⌋` and parameter `135 ⌊j/132⌋`
+  gives at most `201 n / j²` labels. It even counts arbitrary
+  integer divisors in that bin.
+
+The union bound in `shell_deletion` still applies after any prior
+prime exclusions. With no prior exclusions, any `J` with
+`2760 |J| ≤ t` leaves at least `n/(12t)` squarefree P₂s satisfying
+the original roughness and separation conditions. Taking the bins
+nearest the top yields [PowerSplit](../Legendre/PowerSplit.lean):
+for fixed positive integers `a,b` satisfying `1/b + 202/a < 1/6`,
+at least `n/(bt)` such labels in each sufficiently late window are
+prime or split as `pq` with `p < n^(1−1/a)` and `q > n^(1+1/a)`.
 
 For historical context on double sums of remainder terms see
 [Iwaniec and Laborde (1981), §§1–3](https://doi.org/10.5802/aif.848).
