@@ -334,7 +334,8 @@ theorem strip_endpoint {t A k : ℕ} (ht : t ≤ A*k) : ((2:ℕ)^(2*t))^2 ≤ 4^
   exact Nat.pow_le_pow_right (by decide : 0 < 2^2) (Nat.mul_le_mul_left 2 ht)
 
 /-- Uniform signed discrepancy of *all* rough labels across a broad strip. -/
-private theorem sift_mask {w : ℕ → ℚ} {K : ℚ} (hw : Balanced w K) {A k s t g : ℕ}
+private theorem sift_mask {w : ℕ → ℚ} {K : ℚ} (hw : Bounded w K) {A k s t g : ℕ}
+    (hb : Balanced w (K*2^k))
     (hg : 0 < g) (hg' : g ≤ k)
     (hk : 1000000 ≤ k) (hA : 2 ≤ A) (hl : (10+s)*k ≤ t) (ht : t ≤ A*k)
     (hs : Supported w (g*2^t) (g*2^(2*t))) :
@@ -375,13 +376,15 @@ private theorem sift_mask {w : ℕ → ℚ} {K : ℚ} (hw : Balanced w K) {A k s
       rw [mul_sum]
       exact sum_congr rfl fun _ _ => by ring
     rw [hh,abs_mul,abs_of_pos (show 0 < 2*d by positivity)]
-    have h₁ : (2:ℚ)^s ≤ ↑(g*X) := by
-      exact_mod_cast (Nat.pow_le_pow_right (by decide : 0 < 2) (show s ≤ t by nlinarith)).trans
+    have h₁ : (2:ℚ)^s*2^k ≤ ↑(g*X) := by
+      rw [← pow_add]
+      exact_mod_cast (Nat.pow_le_pow_right (by decide : 0 < 2) (show s+k ≤ t by nlinarith)).trans
         (Nat.le_mul_of_pos_left _ hg)
     calc
-      _ ≤ 2*d * (K * (1/(g*X:ℕ))) := mul_le_mul_of_nonneg_left (row_main hw hs (Nat.mul_pos hg hx)) (by positivity)
-      _ ≤ 2*6 * (K * (1/2^s)) := by gcongr
-      _ = 12*K/2^s := by ring
+      _ ≤ 2*d * ((K*2^k) * (1/(g*X:ℕ))) := mul_le_mul_of_nonneg_left
+        (row_main hb hs (Nat.mul_pos hg hx)) (by positivity)
+      _ ≤ 2*6 * ((K*2^k) * (1/(2^s*2^k))) := by gcongr
+      _ = 12*K/2^s := by field_simp; ring
       _ ≤ _ := div_le_div_of_nonneg_right (le_mul_of_one_le_right (by positivity) hA')
         (by positivity)
   have htotal := (abs_add_le _ _).trans (add_le_add hrow hmain)
@@ -398,6 +401,7 @@ private theorem sift_mask {w : ℕ → ℚ} {K : ℚ} (hw : Balanced w K) {A k s
 /-- Weighted cancellation of the prime indicator against any sparse
 square-row mask. The endpoint t is free within the calibrated strip. -/
 theorem prime_mask {w : ℕ → ℚ} {K ε : ℚ} {D : ℕ} (hw : Sparse w K D) {r A s t g : ℕ}
+    (hb : Balanced w (K*2^(2^r)))
     (hg : 0 < g) (hg' : g ≤ 2^r)
     (hD : 0 < D) (hD' : D ≤ 2^r) (hA : 2 ≤ A) (hl : 20 ≤ r) (hr : r ≤ 2*A)
     (ht : (10+s)*2^r ≤ t) (ht' : t ≤ A*2^r) (he : 0 < ε)
@@ -409,7 +413,7 @@ theorem prime_mask {w : ℕ → ℚ} {K ε : ℚ} {D : ℕ} (hw : Sparse w K D) 
     (Nat.pow_le_pow_right (by decide) hl)
   have hz (m : ℕ) (hm : 4^(2*A*2^r) < m) : mark w g m = 0 :=
     hs.high ((strip_endpoint ht').trans hm.le)
-  have h := sift_mask hw.toBalanced hg hg' hk hA ht ht' hs
+  have h := sift_mask hw.toBounded hb hg hg' hk hA ht ht' hs
   rw [rough_split _ _ _ hz] at h
   have hh : |∑ q ∈ cofactors (2^r) (4^(2*A*2^r)), profile w g (multipliers (2^r) q) q /q|
       ≤ 50*A*ε := by

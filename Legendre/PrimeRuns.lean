@@ -64,6 +64,23 @@ private lemma mass_upper {g n u : ℕ} (hg : 0 < g) (hu : g*(n+1) ≤ u) :
       exact_mod_cast (Nat.le_of_mul_le_mul_left ht (by positivity))
     _ = _ := by simp
 
+/-- The reciprocal mass of a square row brackets its prime count
+after multiplication by the appropriate square endpoint. -/
+theorem row_sandwich {n : ℕ} (hn : 0 < n) :
+    (n:ℚ)^2 * cellMass 1 n ≤ (windowPrimes n).card ∧
+      ((windowPrimes n).card:ℚ) ≤ ((n:ℚ)+1)^2 * cellMass 1 n := by
+  obtain ⟨m,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
+  have hc : (cellPrimes 1 (m+1)).card = (windowPrimes (m+1)).card := by
+    simpa using card_partition (g:=1) (by decide) hn
+  have he : cellMass 1 (m+1) = size (windowPrimes (m+1)) := by
+    simpa [cellMass,size] using sum_partition (fun p => 1/(p:ℚ)) (g:=1) (by decide) hn
+  constructor
+  · have hh := mass_upper (n:=m) (g:=1) (u:=m+1) (by decide) (by simp)
+    rw [hc] at hh
+    simpa only [Nat.succ_eq_add_one,Nat.cast_add,Nat.cast_one] using hh
+  · rw [Nat.succ_eq_add_one,he]
+    exact mass_lower _
+
 private lemma mass_transfer {g D K n u : ℕ} (hg : 0 < g) (hg' : g ≤ D)
     (hK : g*K ≤ D) (hn : 0 < n) (hu : u ∈ Ico (g*(n+1)) (g*(n+1+K))) :
     size (windowPrimes n) ≤ g*cellMass g u + loss g D n := by
@@ -104,7 +121,7 @@ private lemma card_transfer {g D K n u x : ℕ} (hg : 0 < g) (hg' : g ≤ D)
       exact mul_le_mul_of_nonneg_right ((pow_le_pow_left₀ (by positivity) hu' 2).trans_eq
         (by ring)) (loss_nonneg _ _ _)
 
-private def anchors (x : ℕ) :=
+def anchors (x : ℕ) :=
   {n ∈ Ico x (2*x) | 12*x ≤ 35*(Nat.log 2 x+2)*(windowPrimes n).card}
 
 private lemma cell_to_row {g x m : ℕ} (hg : 0 < g) (hm : 0 < m)
@@ -146,19 +163,6 @@ private lemma anchor_run {n x g D K : ℕ} (hx : 0 < x)
   obtain ⟨h₁,h₂⟩ := mem_Ico.mp hu'
   exact mem_Ico.mpr ⟨(Nat.mul_le_mul_left g (Nat.le_add_right _ _)).trans h₁,
     h₂.trans_le (Nat.mul_le_mul_left g (by omega))⟩
-
-private lemma partition_cost (f : ℕ → ℚ) (g a b : ℕ) :
-    (∑ n ∈ Ico a b, ∑ i ∈ Ico (g*n) (g*(n+1)), f i) =
-      ∑ i ∈ Ico (g*a) (g*b), f i := by
-  rcases le_total b a with h|h
-  · rw [Ico_eq_empty_of_le h,Ico_eq_empty_of_le (Nat.mul_le_mul_left _ h),
-      sum_empty,sum_empty]
-  induction b,h using Nat.le_induction with
-  | base => simp
-  | succ b hb ih =>
-    rw [sum_Ico_succ_top hb,ih]
-    exact sum_Ico_consecutive f (Nat.mul_le_mul_left g hb)
-      (Nat.mul_le_mul_left g (Nat.le_succ b))
 
 private lemma total_loss {x g D : ℕ} (hg : 0 < g) {S : Finset ℕ}
     (hs : ∀ n ∈ S, x ≤ n ∧ n+2*D < 2*x) :
