@@ -90,32 +90,42 @@ private theorem one_step {S : Finset ℕ} (hS : primes S) {p : ℕ} (hpp : p.Pri
       unfold discrepancy
       linarith only [Nat.cast_nonneg (α := ℚ) (sift (insert p S) a b).card]
 
-private def scale (k z : ℕ) :=
-  (3/2:ℚ)*((k:ℚ)-1)*density (through (2^k)) / density (through z)
+/-- A common lower bound for the scaled Euler product at every active level. -/
+theorem scale_floor {k : ℕ} (hk : 7 ≤ k) :
+    656/1000 ≤ ((k:ℚ)-1)*density (through (2^k)) := by
+  obtain ⟨a,b,c,d,e,f,g⟩ := euler_small
+  unfold enclosure at a b c d e f g
+  by_cases hh : 13 ≤ k
+  · refine le_trans ?_ (Level.ratio hh)
+    norm_num
+    norm_num at g
+    linarith only [g.1]
+  rcases (show k=7 ∨ k=8 ∨ k=9 ∨ k=10 ∨ k=11 ∨ k=12 by omega) with
+    rfl|rfl|rfl|rfl|rfl|rfl <;>
+      norm_num at a b c d e f ⊢ <;> linarith only [a.1,b.1,c.1,d.1,e.1,f.1]
 
-private theorem local_scale {i k z : ℕ} (hk : 10 ≤ k) (hi : 7 ≤ i) (hik : i ≤ k)
+private def scale (k z : ℕ) :=
+  (7/5:ℚ)*((k:ℚ)-1)*density (through (2^k)) / density (through z)
+
+private theorem local_scale {i k z : ℕ} (hk : 7 ≤ k) (hi : 7 ≤ i) (hik : i ≤ k)
     (hz : 2^i ≤ z) : ((i+1:ℕ):ℚ) ≤ scale k z := by
   have hp : primes (through z) := fun _ h => (mem_filter.mp h).2
   rw [scale,le_div_iff₀ (density_pos hp),Nat.cast_add_one]
   refine (mul_le_mul_of_nonneg_left (density_subset hp (through_mono hz))
     (by positivity : 0 ≤ (i:ℚ)+1)).trans ?_
-  by_cases h : 10 ≤ i
-  · have hi' : (10:ℚ) ≤ i := by exact_mod_cast h
-    have hc : (i:ℚ)+1 ≤ 3/2*(i-12/5) := by linarith
+  by_cases h : 11 ≤ i
+  · have hi' : (11:ℚ) ≤ i := by exact_mod_cast h
+    have hc : (i:ℚ)+1 ≤ 7/5*(i-12/5) := by linarith
     have hd := density_pos (S := through (2^i)) (fun _ h => (mem_filter.mp h).2)
     linarith only [mul_le_mul_of_nonneg_right hc hd.le,Level.ratio hik]
-  obtain ⟨h7,h8,h9,h10⟩ := euler_small
-  have hD : 608/1000 ≤ ((k:ℚ)-1)*density (through (2^k)) := by
-    refine le_trans ?_ (Level.ratio hk)
-    change 608/1000 ≤ (((10:ℕ):ℚ)-(12/5)) * density (through 1024)
-    norm_num
-    linarith
+  obtain ⟨a,b,c,d,_,_,_⟩ := euler_small
+  unfold enclosure at a b c d
   have h' : (i+1:ℚ)*density (through (2^i)) ≤ 912/1000 := by
-    rcases (show i = 7 ∨ i = 8 ∨ i = 9 by omega) with rfl|rfl|rfl <;>
-      norm_num <;> linarith
-  linarith only [h',hD]
+    rcases (show i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 by omega) with rfl|rfl|rfl|rfl <;>
+      norm_num at a b c d ⊢ <;> linarith only [a.2,b.2,c.2,d.2]
+  linarith only [h',scale_floor hk]
 
-private theorem initial_segments {k : ℕ} (hk : 10 ≤ k)
+private theorem initial_segments {k : ℕ} (hk : 7 ≤ k)
     {z : ℕ} (hz : 128 ≤ z) (hu : z ≤ 2^k) : accurate (scale k z) (through z) := by
   induction z,hz using Nat.le_induction with
   | base => exact seed (local_scale hk (by decide : 7 ≤ 7) (by omega) le_rfl)
@@ -157,8 +167,8 @@ private theorem initial_segments {k : ℕ} (hk : 10 ≤ k)
       exact ih
 
 /-- Two-sided signed error bound at all dyadic reference widths. -/
-theorem signed {k : ℕ} (hk : 10 ≤ k) :
-    accurate (3/2*((k:ℚ)-1)) (through (2^k)) := by
+theorem signed {k : ℕ} (hk : 7 ≤ k) :
+    accurate (7/5*((k:ℚ)-1)) (through (2^k)) := by
   have h := initial_segments hk (Nat.pow_le_pow_right (by decide : 0 < 2)
     (show 7 ≤ k by omega)) le_rfl
   have hd := density_pos (S := through (2^k)) (fun _ h => (mem_filter.mp h).2)

@@ -15,6 +15,7 @@ import Legendre.Million
 #print axioms Legendre.Chebyshev.prime_rich_tenth_block
 #print axioms Legendre.Chebyshev.rich_tenth_density
 #print axioms Legendre.Chebyshev.occupied_tenth_density
+#print axioms Legendre.Chebyshev.scale_block_mass
 #print axioms Legendre.Chebyshev.square_block_mass
 #print axioms Legendre.Density.selberg_bound
 #print axioms Legendre.Density.sifted_upper
@@ -39,12 +40,19 @@ import Legendre.Million
 #print axioms Legendre.Density.one_eighteenth_prime_rich
 #print axioms Legendre.Density.eleventh_prime_rich
 #print axioms Legendre.Density.prime_rich_fraction
-#print axioms Legendre.Density.fifth_prime_rich
+#print axioms Legendre.Density.lower_threshold_density
 #print axioms Legendre.Density.band_pointwise_cap
 #print axioms Legendre.Density.band_width_cap
+#print axioms Legendre.Spectral.period_transfer
+#print axioms Legendre.Spectral.covariance
+#print axioms Legendre.Spectral.shifted_mean_square
+#print axioms Legendre.Spectral.selberg_variance
+#print axioms Legendre.Spectral.total_excess
 #print axioms Legendre.Density.rich_pairs_per_band
 #print axioms Legendre.Density.close_pairs_per_band
+#print axioms Legendre.Density.two_spacings
 #print axioms Legendre.Density.recurring_rich_pairs
+#print axioms Legendre.Density.recurring_two_spacings
 #print axioms Legendre.Density.bounded_step_many_primes
 #print axioms Legendre.Profiles.square_mass
 #print axioms Legendre.Profiles.prime_rich_fourteenth
@@ -52,7 +60,6 @@ import Legendre.Million
 #print axioms Legendre.Shared.growing_prime_grids
 #print axioms Legendre.Sharp.sift_estimate
 #print axioms Legendre.Sharp.squarefree_count
-#print axioms Legendre.Sharp.squarefree_almost_prime
 #print axioms Legendre.FactorShell.log_mass
 #print axioms Legendre.FactorShell.reciprocal
 #print axioms Legendre.Mertens.euler_lower
@@ -80,6 +87,7 @@ import Legendre.Million
 #print axioms Legendre.Triple.Block.calibrated
 #print axioms Legendre.Triple.Block.bill
 #print axioms Legendre.Triple.profit
+#print axioms Legendre.Triple.many_squarefree_P3
 #print axioms Legendre.Triple.squarefree_P3
 #print axioms Legendre.Mertens.count_of_cost
 #print axioms Legendre.WeightedShell.budget_quote

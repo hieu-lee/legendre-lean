@@ -35,8 +35,8 @@ build may require network access to fetch Lean and Mathlib.
   Möbius inversion, without assuming a prime-distribution estimate.
 - `Legendre/Progressions.lean` proves that one fixed positive step works
   for arbitrarily late triples of square windows containing as many primes
-  as requested in each window. For pairs a fixed step of at most four
-  suffices. These are gaps in the window indices, not between primes.
+  as requested in each window. For pairs a single fixed step of **one or
+  two** suffices. These are gaps in window indices, not between primes.
 - [State of the art](docs/state-of-the-art.md) reports external work separately
   from what this repository verifies.
 - [OpenAI math source review](docs/openai-math.md) identifies the exact
@@ -78,12 +78,15 @@ upload, while protected-`master` status checks control what can land.
 
 - `BandDensity` proves that at least one in 18 windows in every index
   block `[x, 2x)` contains at least `x / (4(⌊log₂ x⌋ + 2))` primes.
-  The fraction exceeds 1/11 for `x ≥ 4096`, and **5/28** when
-  `L = ⌊log₂ x⌋ + 2 ≥ 4096`. In that last range, whenever `1 ≤ s ≤ x/500`,
-  one of the spacings `s, 2s, ..., 5s` occurs for more than `x/500`
-  pairs of such windows in the same band. At the threshold of `x/(25L)`
-  primes, more than **20.05%** qualify. For `1 ≤ s ≤ x/8000`, one of
-  `s, 2s, 3s, 4s` then occurs for more than `x/10000` pairs.
+  The fraction exceeds 1/11 for `x ≥ 4096`. For `L = ⌊log₂ x⌋ + 2 ≥ 4096`
+  it exceeds **26%**. At the lower threshold of `x/(25L)` primes, more than
+  **29%** qualify in that same range.
+- For `L ≥ 4096` and `1 ≤ s ≤ x/100`, more than `x/100` pairs meeting
+  the lower threshold occur in `[x,2x)` at a common spacing chosen from
+  `s, 2s, 3s`. For `1 ≤ s ≤ x/200`, the wider block `[x,32x)` has more
+  than `x/200` such pairs with a common spacing of **`s` or `2s`**.
+  See the [joint sieve proof](docs/prime-rich-windows.md) for how the
+  moving average controls all exceptional windows at once.
 - `HeightSieve` proves that for `n ≥ 2^1024`, more than `1.01n` integers
   in every open square interval have a prime factor exceeding
   `n⌊log₂ n⌋/52`. The integers themselves need not be prime.
@@ -102,15 +105,16 @@ These are uniform theorems, not extensions to the finite search.
 
 ### Every positive index
 
-[UniformThree](Legendre/UniformThree.lean) (`Legendre.Triple.squarefree_P3`)
-proves that **every** open square window with `n ≥ 1` contains a squarefree
-integer with at most **three** prime factors, all greater than `n^(1/10)`.
-It reuses the existing small prime certificates and does not extend the
-finite search.
+[UniformThree](Legendre/UniformThree.lean) proves that **every** open
+square window with `n ≥ 1` contains a squarefree integer with at most
+**three** prime factors, all greater than `n^(1/8)`
+(`Legendre.Triple.squarefree_P3`). For **every `n ≥ 65,536`** there are
+at least **`n / (8 ⌊log₂ n⌋)`** such integers
+(`Legendre.Triple.many_squarefree_P3`). This uses only the existing
+small prime certificates, with no extension of the finite search.
 
-[SharpWindow](Legendre/SharpWindow.lean) allows up to 17 prime factors but
-guarantees that **each** exceeds `n^(1/9)`. The larger least-factor bound
-is why both theorems are included.
+[SharpWindow](Legendre/SharpWindow.lean) also gives squarefree counts
+at a variable dyadic cutoff, starting at `n = 32,768`.
 
 ### Counts in sufficiently large windows
 

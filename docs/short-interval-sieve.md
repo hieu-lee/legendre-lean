@@ -4,11 +4,14 @@
 
 [`Legendre.Triple.squarefree_P3`](../Legendre/UniformThree.lean) proves that
 every open square window with `n ≥ 1` contains a squarefree integer with
-at most **three** prime factors, all greater than `n^(1/10)`. A product of
+at most **three** prime factors, all greater than `n^(1/8)`. A product of
 two or three distinct primes is allowed. The small cases reuse the
 existing prime certificates through `n = 65,536`.
 
-For larger indices, discard multiples of primes up to `2^k` and remove
+The accompanying theorem `Legendre.Triple.many_squarefree_P3` bounds
+the count from below by `n / (8 ⌊log₂ n⌋)` for every `n ≥ 65,536`.
+
+To prove the count, discard multiples of primes up to `2^k` and remove
 labels divisible by a repeated prime. [TripleSieve](../Legendre/TripleSieve.lean)
 bounds the latter loss by counting odd bases and projecting large square
 divisors onto their cofactors. A surviving prime divisor `p` incurs
@@ -17,26 +20,30 @@ force the charge to be at least `4b − 2(e + 1)` when `n < 2^(e+1)`.
 
 [SignedSieve](../Legendre/SignedSieve.lean) controls both the original
 interval and its cofactor intervals. At each prime the local scale
-changes in proportion to the Euler product. The signed error estimates
+changes in proportion to the Euler product. The common starting scale
+is `7(k−1)/5`; the finite Euler product estimates in
+[SmallEuler](../Legendre/SmallEuler.lean) fix its normalization. The signed error estimates
 in [SignedProfile](../Legendre/SignedProfile.lean) compare the upper
 error of one interval with the lower error of its child and conversely.
 There are two ways to aggregate these bounds:
 
-- For `16 ≤ ⌊log₂ n⌋ < 240`, [TripleBlocks](../Legendre/TripleBlocks.lean)
-  checks 44 inequalities on **ranges of binary lengths**, not individual
+- For `16 ≤ ⌊log₂ n⌋ < 320`, [TripleBlocks](../Legendre/TripleBlocks.lean)
+  checks 64 inequalities on **ranges of binary lengths**, not individual
   windows. [TripleChild](../Legendre/TripleChild.lean) chooses the cheaper
   available upper bound from a small wheel and the signed estimate.
   [TripleAbel](../Legendre/TripleAbel.lean) charges each increase of the
   running maximum to all remaining prime shells together.
-- For `t = ⌊log₂ n⌋ ≥ 240`, set `l = ⌈(t+1)/10⌉`, `k = l+1`, and `b = t`.
+- For `t = ⌊log₂ n⌋ ≥ 320`, set `l = ⌊t/8⌋`, `k = l+1`, and `b = t`.
   [TripleCharge](../Legendre/TripleCharge.lean) uses a two-piece linear
   majorant. [TripleBudget](../Legendre/TripleBudget.lean) pays the two
   resulting shell sums using the logarithmic mass bound with endpoint
   error `7/5`; no finite upper limit on `t` is needed.
 
-Both comparisons put the average charge below the four-factor threshold.
-The separate [SharpWindow](../Legendre/SharpWindow.lean) conclusion retains
-the stronger least-factor guarantee `n^(1/9)` with a larger factor count.
+Both comparisons leave a positive margin below the four-factor threshold.
+Dividing the total charge by that threshold bounds the number of labels
+with four or more factors. Subtracting them gives the explicit count above.
+[SharpWindow](../Legendre/SharpWindow.lean) separately counts squarefree
+survivors at any admissible dyadic cutoff, starting at index 32,768.
 
 ## Counts in sufficiently large windows
 
