@@ -49,6 +49,10 @@ theorem holdsAt_iff_sieve {n : ℕ} (hn : 1 ≤ n) :
 def HoldsWithin (n bound : ℕ) : Prop :=
   ∃ p : ℕ, Nat.Prime p ∧ n ^ 2 < p ∧ p < (n + 1) ^ 2 ∧ p ≤ n ^ 2 + bound
 
+theorem HoldsWithin.holdsAt {n bound : ℕ} (h : HoldsWithin n bound) : HoldsAt n := by
+  obtain ⟨p,hp,hlo,hhi,_⟩ := h
+  exact ⟨p,hp,hlo,hhi⟩
+
 /-- Read the low byte of `z` as an offset minus one. The accumulator `f` starts
 at `n!`; advancing it multiplicatively saves recomputing each factorial. -/
 private def checkBlock (bound : ℕ) : ℕ → ℕ → ℕ → ℕ → Bool
@@ -128,22 +132,6 @@ theorem sharp_offset_up_to_10000 (d : ℕ) :
   · intro hd n hn hmax
     obtain ⟨p, hp, hlo, hhi, hbound⟩ := holdsWithin_up_to_10000 n hn hmax
     exact ⟨p, hp, hlo, hhi, by omega⟩
-
-/-- Every square interval for `1 ≤ n ≤ 10000` contains a prime.
-This is a finite result, not an unrestricted proof of Legendre's conjecture. -/
-theorem holdsAt_up_to_10000 (n : ℕ) (hn : 1 ≤ n) (hmax : n ≤ 10000) : HoldsAt n := by
-  obtain ⟨p, hp, hlo, hhi, _⟩ := holdsWithin_up_to_10000 n hn hmax
-  exact ⟨p, hp, hlo, hhi⟩
-
-/-- To finish the conjecture, it suffices to cover all indices past this bound. -/
-theorem conjecture_iff_tail : Conjecture ↔ ∀ n : ℕ, 10000 < n → HoldsAt n := by
-  constructor
-  · intro h n hn
-    exact h n (by omega)
-  · intro h n hn
-    by_cases hs : n ≤ 10000
-    · exact holdsAt_up_to_10000 n hn hs
-    · exact h n (by omega)
 
 /-! ## Batch certificates
 
@@ -294,20 +282,5 @@ theorem sharp_offset_up_to_65536 (d : ℕ) :
   · intro hd n hn hmax
     obtain ⟨p, hp, hlo, hhi, hbound⟩ := holdsWithin_up_to_65536 n hn hmax
     exact ⟨p, hp, hlo, hhi, by omega⟩
-
-/-- A direct form of the finite verification, without an offset bound. -/
-theorem holdsAt_up_to_65536 (n : ℕ) (hn : 1 ≤ n) (hmax : n ≤ 65536) : HoldsAt n := by
-  obtain ⟨p, hp, hlo, hhi, _⟩ := holdsWithin_up_to_65536 n hn hmax
-  exact ⟨p, hp, hlo, hhi⟩
-
-/-- The unrestricted conjecture is equivalent to its tail past 65,536. -/
-theorem conjecture_iff_tail_65536 : Conjecture ↔ ∀ n : ℕ, 65536 < n → HoldsAt n := by
-  constructor
-  · intro h n hn
-    exact h n (by omega)
-  · intro h n hn
-    by_cases hs : n ≤ 65536
-    · exact holdsAt_up_to_65536 n hn hs
-    · exact h n (by omega)
 
 end Legendre

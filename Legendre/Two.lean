@@ -28,9 +28,6 @@ instance instDecidableRoughP2 (n x m K : ℕ) : Decidable (separatedP2 n x m K) 
   unfold separatedP2
   infer_instance
 
-/-- Full-window specialization, with radius 2^⌊⌊log₂ n⌋/10000⌋. -/
-abbrev IsRoughP2 (n m : ℕ) : Prop := separatedP2 n (2*n) m
-
 /-- Qualifying integers in the segment (a,a+x]. -/
 def segmentGood (n a x : ℕ) := (Ioc a (a+x)).filter (fun m => separatedP2 n x m)
 
@@ -405,19 +402,6 @@ theorem avoiding_band_P2 (n : ℕ) (hn : effective ≤ Nat.log 2 n) :
       linarith only [he,mul_le_mul_of_nonneg_left hmass (Nat.cast_nonneg (α:=ℚ) n),
         mul_le_mul_of_nonneg_left hlim (Nat.cast_nonneg (α:=ℚ) n)]
   exact_mod_cast hh
-
-/-- A direct strict-interval consequence of the quantitative result. -/
-theorem eventual_squarefree_P2 (n : ℕ) (hn : effective ≤ Nat.log 2 n) :
-    ∃ m : ℕ, n^2 < m ∧ m < (n+1)^2 ∧ IsRoughP2 n m := by
-  have hn0 := index_pos hn
-  have hc : 0 < (good n).card := by
-    by_contra! he
-    have hh := many_squarefree_P2 n hn
-    rw [show (good n).card = 0 by omega,mul_zero] at hh
-    omega
-  obtain ⟨m,hm⟩ := card_pos.mp hc
-  obtain ⟨hI,hg⟩ := mem_filter.mp hm
-  exact ⟨m,(mem_Ioo.mp hI).1,(mem_Ioo.mp hI).2,hg⟩
 
 /-- In a composite candidate the smaller prime is below the central
 band, and the other prime is above it. -/

@@ -49,7 +49,7 @@ theorem ap_divisor_remainder_at {scale u v n k r a x q b c : ℕ} (hs : 0 < scal
     (hn : 0 < n) (ha : n^2 ≤ a) (hb : a+x*q ≤ n^2+2*n) (hx : n ≤ x*2^r)
     (hq : 0 < q) (hc : c ≤ a) (hc' : a < c+q) (hbc : c ≤ q*b)
     (hdiv : ∀ d : ℕ, 0 < d → d ≤ 2^(2*Nat.log 2 n) → Nat.Coprime d q → d ∣ q*b-c)
-    (ht : 1024*(Nat.log 2 n+2048)*(Nat.log 2 n+1)^2*scale ≤ 2^k)
+    (ht : waveCost (Nat.log 2 n)*(Nat.log 2 n+2049)*(Nat.log 2 n+1)^2*scale ≤ 2^k)
     (h : boxRange (Nat.log 2 n) k r u v)
     {P : Finset ℕ} (hp : ∀ p ∈ P, 1 < p ∧ p ≤ 2^u ∧ Nat.Coprime p q)
     {w : ℕ → ℚ} (hw : ∀ p ∈ P, |w p| ≤ 1) :
@@ -123,21 +123,6 @@ theorem ap_divisor_remainder_at {scale u v n k r a x q b c : ℕ} (hs : 0 < scal
     exact (mul_le_mul_of_nonneg_left (le_abs_self _) (by positivity)).trans hsum
   exact (le_div_iff₀ (by positivity : 0 < (scale:ℚ))).mpr (by exact_mod_cast he')
 
-theorem ap_divisor_remainder_power {z u v n k r a x q b c : ℕ} (hm : 279 ≤ k)
-    (hn : 0 < n) (ha : n^2 ≤ a) (hb : a+x*q ≤ n^2+2*n) (hx : n ≤ x*2^r)
-    (hq : 0 < q) (hc : c ≤ a) (hc' : a < c+q) (hbc : c ≤ q*b)
-    (hdiv : ∀ d : ℕ, 0 < d → d ≤ 2^(2*Nat.log 2 n) → Nat.Coprime d q → d ∣ q*b-c)
-    (ht : 2049*(Nat.log 2 n+1)^(z+4) ≤ 2^(k/3-1))
-    (h : admissible (Nat.log 2 n) (k+r) u v)
-    {P : Finset ℕ} (hp : ∀ p ∈ P, 1 < p ∧ p ≤ 2^u ∧ Nat.Coprime p q)
-    {w : ℕ → ℚ} (hw : ∀ p ∈ P, |w p| ≤ 1) :
-    (∑ d ∈ Icc 1 (2^v) with Nat.Coprime d q, |B b x P w d ∅ - X x P w/d|) ≤
-      x / ((Nat.log 2 n:ℚ)^z) := by
-  have ht0 : 0 < Nat.log 2 n := by unfold admissible at h; omega
-  simpa only [Nat.cast_pow] using ap_divisor_remainder_at
-    (by positivity : 0 < Nat.log 2 n ^ z) (by omega : 40 ≤ k/3-1) hn ha hb hx hq hc hc' hbc hdiv
-    (cost_of_power hm h ht) (box_of_admissible hm h) hp hw
-
 /-- The fifth-power saving used by the large-index schedules. -/
 theorem ap_divisor_remainder {u v n k r a x q b c : ℕ} (hm : 800 ≤ k)
     (hn : 0 < n) (ha : n^2 ≤ a) (hb : a+x*q ≤ n^2+2*n) (hx : n ≤ x*2^r)
@@ -149,7 +134,10 @@ theorem ap_divisor_remainder {u v n k r a x q b c : ℕ} (hm : 800 ≤ k)
     {w : ℕ → ℚ} (hw : ∀ p ∈ P, |w p| ≤ 1) :
     (∑ d ∈ Icc 1 (2^v) with Nat.Coprime d q, |B b x P w d ∅ - X x P w/d|) ≤
       x / ((Nat.log 2 n:ℚ)^5) := by
-  exact ap_divisor_remainder_power (by omega) hn ha hb hx hq hc hc' hbc hdiv
-    (Reciprocal.exponential hm ht) h hp hw
+  have ht0 : 0 < Nat.log 2 n := by unfold admissible at h; omega
+  have hm' : 279 ≤ k := by omega
+  simpa only [Nat.cast_pow] using ap_divisor_remainder_at
+    (by positivity : 0 < Nat.log 2 n ^ 5) (by omega : 40 ≤ k/3-1) hn ha hb hx hq hc hc' hbc hdiv
+    (cost_of_power (z:=5) hm' h (Reciprocal.exponential hm ht)) (box_of_admissible hm' h) hp hw
 
 end Legendre.LinearSieve

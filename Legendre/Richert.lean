@@ -208,36 +208,4 @@ theorem residue_squarefree_P3 :
         (Nat.mul_le_mul_left _ (Nat.log_mono_right hx)) (card_le_card hsub)))
     _ = _ := by ring
 
-/-- A direct witness statement, including the factor bound for every prime
-divisor, with no reference to sieve counts or private parameters. -/
-theorem eventual_squarefree_P3_mod :
-    ∀ n : ℕ, 10^10 ≤ Nat.log 2 n → ∀ q r : ℕ, 0 < q → q^7 ≤ n^2 → Nat.Coprime r q →
-      ∃ m : ℕ, n^2 < m ∧ m < (n+1)^2 ∧ m ≡ r [MOD q] ∧ Squarefree m ∧
-        m.primeFactorsList.length ≤ 3 ∧ ∀ p : ℕ, p.Prime → p ∣ m → n^10 < p^69 := by
-  have h := residue_squarefree_P3
-  intro n hn q r hq hsmall hcop
-  have hc := h n hn q r hq hsmall hcop
-  have hn1 : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr (by rintro rfl; simp at hn)
-  obtain ⟨m,hm⟩ := card_pos.mp (Nat.pos_of_mul_pos_left
-    (lt_of_lt_of_le (by omega : 0 < n) hc))
-  obtain ⟨hm,hmod⟩ := mem_filter.mp hm
-  obtain ⟨hm,hs,hfew,hfac⟩ := mem_filter.mp hm
-  obtain ⟨hlo,hhi⟩ := mem_Ioc.mp hm
-  refine ⟨m,hlo,by nlinarith only [hhi],hmod,hs,hfew,?_⟩
-  intro p hp hdiv
-  exact hfac.trans_le (Nat.pow_le_pow_left (Nat.minFac_le_of_dvd hp.two_le hdiv) _)
-
-/-- Uniform quantitative P₃ result. In every sufficiently large square window,
-*every* translated subinterval (a,a+x] of length x satisfying x^7 ≥ n^5
-contains at least x/(16 ⌊log₂ x⌋) squarefree numbers with at most three
-prime factors, all of which are strictly larger than n^(10/69). -/
-theorem short_squarefree_P3 :
-    ∀ n : ℕ, 10^10 ≤ Nat.log 2 n → ∀ a x : ℕ, n^2 ≤ a → a+x ≤ n^2+2*n →
-      n^5 ≤ x^7 → x ≤ 16 * Nat.log 2 x * (good n a x).card := by
-  have h := short_squarefree_P3_mod
-  intro n hn a x ha hx hw
-  have hh := h n hn a x 1 1 (by decide) (by decide) ha (by simpa) hw
-  rw [Nat.mul_one] at hh
-  exact hh.trans (Nat.mul_le_mul_left _ (card_le_card (filter_subset _ _)))
-
 end Legendre.Richert

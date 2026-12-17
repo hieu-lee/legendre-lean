@@ -7,11 +7,11 @@ or independently rebuilt. The cutoff depends only on the local Lean proof.
 
 ## The estimate a transfer would have to improve
 
-Fix an index with **`t = ⌊log₂ n⌋ ≥ 5600`** and a single segment
-`(a,a+x]` in `(n²,(n+1)²)` with `x ≥ n`. Write `k = ⌊5372t/5600⌋`,
-`l = ⌈1264k/5372⌉` and `M = x ∏_{p ≤ 2^l} (1−1/p)` over primes. The local proof gives
-a lower count `0.98630 M` after sieving and removing repeated factors.
-It bounds the total Richert charge by `0.90131 · k M`. A surviving
+Fix an index with **`t = ⌊log₂ n⌋ ≥ 3278`** and a single segment
+`(a,a+x]` in `(n²,(n+1)²)` with `x ≥ n`. Write `k = ⌊3144t/3278⌋`,
+`l = ⌈739k/3144⌉` and `M = x ∏_{p ≤ 2^l} (1−1/p)` over primes. The local proof gives
+a lower count `0.98500 M` after sieving and removing repeated factors.
+It bounds the total Richert charge by `0.89911 · k M`. A surviving
 squarefree label with three or more factors costs at least `3k − 2(t+1)`.
 
 A useful comparison at any new scale is to bound the lower proportion
@@ -96,7 +96,7 @@ at the new scale.
 
 The most direct place to try joint accounting is the additive remainder
 in [`weighted_total`](../Legendre/ShellPrices.lean). The 220 applications
-at `M/127000` each cost up to `220 M/127000` in the normalized sum. A shared
+at `M/197200` each cost up to `220 M/197200` in the normalized sum. A shared
 estimate would need to preserve the sign of the charge, use the same
 endpoints and justify its cost after all 220 slices are combined. For
 comparison, removing even the entire repeated-factor allowance would

@@ -259,37 +259,10 @@ theorem joint_label_bound {n L : ℕ} (hn : 36 ≤ n) (hL : n ≤ L) :
     n * Nat.log 2 n ≤ 3 * n + L + (Nat.log 2 n + 1) * (largeLabels n L).card :=
   (joint_height hn hL).trans (Nat.add_le_add_left (Nat.mul_le_mul_left _ (places_le_labels hL)) _)
 
-/-- More than `n/2` distinct large prime factors contribute. -/
-theorem many_large_places {n : ℕ} (hn : 32768 ≤ n) :
-    n < 2 * (largePlaces n (n * Nat.log 2 n / 4)).card := by
-  have hlog : 15 ≤ Nat.log 2 n := Nat.le_log_of_pow_le (by decide)
-    ((by decide : (2 : ℕ) ^ 15 ≤ 32768).trans hn)
-  have hprod := Nat.mul_le_mul_left n hlog
-  have hL : n ≤ n * Nat.log 2 n / 4 := by omega
-  have h := joint_height (by omega : 36 ≤ n) hL
-  by_contra hbad
-  have hu := Nat.mul_le_mul_left (Nat.log 2 n + 1) (le_of_not_gt hbad)
-  have hfloor := Nat.div_mul_le_self (n * Nat.log 2 n) 4
-  nlinarith only [h, hu, hfloor, hprod, hn]
-
-/-- A positive fraction of **every** square window, at a growing cutoff:
-more than `n/2` labels have a prime factor exceeding `n ⌊log₂ n⌋ / 4`. -/
-theorem many_large_factors {n : ℕ} (hn : 32768 ≤ n) :
-    n < 2 * (largeLabels n (n * Nat.log 2 n / 4)).card := by
-  have hlog : 15 ≤ Nat.log 2 n := Nat.le_log_of_pow_le (by decide)
-    ((by decide : (2 : ℕ) ^ 15 ≤ 32768).trans hn)
-  have hprod := Nat.mul_le_mul_left n hlog
-  exact (many_large_places hn).trans_le
-    (Nat.mul_le_mul_left 2 (places_le_labels (by omega)))
-
-/-- Each factor above the indicated cutoff belongs to just one label. -/
-theorem distinct_large_factors {n a b p : ℕ} (hn : 32768 ≤ n)
+/-- A divisor at least as large as the window width occurs on at most one label. -/
+theorem distinct_large_factors {n a b p : ℕ}
     (ha : a ∈ Ioo (n ^ 2) ((n + 1) ^ 2)) (hb : b ∈ Ioo (n ^ 2) ((n + 1) ^ 2))
-    (hl : n * Nat.log 2 n / 4 < p) (hpa : p ∣ a) (hpb : p ∣ b) : a = b := by
-  have hlog : 15 ≤ Nat.log 2 n := Nat.le_log_of_pow_le (by decide)
-    ((by decide : (2 : ℕ) ^ 15 ≤ 32768).trans hn)
-  have hprod := Nat.mul_le_mul_left n hlog
-  have hp : 2 * n < p := by omega
+    (hp : 2 * n ≤ p) (hpa : p ∣ a) (hpb : p ∣ b) : a = b := by
   obtain ⟨ha',ha''⟩ := mem_Ioo.mp ha
   obtain ⟨hb',hb''⟩ := mem_Ioo.mp hb
   have he : (n + 1) ^ 2 = n ^ 2 + 2 * n + 1 := by ring

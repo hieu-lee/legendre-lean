@@ -1,4 +1,4 @@
-import Legendre.LinearProfile
+import Legendre.PrecisionFee
 import Legendre.LogRatio
 
 /-!
@@ -100,26 +100,26 @@ private theorem trim {b c : ℚ} (hc : 0 < c) {P : Finset ℕ}
     refine ⟨U,hu.trans (erase_subset _ _),hfit,hd.trans_eq ?_⟩
     rw [← hi,density_insert hn,mul_assoc]
 
-/-- Shift the variable scale by 7/10. This funds a crossing loss
-of at most 1/4096, even at the finest step m = 2560. -/
-theorem Fits.step {P : Finset ℕ} {c : ℚ} (h : Fits P (c+7/10)) (hc : 0 < c) (hP : primes P)
+/-- Shift the variable scale by 1/2. This funds a crossing loss
+of at most 1/4096, even at the finest step m = 1920. -/
+theorem Fits.step {P : Finset ℕ} {c : ℚ} (h : Fits P (c+1/2)) (hc : 0 < c) (hP : primes P)
     {s : ℕ} (hs : 2 ≤ s) :
-    let m : ℚ := (min s 2560 : ℕ)
-    ∃ T ⊆ P, (Fits T (c*m/(m+1)+7/10) ∨ ∀ p ∈ T, p ≤ 2^16) ∧
-      (allowance s - 50) * density T ≤ allowance s * density P := by
+    let m : ℚ := (min s 1920 : ℕ)
+    ∃ T ⊆ P, (Fits T (c*m/(m+1)+1/2) ∨ ∀ p ∈ T, p ≤ 2^16) ∧
+      (precisionAllowance s - 50) * density T ≤ precisionAllowance s * density P := by
   intro m
-  have hm : (2:ℚ) ≤ m := by unfold m; exact_mod_cast (show 2 ≤ min s 2560 by omega)
-  have hm' : m ≤ 2560 := by unfold m; exact_mod_cast min_le_right s 2560
+  have hm : (2:ℚ) ≤ m := by unfold m; exact_mod_cast (show 2 ≤ min s 1920 by omega)
+  have hm' : m ≤ 1920 := by unfold m; exact_mod_cast min_le_right s 1920
   have hm0 : 0 < m := by linarith
-  obtain ⟨T,ht,hf,hd⟩ := trim (b:=c*m/(m+1)+7/10) (by linarith : 0 < c+7/10) hP h
+  obtain ⟨T,ht,hf,hd⟩ := trim (b:=c*m/(m+1)+1/2) (by linarith : 0 < c+1/2) hP h
     (by field_simp; linarith)
   refine ⟨T,ht,hf,?_⟩
-  have hw : (allowance s-50)*(c+7/10) ≤ allowance s*(c*m/(m+1)+7/10-1/4096) := by
-    rw [show allowance s = 50*m+49 from allowance_eq s]
+  have hw : (precisionAllowance s-50)*(c+1/2) ≤ precisionAllowance s*(c*m/(m+1)+1/2-1/4096) := by
+    rw [show precisionAllowance s = 50*m+49 from rfl]
     field_simp
     nlinarith only [hm,hm',hc,mul_le_mul_of_nonneg_right hm' hm0.le]
-  apply le_of_mul_le_mul_right _ (by linarith : (0:ℚ) < c+7/10)
+  apply le_of_mul_le_mul_right _ (by linarith : (0:ℚ) < c+1/2)
   linarith only [mul_le_mul_of_nonneg_right hw (density_pos (fun p hp => hP p (ht hp))).le,
-    mul_le_mul_of_nonneg_left hd (lt_trans (by norm_num) (allowance_gt hs)).le]
+    mul_le_mul_of_nonneg_left hd (lt_trans (by norm_num) (precisionAllowance_gt hs)).le]
 
 end Legendre.LinearSieve

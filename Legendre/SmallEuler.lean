@@ -5,16 +5,17 @@ import Legendre.Rough
 
 One fixed point update at a prime multiplies by (p−1)/p and rounds
 down. Its absolute loss is at most one unit. The factorial wheel is
-exact through 8192, since 8192 is below 91².
+exact through 65536, since 65536 is below 257². The Rankin product
+uses the full range and rounds each positive increment up.
 -/
 namespace Legendre.Profile
 open Finset Rough
 
 private def test (n : ℕ) : Bool :=
-  if n ≤ 91 then decide (Nat.Prime n)
-  else decide (Nat.gcd n (Nat.factorial 91) = 1)
+  if n ≤ 257 then decide (Nat.Prime n)
+  else decide (Nat.gcd n (Nat.factorial 257) = 1)
 
-private theorem test_iff {n : ℕ} (hn : n ≤ 8192) : test n = true ↔ Nat.Prime n := by
+private theorem test_iff {n : ℕ} (hn : n ≤ 65536) : test n = true ↔ Nat.Prime n := by
   unfold test
   split_ifs with h
   · exact decide_eq_true_iff
@@ -40,7 +41,7 @@ private def approx : ℕ → ℕ
   | 0 => 10^8
   | n+1 => if test (n+1) then approx n * n / (n+1) else approx n
 
-private theorem correct {n : ℕ} (hn : n ≤ 8192) :
+private theorem correct {n : ℕ} (hn : n ≤ 65536) :
     (approx n:ℚ) ≤ 10^8 * density (through n) ∧
     10^8 * density (through n) ≤ (approx n:ℚ) + n := by
   induction n with
@@ -87,7 +88,7 @@ private theorem checkpoints :
 def enclosure (n l u : ℕ) : Prop :=
   (l:ℚ)/1000 ≤ density (through n) ∧ density (through n) ≤ (u:ℚ)/1000
 
-private theorem enclose {n l u : ℕ} (hn : n ≤ 8192)
+private theorem enclose {n l u : ℕ} (hn : n ≤ 65536)
     (h : 100000*l ≤ approx n ∧ approx n+n ≤ 100000*u) : enclosure n l u := by
   have h1 : 100000*(l:ℚ) ≤ approx n := by exact_mod_cast h.1
   have h2 : (approx n:ℚ) + n ≤ 100000*(u:ℚ) := by exact_mod_cast h.2
@@ -114,7 +115,7 @@ private def cost : ℕ → ℕ
       cost n + cost n * 117^j / (115^j * (n+1)) + 1
     else cost n
 
-private theorem majorize {n : ℕ} (hn : n ≤ 8192) :
+private theorem majorize {n : ℕ} (hn : n ≤ 65536) :
     100000 * (∏ p ∈ through n, rankinFactor p) ≤ cost n := by
   induction n with
   | zero => simp [show through 0 = ∅ by simp [through],cost]
@@ -140,12 +141,12 @@ private theorem majorize {n : ℕ} (hn : n ≤ 8192) :
       linarith only [hc]
     · exact lo
 
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
-private theorem cost_bound : cost 8192 ≤ 40000000 := by decide +kernel
+set_option maxRecDepth 524288 in
+set_option maxHeartbeats 20000000 in
+private theorem cost_bound : cost 65536 ≤ 322000000 := by decide +kernel
 
-theorem rankin_small : ∏ p ∈ through 8192, rankinFactor p ≤ 400 := by
-  linarith only [majorize (le_refl 8192),
-    show (cost 8192:ℚ) ≤ 40000000 by exact_mod_cast cost_bound]
+theorem rankin_full : ∏ p ∈ through 65536, rankinFactor p ≤ 3220 := by
+  linarith only [majorize (le_refl 65536),
+    show (cost 65536:ℚ) ≤ 322000000 by exact_mod_cast cost_bound]
 
 end Legendre.Profile

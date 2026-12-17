@@ -4,8 +4,8 @@ from fractions import Fraction
 from math import factorial
 
 
-TOP = 5372
-BOTTOM = 1264
+TOP = 3144
+BOTTOM = 739
 SLICES = 220
 
 

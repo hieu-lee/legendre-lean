@@ -223,7 +223,7 @@ theorem avoiding_shells_cost (n : ℕ) (ht : effective ≤ Nat.log 2 n)
   have hr : 2 ≤ Strip.radius n (2*n) := by
     rw [Strip.full_radius hn]
     exact Nat.le_self_pow (by unfold effective at ht; omega) _
-  have hh := avoiding_full n ht P (by
+  have hh := avoiding_all_P2 n ht P (by
     intro p hp
     obtain ⟨j,hj,hp⟩ := mem_biUnion.mp hp
     obtain ⟨hI,hp⟩ := mem_filter.mp hp
@@ -232,8 +232,30 @@ theorem avoiding_shells_cost (n : ℕ) (ht : effective ≤ Nat.log 2 n)
     rw [pow_succ']
     exact Nat.mul_le_mul hr (Nat.pow_log_le_self _ hn.ne'))
   have hm : 5 * logMass P ≤ (W:ℚ) := union_mass J l u
+  have hcost :
+      46*logMass ((active n P).filter fun p => p^4 ≤ n^3 ∧ n^31 < p^75) +
+      25*logMass ((active n P).filter fun p => p^4 ≤ n^3 ∧ p^75 ≤ n^31) +
+      80*logMass ((active n P).filter fun p => n^3 < p^4) ≤ 80*logMass P := by
+    unfold logMass
+    refine le_trans ?_ (mul_le_mul_of_nonneg_left
+      (sum_le_sum_of_subset_of_nonneg (show active n P ⊆ P from filter_subset _ _)
+        (fun _ _ _ => by positivity)) (by norm_num : (0:ℚ) ≤ 80))
+    simp only [sum_filter,mul_sum,←sum_add_distrib]
+    apply sum_le_sum
+    intro p _
+    have hpos : (0:ℚ) ≤ (Nat.log 2 p:ℚ)/p := by positivity
+    rcases le_or_gt (p^4) (n^3) with h|h
+    · rcases le_or_gt (p^75) (n^31) with h'|h'
+      · simp only [h,h',not_lt.mpr h,not_lt.mpr h',and_self,if_true,if_false,true_and]
+        linarith only [hpos]
+      · simp only [h,h',not_lt.mpr h,not_le.mpr h',and_self,if_true,if_false,true_and]
+        linarith only [hpos]
+    · simp [h,not_le.mpr h]
   have hc : (4:ℚ)*n*t ≤ 7*(t:ℚ)^2*(avoiding n P).card + 32*n*W := by
-    linarith only [hh,mul_le_mul_of_nonneg_left hm (Nat.cast_nonneg (α:=ℚ) n)]
+    dsimp only at hh
+    unfold t
+    linarith only [hh,mul_le_mul_of_nonneg_left hm (Nat.cast_nonneg (α:=ℚ) n),
+      mul_le_mul_of_nonneg_left hcost (Nat.cast_nonneg (α:=ℚ) n)]
   exact_mod_cast hc
 
 /-- At the effective threshold, removing any ⌊t/192⌋ prime-factor

@@ -287,12 +287,4 @@ theorem lift_samples (reg : Regime) {k n r₀ : ℕ} {I : Finset ℕ} {x : ℚ}
   rw [show cutoff reg = level reg (span reg) by cases reg <;> decide]
   exact (mul_le_mul_of_nonneg_right he (mass_nonneg hx _ _)).trans (hh (span reg) le_rfl)
 
-/-- Uniform lifting from a small initial mask to any final cutoff. -/
-theorem lifted_base (reg : Regime) : ∀ k n a₀ x r₀ : ℕ, 1000000 ≤ k → Segment k n a₀ x r₀ →
-    retained reg*((x:ℚ)*density (through (2^(cutoff reg*k)))) ≤
-      (clipped a₀ x (2^(cutoff reg*k))).card ∧ ChildBounds k n (cutoff reg) a₀ x := by
-  intro k n a₀ x r₀ hk seg
-  exact ⟨(lift_samples reg hk (segment_data hk seg)).1,
-    (calibrated k n a₀ x r₀ hk seg _ (by cases reg <;> decide) (by cases reg <;> decide)).2⟩
-
 end Legendre.LinearSieve

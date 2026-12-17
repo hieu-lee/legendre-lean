@@ -20,12 +20,16 @@ build may require network access to fetch Lean and Mathlib.
 ## What to read first
 
 - `Legendre/Basic.lean` states the problem with strict inequalities.
-- `Legendre/Finite.lean` checks each index from 1 through 65,536 in Lean's
-  kernel. On that range the largest distance from a lower square to its
-  first prime is 202 (at n = 49,495). This is a local formal verification bound, not a
-  record for computer verification.
+- [Million](Legendre/Million.lean) verifies all indices through **1,048,576**.
+  The largest first-prime offset is 328. Import `Legendre.Million` for
+  `Legendre.holdsAt_up_to_1048576` and `Legendre.conjecture_iff_tail_1048576`.
+  [Finite](Legendre/Finite.lean) proves the sharper offset records of 147
+  through 10,000 and 202 through 65,536.
 - `Legendre/Reduction.lean` proves exact and sufficient conditions on
   consecutive prime gaps, including the implication from Andrica's bound.
+- [Height](Legendre/Height.lean), [WheelCount](Legendre/WheelCount.lean)
+  and [Shared](Legendre/Shared.lean) study prime factors, sieve cutoffs
+  and common offsets without importing external ATG assumptions.
 - [PrimeRuns](Legendre/PrimeRuns.lean) proves that, however far out you
   start, there are arbitrarily long runs of **consecutive** square windows
   with arbitrarily many primes in every window.
@@ -65,15 +69,6 @@ gate** workflow runs the same check for pull requests to `master`. A feature
 branch must exist remotely for GitHub to run CI; the local hook checks before
 upload, while protected-`master` status checks control what can land.
 
-## Additional verified results
-
-- The finite certificate reaches `n = 1,048,576`; the largest first-prime
-  distance on that range is 328. The public theorem is
-  `Legendre.holdsAt_up_to_1048576` in `Legendre/Million.lean`.
-- `Height`, `WheelCount`, and `Shared` verify positive finite-place,
-  sieve-cutoff, and common-offset results inspired by arithmetic tensor
-  geometry. They do not import external ATG assumptions.
-
 ## Theoretical square-window bounds
 
 - **Every translated subinterval of a prime-rich run.** For every integer
@@ -110,8 +105,10 @@ upload, while protected-`master` status checks control what can land.
   than `x/200` such pairs with a common spacing of **`s` or `2s`**.
   See the [joint sieve proof](docs/prime-rich-windows.md) for how the
   moving average controls all exceptional windows at once.
-- `HeightSieve` proves that for `n ≥ 2^1024`, more than `1.01n` integers
-  in every open square interval have a prime factor exceeding
+- [Contact](Legendre/Contact.lean) proves that for `n ≥ 8192`, more than
+  `n/2` integers per window have a prime factor exceeding `⌊(5⌊log₂ n⌋ − 21)n/8⌋`.
+  For `n ≥ 2^1024`, [HeightSieve](Legendre/HeightSieve.lean) gives more
+  than `1.01n` integers per window with a prime factor exceeding
   `n⌊log₂ n⌋/52`. The integers themselves need not be prime.
 - `Chebyshev` locates a prime-rich window in `[x, 9x/8)` for `x ≥ 4096`.
   For all positive `x`, at least `x/6800` indices in `[x, 11x/10)`
@@ -139,15 +136,14 @@ small prime certificates, with no extension of the finite search.
 [SharpWindow](Legendre/SharpWindow.lean) also gives squarefree counts
 at a variable dyadic cutoff, starting at `n = 32,768`.
 
-### Squarefree P₂s from n = 2^5600
+### Squarefree P₂s from n = 2^3278
 
 [EarlyTwo](Legendre/EarlyTwo.lean) proves that **every** open square
-window with **`⌊log₂ n⌋ ≥ 5600`** contains a prime or a product of two
-distinct primes, with every prime factor above `n^(2/9)`
-(`Legendre.Two.early_squarefree_P2`). In fact, for `t = ⌊log₂ n⌋`,
-every segment `(a,a+x]` of length `x ≥ n` inside the window contains
+window with **`t = ⌊log₂ n⌋ ≥ 3278`** contains at least **`n/(460t)`**
+integers that are prime or products of two distinct primes, with every
+prime factor above `n^(2/9)` (`Legendre.Two.early_squarefree_P2`).
+Every segment `(a,a+x]` of length `x ≥ n` inside the window contains
 at least **`x/(920t)`** such integers (`Legendre.Two.early_segment_P2`).
-Taking `x = 2n` gives **`n/(460t)`** in the full window.
 
 This cutoff remains far beyond an exhaustive check. The proof uses
 [weighted sieve estimates](docs/short-interval-sieve.md) throughout.
@@ -167,18 +163,16 @@ multiplicity.
   **`4n / (7t)` squarefree P₂s**. These are primes or products of two
   distinct primes, with all factors above `n^(1/3)`. None has a divisor
   in `(n/C,Cn]`, where `C = 2^⌊t/10000⌋` and `C^10001 > n`.
-  The direct witness is `eventual_squarefree_P2`.
 - Every `(a,a+x]` in the open window with `x ≥ n` contains at least
   **`2x/(7t)`** such P₂s, with the exclusion radius adjusted to
   `2^⌊xt/(20000n)⌋` (`many_segment_P2`). In particular this applies
   separately to both halves.
   [ShortTwo](Legendre/ShortTwo.lean) raises the factor floor: at least
   **`x/(166t)`** squarefree P₂s have **every prime factor above
-  `n^(4/9)`**, with no divisor in `(n/D,Dn]` for
-  `D = 2^⌊xt/(4000000n)⌋`. This gives **`n/(83t)`** in the full window.
-  The same count even holds at exponent `444500/1000001`. Keeping the
-  wider original exclusion instead gives `x/(739t)` at the `4/9` floor
-  or `x/(29t)` at `13/30` (`high_separated_P2`).
+  `n^(444500/1000001)`**, with no divisor in `(n/D,Dn]` for
+  `D = 2^⌊xt/(3052012n)⌋`. This gives **`n/(83t)`** in the full window.
+  The wider original exclusion gives `x/(739t)` at the same floor
+  or `x/(29t)` at `433400/1000001` (`high_separated_P2`).
 - [Quarter](Legendre/Quarter.lean) (`quarter_segment_P2`) lowers the
   factor floor to **`n^(1/4)`** and gives at least **`x/(2t)`**
   separated squarefree P₂s for every `x ≥ n`, hence at least `n/t` in
@@ -197,16 +191,17 @@ multiplicity.
   where `L(S) = ∑_{p∈S} ⌊log₂ p⌋/p` (`avoiding_squarefree_P2`).
   [AnyMask](Legendre/AnyMask.lean) skips primes already excluded for free.
 - [Coprime](Legendre/Coprime.lean) (`high_coprime_P2`):
-  more than **`n^(4/9)/913` pairwise coprime** squarefree P₂s have
-  every prime factor above `n^(4/9)` and avoid the band with radius
-  `D = 2^⌊t/2000000⌋`. At floor `n^(13/30)` and the wider radius
-  `C = 2^⌊t/10000⌋`, the count exceeds `2n^(13/30)/319`.
+  more than **`n^(444500/1000001)/913` pairwise coprime** squarefree P₂s have
+  every prime factor above `n^(444500/1000001)` and avoid the band with radius
+  `D = 2^⌊t/1526006⌋`. At floor `n^(433400/1000001)` and the wider radius
+  `C = 2^⌊t/10000⌋`, the count exceeds `2n^(433400/1000001)/319`.
 - [PrimeClusters](Legendre/PrimeClusters.lean) (`prime_or_clusters`):
   either the window has at least `n/(166t)` primes, or more than
-  `n^(4/9)/3652` disjoint quotient intervals each contain many primes.
+  `n^(444500/1000001)/3652` disjoint quotient intervals each contain
+  many primes.
   These are intervals for the cofactor, not additional primes in the
   original window. The wider-radius alternative uses `n/(29t)` and
-  `n^(13/30)/638`, respectively.
+  `n^(433400/1000001)/638`, respectively.
 - [Balanced](Legendre/Balanced.lean) (`avoiding_shells_P2`):
   choose **any** set of at most `t / 192` indices `0 ≤ j ≤ t`.
   At least `2n/(7t)` of the same P₂s avoid every prime in all the

@@ -34,7 +34,7 @@ theorem avoiding_all_P2 (n : ℕ) (hn : effective ≤ Nat.log 2 n) :
       (∀ p ∈ P, p.Prime ∧ p ≤ Strip.radius n (2*n)*n) →
       let t := (Nat.log 2 n : ℚ)
       let L := (active n P).filter (fun p => p^4 ≤ n^3 ∧ n^31 < p^75)
-      let Q := (active n P).filter (fun p => p^75 ≤ n^31)
+      let Q := (active n P).filter (fun p => p^4 ≤ n^3 ∧ p^75 ≤ n^31)
       let U := (active n P).filter (fun p => n^3 < p^4)
       2*(n:ℚ)*(2*t-46*logMass L-25*logMass Q-80*logMass U) ≤ 7*t^2*(avoiding n P).card := by
   intro P hp t L Q U
@@ -44,7 +44,7 @@ theorem avoiding_all_P2 (n : ℕ) (hn : effective ≤ Nat.log 2 n) :
     exact ⟨(hp p (mem_filter.mp ha).1).1,hp'.1⟩) (by
     intro p hl
     obtain ⟨ha,hp'⟩ := mem_filter.mp hl
-    exact ⟨(hp p (mem_filter.mp ha).1).1,hp'⟩) (by
+    exact ⟨(hp p (mem_filter.mp ha).1).1,hp'.2⟩) (by
     intro p hl
     obtain ⟨ha,_⟩ := mem_filter.mp hl
     obtain ⟨h,_,hu⟩ := mem_filter.mp ha
@@ -53,26 +53,8 @@ theorem avoiding_all_P2 (n : ℕ) (hn : effective ≤ Nat.log 2 n) :
   intro p h
   rcases le_or_gt (p^4) (n^3) with hl|hu
   · rcases le_or_gt (p^75) (n^31) with hq|hq
-    · exact mem_union_left _ (mem_union_right _ (mem_filter.mpr ⟨h,hq⟩))
+    · exact mem_union_left _ (mem_union_right _ (mem_filter.mpr ⟨h,hl,hq⟩))
     · exact mem_union_left _ (mem_union_left _ (mem_filter.mpr ⟨h,hl,hq⟩))
   · exact mem_union_right _ (mem_filter.mpr ⟨h,hu⟩)
-
-/-- Single-rate form, convenient for arbitrary unions of bands. -/
-theorem avoiding_full (n : ℕ) (hn : effective ≤ Nat.log 2 n) (P : Finset ℕ)
-    (hp : ∀ p ∈ P, p.Prime ∧ p ≤ Strip.radius n (2*n)*n) :
-    let t := (Nat.log 2 n : ℚ)
-    2*(n:ℚ)*(2*t-80*logMass P) ≤ 7*t^2*(avoiding n P).card := by
-  intro t
-  have hh := avoiding_squarefree_P2 n hn ∅ ∅ (active n P) (by simp) (by simp) (by
-    intro p h
-    obtain ⟨h,_,hu⟩ := mem_filter.mp h
-    exact ⟨(hp p h).1,hu⟩)
-  simp only [empty_union,show logMass ∅ = 0 by simp [logMass],mul_zero,sub_zero] at hh
-  have hmass : logMass (active n P) ≤ logMass P := by
-    exact sum_le_sum_of_subset_of_nonneg (filter_subset _ _) (fun _ _ _ => by positivity)
-  refine le_trans ?_ (hh.trans (mul_le_mul_of_nonneg_left
-    (Nat.cast_le.mpr (inactive hp (Finset.Subset.refl _))) (by positivity)))
-  exact mul_le_mul_of_nonneg_left
-    (sub_le_sub_left (mul_le_mul_of_nonneg_left hmass (by norm_num)) _) (by positivity)
 
 end Legendre.Two
