@@ -70,21 +70,21 @@ private theorem small_squares {a x q r z U : ℕ} (hq : 0 < q) (hr : Nat.Coprime
       nlinarith only [h1,Nat.div_mul_le_self x (u+1),Nat.zero_le (x/(u+1)^2)]
     omega
 
-private theorem large_squares {n k x : ℕ} (hn : n ≤ x*2^(78*k)) :
-    (hits n (x/2^(6*k)) n).card ≤ 2^(168*k) := by
-  rw [← card_range (2^(168*k))]
+private theorem large_squares {n k x : ℕ} (hn : n ≤ x*2^(79*k)) :
+    (hits n (x/2^(6*k)) n).card ≤ 2^(170*k) := by
+  rw [← card_range (2^(170*k))]
   refine card_le_card_of_injOn (fun a => a.2) ?_ ?_
   · rintro ⟨d,r⟩ h
     obtain ⟨hd,_,_,hhi⟩ := mem_hits.mp h
-    have h₀ : n < d*2^(84*k) := by
+    have h₀ : n < d*2^(85*k) := by
       apply hn.trans_lt
       have hh := (Nat.div_lt_iff_lt_mul (by positivity : 0 < 2^(6*k))).mp hd
-      rw [show 84*k = 6*k+78*k by omega,pow_add,← mul_assoc]
+      rw [show 85*k = 6*k+79*k by omega,pow_add,← mul_assoc]
       exact Nat.mul_lt_mul_of_pos_right hh (by positivity)
     have h₁ := Nat.pow_le_pow_left h₀ 2
-    rw [mul_pow,← pow_mul,show 84*k*2 = 168*k by omega] at h₁
+    rw [mul_pow,← pow_mul,show 85*k*2 = 170*k by omega] at h₁
     apply mem_range.mpr
-    change r < 2^(168*k)
+    change r < 2^(170*k)
     by_contra! hbad
     have hh := Nat.mul_le_mul_left (d^2) hbad
     change (n+1)^2 ≤ _ at h₁
@@ -105,8 +105,8 @@ private theorem reserve {k : ℕ} (hk : 8 ≤ k) :
 /-- All repeated prime losses together cost at most one ten-thousandth
 of the progression's base sieve mass. The modulus may grow with the scale. -/
 theorem ap_squarefree_loss {k n a x q r : ℕ} (hk : 20000000 ≤ k)
-    (hx : 2^(202*k) ≤ x) (hlo : n^2 ≤ a) (hhi : a+x*q ≤ n^2+2*n)
-    (hn : n ≤ x*2^(78*k)) (hq : 0 < q) (hr : Nat.Coprime r q)
+    (hx : 2^(176*k) ≤ x) (hlo : n^2 ≤ a) (hhi : a+x*q ≤ n^2+2*n)
+    (hn : n ≤ x*2^(79*k)) (hq : 0 < q) (hr : Nat.Coprime r q)
     {B : Finset ℕ} (hB : ∀ m ∈ B, m ∈ Ioc a (a+x*q) ∧ m ≡ r [MOD q] ∧
       ∀ p ∈ through (2^(40*k)), ¬p ∣ m) :
     ((B.card:ℚ) - (B.filter Squarefree).card)*10000 ≤ (x:ℚ)*density (through (2^(40*k))) := by
@@ -140,7 +140,7 @@ theorem ap_squarefree_loss {k n a x q r : ℕ} (hk : 20000000 ≤ k)
     (fun m h => ⟨(hB m h).1,(hB m h).2.1⟩) hz hzu
   have hsmall : x/z ≤ U :=
     Nat.div_le_div_left (Nat.pow_le_pow_right (by decide) (by omega : 6*k ≤ 40*k)) (by positivity)
-  have hlarge : 2^(168*k) ≤ U := by
+  have hlarge : 2^(170*k) ≤ U := by
     apply (Nat.le_div_iff_mul_le (by positivity : 0 < 2^(6*k))).mpr
     rw [← pow_add]
     exact (Nat.pow_le_pow_right (by decide) (by omega)).trans hx

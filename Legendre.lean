@@ -28,3 +28,4 @@ import Legendre.ShortTwo
 import Legendre.PowerSplit
 import Legendre.AnyMask
 import Legendre.Coprime
+import Legendre.PrimeClusters

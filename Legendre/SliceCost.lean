@@ -15,8 +15,8 @@ open Legendre.Rough
 /-- The arithmetic-progression estimates use every second profile entry. -/
 def coarseFee (neg : Bool) (s : ℕ) := fee neg (2*s)
 
-/-- Upper multiplier for the count of labels hit by a prime on slice j. -/
-def sliceRate (j : ℕ) : ℚ := 1 + coarseFee false (7+5*j)
+/-- Upper multiplier for primes above 2^((j+40)k) up to 2^((j+41)k). -/
+def sliceRate (s j : ℕ) : ℚ := 1 + coarseFee false (s - (j+41))
 
 /-- Simultaneous bounds on every translate of the index interval. -/
 theorem adaptive_slice_cost (H : ℕ) (hH : 1000000 ≤ H) :

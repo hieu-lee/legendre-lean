@@ -1,5 +1,4 @@
-import Legendre.P2Weights
-import Legendre.Separation
+import Legendre.Two
 
 /-!
 # Squarefree two-almost-primes throughout shorter subintervals
@@ -175,32 +174,179 @@ theorem raised_short_squarefree_P2 {n a x : ℕ} (ht : 11000000000 ≤ Nat.log 2
     (by decide) (by unfold k r t; omega)
   exact priced (L:=10152) (by unfold k r t; omega) (by norm_num) (by norm_num) h
 
-/-- Every translated interval of length at least n in the open
-window contains squarefree P₂ labels with every factor above n^(3/7). -/
-theorem high_segment_P2 {n a x : ℕ} (ht : 10000000000 ≤ Nat.log 2 n)
+/-- A prime in the next shell already contributes 9000 k − log₂ p
+to the Richert loss. Paying only the remaining shortfall, rather
+than discarding the label at full cost, raises the least-factor floor. -/
+private theorem lifted_charge {n a x k u i b : ℕ} (seg : Segment k n a x 0)
+    (ht : 100*(Nat.log 2 n+1) ≤ 1000001*k) (hu : u ≤ 4353*k)
+    (hi : 0 < i) (hpow : (Nat.log 2 n+1)*i ≤ u*b) :
+    let A := clipped a x (2^(4287*k))
+    let P := shell (4287*k) u
+    6999980*k*A.card ≤ 1000*(∑ m ∈ A, loss (4287*k) (9000*k) m) +
+      541*(∑ p ∈ P, Nat.log 2 p * (A.filter (p ∣ ·)).card) +
+      6999980*k*(shortGood n a x i b).card := by
+  intro A P
+  let G := shortGood n a x i b
+  let bill (m : ℕ) := ∑ p ∈ P.filter (· ∣ m), Nat.log 2 p
+  have he : (∑ m ∈ A, bill m) = ∑ p ∈ P, Nat.log 2 p * (A.filter (p ∣ ·)).card := by
+    simp only [bill,sum_filter]
+    rw [sum_comm]
+    apply sum_congr rfl
+    intro p _
+    rw [← sum_filter,sum_const,Nat.nsmul_eq_mul,Nat.mul_comm]
+  have hn := Nat.lt_pow_succ_log_self (by decide : 1 < 2) n
+  calc
+    _ = ∑ _m ∈ A, 6999980*k := by rw [sum_const,Nat.nsmul_eq_mul,mul_comm]
+    _ ≤ ∑ m ∈ A, (1000*loss (4287*k) (9000*k) m + 541*bill m +
+          if m ∈ G then 6999980*k else 0) := by
+      apply sum_le_sum
+      intro m h
+      obtain ⟨hI,hs⟩ := mem_filter.mp h
+      obtain ⟨hI,hfree⟩ := mem_filter.mp hI
+      obtain ⟨hl,hh⟩ := mem_Ioc.mp hI
+      by_cases hbad : 3 ≤ m.primeFactorsList.length
+      · have hm : m ≤ 2^((Nat.log 2 n+1)*2) := by
+          rw [pow_mul]
+          refine (hh.trans seg.right).trans
+            (le_trans ?_ (Nat.pow_le_pow_left (show n+1 ≤ 2^(Nat.log 2 n+1) from hn) 2))
+          rw [show (n+1)^2=n^2+2*n+1 by ring]
+          omega
+        have := bad_cost (b:=9000*k) hs hfree hm hbad
+        omega
+      have hm : 1 < m := (Nat.one_le_pow _ _ seg.pos).trans_lt (seg.left.trans_lt hl)
+      have hp := Nat.minFac_prime hm.ne'
+      rcases le_or_gt m.minFac (2^u) with hsmall|hlarge
+      · have hlow : 2^(4287*k) < m.minFac := lt_of_not_ge fun h =>
+          hfree _ (mem_filter.mpr ⟨mem_Ioc.mpr ⟨hp.pos,h⟩,hp⟩) (Nat.minFac_dvd m)
+        have hhigh := hsmall.trans (Nat.pow_le_pow_right (by decide : 0 < 2)
+          (show u ≤ 9000*k by omega))
+        have hf : 9000*k-Nat.log 2 m.minFac ≤ loss (4287*k) (9000*k) m :=
+          single_le_sum (f:=WeightedShell.fee (9000*k)) (fun _ _ => Nat.zero_le _)
+            (mem_filter.mpr ⟨mem_filter.mpr ⟨mem_Ioc.mpr ⟨hlow,hhigh⟩,hp⟩,Nat.minFac_dvd m⟩)
+        have hb : Nat.log 2 m.minFac ≤ bill m :=
+          single_le_sum (f:=Nat.log 2) (fun _ _ => Nat.zero_le _)
+            (mem_filter.mpr ⟨mem_filter.mpr ⟨mem_Ioc.mpr ⟨hlow,hsmall⟩,hp⟩,Nat.minFac_dvd m⟩)
+        have hlog : Nat.log 2 m.minFac ≤ u :=
+          (Nat.log_mono_right hsmall).trans_eq (Nat.log_pow (by decide) _)
+        omega
+      · have hmin : n^i < m.minFac^b := by
+          refine (Nat.pow_lt_pow_left hn hi.ne').trans_le
+            (le_trans ?_ (Nat.pow_le_pow_left hlarge.le b))
+          rw [←pow_mul,←pow_mul]
+          exact Nat.pow_le_pow_right (by decide) hpow
+        have hg : m ∈ G := mem_filter.mpr ⟨hI,hs,by omega,hmin⟩
+        rw [if_pos hg]
+        omega
+    _ ≤ _ := by
+      rw [sum_add_distrib,sum_add_distrib,←mul_sum,←mul_sum,he,
+        ←sum_filter,sum_const,Nat.nsmul_eq_mul,mul_comm _ (6999980*k)]
+      exact Nat.add_le_add_left (Nat.mul_le_mul_left _
+        (card_le_card (fun _ h => (mem_filter.mp h).2))) _
+
+private theorem lifted_rate {k t x j A B C G : ℕ} {M L : ℚ}
+    (hk : 1000000 ≤ k) (ht : 10000*k ≤ t) (hj : j ≤ 66)
+    (hm : 0 ≤ M) (hl : L ≤ (j:ℚ)*k+2)
+    (h₁ : (75130/100000:ℚ)*M ≤ A)
+    (h₂ : (B:ℚ) ≤ (9000:ℚ)*k*(57623/100000)*M)
+    (h₃ : (C:ℚ) ≤ (2037/1000)*M*L + k*M/500)
+    (hcov : 6999980*k*A ≤ 1000*B + 541*C + 6999980*k*G)
+    (hden : (x:ℚ) ≤ (101/80:ℚ)*4287*k*M) :
+    (73013-1103*j)*x ≤ 3789000*t*G := by
+  have hk' : (1000000:ℚ) ≤ k := by exact_mod_cast hk
+  have ht' : (10000:ℚ)*k ≤ t := by exact_mod_cast ht
+  have hcov' : (6999980:ℚ)*k*A ≤ 1000*B + 541*C + 6999980*k*G := by exact_mod_cast hcov
+  have hpay : ((73013:ℚ)-1103*j)*k*M ≤ 6999980*k*G := by
+    linarith only [mul_le_mul_of_nonneg_left h₁ (Nat.cast_nonneg (α:=ℚ) k),h₂,h₃,hcov',
+      mul_le_mul_of_nonneg_left hl hm,mul_le_mul_of_nonneg_right hk' hm,hm,
+      mul_nonneg (by positivity : 0 ≤ (j:ℚ)*k) hm]
+  have hpos : (1103:ℚ)*j ≤ 73013 := by exact_mod_cast (show 1103*j ≤ 73013 by omega)
+  have he : ((73013:ℚ)-1103*j)*x ≤ 3789000*t*G := by
+    linarith only [mul_le_mul_of_nonneg_right ht' (Nat.cast_nonneg (α:=ℚ) G),
+      mul_le_mul_of_nonneg_left hden (sub_nonneg.mpr hpos),hpay,
+      mul_nonneg (Nat.cast_nonneg (α:=ℚ) k) (Nat.cast_nonneg (α:=ℚ) G)]
+  have hh : (((73013-1103*j:ℕ):ℚ))*x ≤ 3789000*t*G := by
+    push_cast [Nat.cast_sub (show 1103*j ≤ 73013 by omega)]
+    exact he
+  exact_mod_cast hh
+
+/-- Raising the high cutoff by j logarithmic units permits any
+least-factor exponent i/b satisfying these integer constraints. -/
+def HighCut (i b j : ℕ) : Prop :=
+  0 < i ∧ b ≤ 3*i ∧ j ≤ 66 ∧ 1000001*i ≤ 100*(4287+j)*b
+
+instance (i b j : ℕ) : Decidable (HighCut i b j) := by
+  unfold HighCut
+  infer_instance
+
+private theorem high_rate (i b j : ℕ) (hcut : HighCut i b j)
+    {n a x : ℕ} (ht : 10000000000 ≤ Nat.log 2 n)
     (ha : n^2 ≤ a) (hb : a+x ≤ n^2+2*n) (hx : n ≤ x) :
-    x ≤ 53*Nat.log 2 n*(shortGood n a x 3 7).card := by
+    (73013-1103*j)*x ≤ 3789000*Nat.log 2 n*(shortGood n a x i b).card := by
+  obtain ⟨hi,_,hj,hup⟩ := hcut
   let t := Nat.log 2 n
   let k := t/10000
+  let u := (4287+j)*k
   have hk : 1000000 ≤ k := by unfold k t; omega
+  have htop : 100*(Nat.log 2 n+1) ≤ 1000001*k := by unfold k t; omega
+  have hlow : 10000*k ≤ t := by unfold k; omega
   have hn : 0 < n := by
     by_contra! hh
     rw [show n=0 by omega,Nat.log_zero_right] at ht
     omega
   have seg : Segment k n a x 0 :=
     ⟨hn,ha,hb,by simpa using hx,by unfold k t; omega,by unfold k t; omega⟩
-  have h := local_rate (l:=4287) (b:=9000) (u:=75130/100000) (v:=57623/100000)
-    (i:=3) (j:=7) (c:=6998) hk seg (by decide) (by unfold k t; omega)
-    (by decide) (by unfold k t; omega) (by
-      simpa only [Nat.cast_ofNat] using weighted_high k n a x 0 hk seg)
-  exact priced (L:=10000) (by unfold k t; omega) (by norm_num) (by norm_num) h
+  have hu : u ≤ 4353*k := Nat.mul_le_mul_right _ (by omega)
+  have hl : 4287*k ≤ u := Nat.mul_le_mul_right _ (by omega)
+  have hpow : (Nat.log 2 n+1)*i ≤ u*b := by
+    unfold u
+    linarith only [Nat.mul_le_mul_right k hup,Nat.mul_le_mul_right i htop]
+  let S := through (2^(4287*k))
+  let M := (x:ℚ)*density S
+  let P := shell (4287*k) u
+  have hp (p : ℕ) (h : p ∈ P) : p.Prime ∧ 2^(4287*k) < p ∧ p ≤ 2^u :=
+    ⟨(mem_filter.mp h).2,mem_Ioc.mp (mem_filter.mp h).1⟩
+  have hmass : logMass P ≤ (j:ℚ)*k+2 := by
+    have hu' : (u:ℚ) = (4287:ℚ)*k+j*k := by unfold u; push_cast; ring
+    have hh := FactorShell.log_mass hl hp
+    rw [hu',Nat.cast_mul,Nat.cast_ofNat] at hh
+    unfold logMass
+    linarith only [hh]
+  have h₃ := incidence_cost k n a x 4287 hk (by decide) (by decide) seg u 561 7527
+    (2037/1000) (by omega) (by decide) (by decide) (by decide +kernel)
+    (Or.inr ⟨by unfold t at *;omega,by unfold t at *;omega⟩) P
+    (fun p h => ⟨(hp p h).1,(hp p h).2.2⟩)
+  obtain ⟨h₁,h₂⟩ := weighted_high k n a x 0 hk seg
+  have hM : 0 ≤ M := mul_nonneg (by positivity)
+    (density_pos (fun _ hp => (mem_filter.mp hp).2)).le
+  have hden : (x:ℚ) ≤ (101/80:ℚ)*4287*k*M := by
+    have he : 1 ≤ (101/80:ℚ)*(4287*(k:ℚ))*density S := by
+      simpa only [Nat.cast_mul,Nat.cast_ofNat] using
+        Mertens.euler_lower (k:=4287*k) (by omega)
+    unfold M
+    linarith only [mul_le_mul_of_nonneg_left he (Nat.cast_nonneg (α:=ℚ) x)]
+  exact lifted_rate hk hlow hj hM hmass h₁ h₂ h₃
+    (lifted_charge seg htop hu hi hpow) hden
+
+/-- A range of minimum-factor guarantees. At (i,b,j)=(3,7,0)
+one can take c=52; at (37,85,66) one can take c=18000. -/
+theorem high_segment_P2 (i b j c : ℕ) (hcut : HighCut i b j)
+    (hpay : 3789000+1103*j*c ≤ 73013*c)
+    {n a x : ℕ} (ht : 10000000000 ≤ Nat.log 2 n)
+    (ha : n^2 ≤ a) (hb : a+x ≤ n^2+2*n) (hx : n ≤ x) :
+    x ≤ c*Nat.log 2 n*(shortGood n a x i b).card := by
+  have he := high_rate i b j hcut ht ha hb hx
+  apply Nat.le_of_mul_le_mul_left _ (show 0 < 3789000 by decide)
+  rw [Nat.sub_mul] at he
+  linarith only [Nat.mul_le_mul_right x hpay,Nat.mul_le_mul_left c (Nat.sub_le_iff_le_add.mp he)]
 
 /-- Retain the high roughness floor while excluding all central
 divisors for the radius corresponding to the chosen width. -/
-theorem high_separated_P2 {n a x : ℕ} (ht : 10000000000 ≤ Nat.log 2 n)
+theorem high_separated_P2 (i b j c : ℕ) (hcut : HighCut i b j)
+    (hpay : 757800000+220600*j*c ≤ 10813600*c)
+    {n a x : ℕ} (ht : 10000000000 ≤ Nat.log 2 n)
     (ha : n^2 ≤ a) (hb : a+x ≤ n^2+2*n) (hx : n ≤ x) :
-    x ≤ 73*Nat.log 2 n*(Strip.retain n x (shortGood n a x 3 7)).card := by
-  let S := shortGood n a x 3 7
+    x ≤ c*Nat.log 2 n*(Strip.retain n x (shortGood n a x i b)).card := by
+  let S := shortGood n a x i b
   have hn : 0 < n := by
     by_contra! h
     rw [show n=0 by omega,Nat.log_zero_right] at ht
@@ -213,16 +359,21 @@ theorem high_separated_P2 {n a x : ℕ} (ht : 10000000000 ≤ Nat.log 2 n)
     intro p h hd
     obtain ⟨hi,hpr⟩ := mem_filter.mp h
     have hu := (Nat.minFac_le_of_dvd hpr.two_le hd).trans (mem_Ioc.mp hi).2
-    apply hp.not_ge
-    refine (Nat.pow_le_pow_left hu 7).trans
-      (le_trans ?_ (Nat.pow_le_pow_left (Nat.pow_log_le_self 2 hn.ne') 3))
-    rw [←pow_mul,←pow_mul]
+    have hcube : n < m.minFac^3 := by
+      apply (Nat.pow_lt_pow_iff_left hcut.1.ne').mp
+      rw [←pow_mul]
+      exact hp.trans_le (Nat.pow_le_pow_right (Nat.minFac_pos m) hcut.2.1)
+    apply hcube.not_ge
+    refine (Nat.pow_le_pow_left hu 3).trans (le_trans ?_ (Nat.pow_log_le_self 2 hn.ne'))
+    rw [←pow_mul]
     exact Nat.pow_le_pow_right (by decide) (by omega)
-  have hlo : x ≤ 53*Nat.log 2 n*S.card := high_segment_P2 ht ha hb hx
+  have hlo : (73013-1103*j)*x ≤ 3789000*Nat.log 2 n*S.card := high_rate i b j hcut ht ha hb hx
   have hhi := Strip.retain_loss hn ht hx (by omega) S hs
-  rw [Nat.mul_assoc,Nat.mul_sub] at hhi
-  rw [Nat.mul_assoc] at hlo ⊢
-  change x ≤ 73*(Nat.log 2 n*(Strip.retain n x S).card)
-  omega
+  rw [Nat.mul_sub] at hhi
+  rw [Nat.sub_mul] at hlo
+  apply Nat.le_of_mul_le_mul_left _ (show 0 < 757800000 by decide)
+  linarith only [Nat.mul_le_mul_right x hpay,
+    Nat.mul_le_mul_left c (Nat.sub_le_iff_le_add.mp hlo),
+    Nat.mul_le_mul_left c (Nat.sub_le_iff_le_add.mp hhi)]
 
 end Legendre.Two

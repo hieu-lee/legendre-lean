@@ -159,7 +159,6 @@ import Legendre.Million
 #print axioms Legendre.Two.avoiding_full
 #print axioms Legendre.Two.coprime_packet
 #print axioms Legendre.Two.packet_of_count
-#print axioms Legendre.Two.coprime_squarefree_P2
 #print axioms Legendre.Two.high_coprime_P2
 #print axioms Legendre.Density.weight_mean
 #print axioms Legendre.PairSieve.cross_bound
@@ -167,3 +166,5 @@ import Legendre.Million
 #print axioms Legendre.PairSieve.staircase_box
 #print axioms Legendre.Strip.stair_block
 #print axioms Legendre.Strip.stair_count
+#print axioms Legendre.Two.prime_or_clusters
+#print axioms Legendre.Two.incidence_cost
