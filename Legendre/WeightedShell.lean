@@ -82,6 +82,48 @@ theorem budget_bound {l b : ℕ} (hl : 0 < l) (hlb : l ≤ b) {P : Finset ℕ}
     exact h.trans ((add_le_add_left (mul_le_mul_of_nonneg_left ih (by positivity : 0 ≤ (b:ℝ)+1)) _).trans
       (real_step hl' hb'))
 
+/-- A rational lower certificate for exp gives an upper bound for log. -/
+theorem exp_quote {v d : ℚ} (hv : 0 < v) (hd : 0 ≤ d)
+    (hh : v ≤ ∑ t ∈ range 12, d^t / (Nat.factorial t : ℚ)) :
+    Real.log v ≤ (d:ℝ) := by
+  have hp : (0:ℝ) < v := by exact_mod_cast hv
+  apply (Real.log_le_iff_le_exp hp).mpr
+  apply le_trans _ (Real.sum_le_exp_of_nonneg (by exact_mod_cast hd : (0:ℝ) ≤ d) 12)
+  exact_mod_cast hh
+
+/-- A rational upper certificate for a scaled logarithmic shell.
+The truncated positive exponential series certifies the logarithm,
+and the small final term pays the binary rounding cost. -/
+theorem budget_quote {k b l : ℕ} (hk : 100000 ≤ k) (hl : 4 ≤ l) (hlb : l ≤ b)
+    {q : ℚ} (hq : 0 ≤ q)
+    (ht : (b:ℚ)/l ≤ ∑ t ∈ range 12, q ^ t / (Nat.factorial t : ℚ))
+    {P : Finset ℕ} (hp : ∀ p ∈ P, p.Prime ∧ 2 ^ (l*k) < p) :
+    budget P (b*k) ≤ (b:ℚ)*k*(q - 1 + (l:ℚ)/b + 1/100000) := by
+  have hl' : (4:ℝ) ≤ l := by exact_mod_cast hl
+  have hb' : (l:ℝ) ≤ b := by exact_mod_cast hlb
+  have hk' : (100000:ℝ) ≤ k := by exact_mod_cast hk
+  have hk0 : 0 < (k:ℝ) := by linarith
+  have hl0 : 0 < (l:ℝ) := by linarith
+  have hb0 : 0 < (b:ℝ) := by linarith
+  have hlog : Real.log ((b:ℝ)/l) ≤ q := by
+    have hv : 0 < (b:ℚ)/l := by
+      exact div_pos (by exact_mod_cast (show 0 < b by omega)) (by exact_mod_cast (show 0 < l by omega))
+    have hc := exp_quote hv hq ht
+    push_cast at hc
+    exact hc
+  have h := budget_bound (Nat.mul_pos (by omega) (by omega)) (Nat.mul_le_mul_right k hlb) hp
+  have hr : ((b*k:ℕ):ℝ)/(l*k:ℕ) = (b:ℝ)/l := by push_cast; field_simp
+  rw [hr] at h
+  have hy : (budget P (b*k) : ℝ) ≤ (b:ℝ)*k*((q:ℝ) - 1 + (l:ℝ)/b + 1/100000) := by
+    refine h.trans ((sub_le_sub_right (mul_le_mul_of_nonneg_left hlog (Nat.cast_nonneg _)) _).trans ?_)
+    push_cast
+    field_simp
+    have hc := mul_le_mul hl' hk' (by norm_num) hl0.le
+    nlinarith only [mul_le_mul_of_nonneg_left hc hb0.le, hb0, hl0]
+  apply (Rat.cast_le (K:=ℝ)).mp
+  push_cast
+  exact hy
+
 /-- The jth nested shell has lower cutoff 2^((190−5j)k) and common
 top 2^(195k). These rational upper bounds on log(39/(38−j)) are proved
 using the first twelve terms of the positive exponential series. -/
@@ -94,63 +136,20 @@ set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
 private theorem quote_test :
     ∀ j : Fin 31, 0 ≤ quote j ∧
-      39 / ((38-j.val:ℕ) : ℚ) ≤ ∑ t ∈ range 12, quote j ^ t / (Nat.factorial t : ℚ) := by
+      195 / ((190-5*j.val:ℕ) : ℚ) ≤ ∑ t ∈ range 12, quote j ^ t / (Nat.factorial t : ℚ) := by
   decide +kernel
-
-/-- A rational lower certificate for exp gives an upper bound for log. -/
-theorem exp_quote {v d : ℚ} (hv : 0 < v) (hd : 0 ≤ d)
-    (hh : v ≤ ∑ t ∈ range 12, d^t / (Nat.factorial t : ℚ)) :
-    Real.log v ≤ (d:ℝ) := by
-  have hp : (0:ℝ) < v := by exact_mod_cast hv
-  apply (Real.log_le_iff_le_exp hp).mpr
-  apply le_trans _ (Real.sum_le_exp_of_nonneg (by exact_mod_cast hd : (0:ℝ) ≤ d) 12)
-  exact_mod_cast hh
-
-private theorem log_quote {j : ℕ} (hj : j ≤ 30) :
-    Real.log (39 / ((38-j:ℕ):ℝ)) ≤ quote j := by
-  obtain ⟨hl,hu⟩ := quote_test ⟨j,by omega⟩
-  have ht : 0 < ((38-j:ℕ):ℚ) := by exact_mod_cast (show 0 < 38-j by omega)
-  have hc := exp_quote (by positivity) hl hu
-  push_cast at hc
-  exact hc
 
 /-- The arithmetic cutoff for shell j, in binary units. -/
 def cutoff (k j : ℕ) := (190-5*j)*k
 
 private def toll (j : ℕ) :=
-  quote j - 1 + ((38-j:ℕ) : ℚ)/39 + 1/100000
+  quote j - 1 + ((190-5*j:ℕ) : ℚ)/195 + 1/100000
 
 private theorem component {k j : ℕ} (hk : 100000 ≤ k) (hj : j ≤ 30)
     {P : Finset ℕ} (hp : ∀ p ∈ P, p.Prime ∧ 2 ^ cutoff k j < p) :
     budget P (195*k) ≤ (195:ℚ)*k*toll j := by
-  let l := cutoff k j
-  let b := 195*k
-  let i := 38-j
-  have hi : 8 ≤ i := by dsimp [i]; omega
-  have hl : 40*k ≤ l := Nat.mul_le_mul_right _ (by omega : 40 ≤ 190-5*j)
-  have hlb : l ≤ b := Nat.mul_le_mul_right _ (by omega : 190-5*j ≤ 195)
-  have he : l = 5*i*k := by
-    dsimp [i,l,cutoff]
-    rw [show 190-5*j=5*(38-j) by omega]
-  have hi' : (8:ℝ) ≤ i := by exact_mod_cast hi
-  have hk' : (100000:ℝ) ≤ k := by exact_mod_cast hk
-  have hk0 : 0 < (k:ℝ) := by linarith
-  have hi0 : 0 < (i:ℝ) := by linarith
-  have hr : (b:ℝ)/l = 39/(i:ℝ) := by rw [he]; dsimp [b]; push_cast; field_simp; ring
-  have h := budget_bound (by omega : 0 < l) hlb hp
-  rw [hr] at h
-  have hlog := log_quote hj
-  have hx : (b:ℝ) * Real.log (39/(i:ℝ)) ≤ b * (quote j : ℝ) :=
-    mul_le_mul_of_nonneg_left hlog (Nat.cast_nonneg _)
-  have hy : (budget P (195*k) : ℝ) ≤ 195*(k:ℝ)*(toll j : ℝ) := by
-    refine h.trans ((sub_le_sub_right hx _).trans ?_)
-    rw [he]
-    change ((195*k:ℕ):ℝ) * (quote j:ℝ) - (((5*i*k:ℕ):ℝ)-3) * (39/(i:ℝ)-1) ≤
-      195*(k:ℝ) * (((quote j - 1 + (i:ℚ)/39 + 1/100000 : ℚ):ℝ))
-    push_cast
-    field_simp
-    nlinarith only [hi',hk',mul_le_mul_of_nonneg_left hk' hi0.le]
-  exact_mod_cast hy
+  obtain ⟨hl,hu⟩ := quote_test ⟨j,by omega⟩
+  exact budget_quote hk (l:=190-5*j) (b:=195) (by omega) (by omega) hl hu hp
 
 private def delta (j : ℕ) : ℚ := sliceRate j - sliceRate (j+1)
 

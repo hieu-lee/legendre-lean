@@ -60,5 +60,21 @@ theorem bad_cost {m l b r R : ℕ} (hs : Squarefree m)
     _ = ∑ _p ∈ m.primeFactors, b := by rw [sum_const,Nat.nsmul_eq_mul]
     _ ≤ _ := sum_le_sum (fun p _ => by unfold fee; omega)
 
-end Legendre.WeightedLabels
+/-- Total charge paid by labels with more than r prime factors. -/
+theorem excess {l b r c R : ℕ} {A : Finset ℕ}
+    (hcut : c+R ≤ (r+1)*b)
+    (h : ∀ m ∈ A, Squarefree m ∧ (∀ p ∈ through (2^l), ¬p ∣ m) ∧ m ≤ 2^R) :
+    c*(A.filter (fun m => ¬m.primeFactorsList.length ≤ r)).card ≤ ∑ m ∈ A, loss l b m := by
+  let B := A.filter (fun m => ¬m.primeFactorsList.length ≤ r)
+  calc
+    _ = ∑ _m ∈ B, c := by rw [sum_const,Nat.nsmul_eq_mul,Nat.mul_comm]
+    _ ≤ ∑ m ∈ B, loss l b m := by
+      refine sum_le_sum fun m hm => ?_
+      obtain ⟨hA,hbad⟩ := mem_filter.mp hm
+      obtain ⟨hs,hav,hmax⟩ := h m hA
+      have := bad_cost (b := b) (r := r+1) hs hav hmax (by omega)
+      omega
+    _ ≤ ∑ m ∈ A, loss l b m :=
+      sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ => Nat.zero_le _
 
+end Legendre.WeightedLabels

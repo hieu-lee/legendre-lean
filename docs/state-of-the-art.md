@@ -28,8 +28,10 @@ authors, not theorems imported or independently checked in this repository.
   [Iwaniec and Laborde (1981), Theorem 2](https://doi.org/10.5802/aif.848)
   give a number with at most two prime factors in every interval
   $(X-X^{9/20}, X]$ for sufficiently large $X$. This is an external result
-  for unrestricted integers, not the [local theorem](short-interval-sieve.md)
-  on squarefree numbers with prescribed residue and least prime factor.
+  on shorter intervals. The [local theorem](short-interval-sieve.md)
+  instead counts squarefree P₂s in full square windows with least prime
+  factor above $n^{1/4}$. The separate P₃ and P₄ results handle
+  prescribed residues and translated subintervals.
 
 ## Increasing the exponent
 

@@ -204,24 +204,4 @@ theorem choose_scale {n x H s b u v : ℕ} (hs : 0 < s) (hv : 0 < v) (hw : v ≤
   rw [add_mul] at hbk
   exact Nat.pow_le_pow_right (by decide) (by omega)
 
-/-- Turn a lower count relative to the sieve density into an absolute count. -/
-theorem count_of_cost {s k x d c : ℕ} {B : Finset ℕ}
-    (hk : 1000000000 ≤ k) (hlog : s*k ≤ Nat.log 2 x)
-    (hd : 139*40*d ≤ 100*c*s)
-    (hcost : (x:ℚ)*density (through (2^(40*k))) ≤ d * (B.card : ℚ)) :
-    x ≤ c * Nat.log 2 x * B.card := by
-  have he : 1 ≤ (139/100:ℚ) * (40*(k:ℚ)) * density (through (2^(40*k))) := by
-    simpa only [Nat.cast_mul,Nat.cast_ofNat] using
-      Mertens.euler_lower (by omega : 1000000000 ≤ 40*k)
-  have hq : (100:ℚ)*x ≤ 139*40*d*k*B.card := by
-    linarith only [mul_le_mul_of_nonneg_left he (Nat.cast_nonneg x),
-      mul_le_mul_of_nonneg_left hcost (Nat.cast_nonneg k)]
-  apply Nat.le_of_mul_le_mul_left _ (by decide : 0 < 100)
-  calc
-    _ ≤ 139*40*d*k*B.card := by exact_mod_cast hq
-    _ ≤ 100*c*s*k*B.card := Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ hd)
-    _ = 100 * (c * (s*k) * B.card) := by ring
-    _ ≤ _ := Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ hlog))
-
 end Legendre.LinearSieve
-

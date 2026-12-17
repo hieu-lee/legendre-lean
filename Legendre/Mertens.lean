@@ -155,7 +155,6 @@ private theorem smooth_budget {S : Finset ℕ} (t : ℕ) (hS : primes S) :
     exact scalar_step (density_pos hP).le (by exact_mod_cast hp.one_lt)
       (by positivity) ha ht hm hf
 
-
 private theorem harmonic (n : ℕ) (hn : 0 < n) :
     (∑ m ∈ Ioc 0 n, 1/(m:ℝ)) ≤ 1 + Real.log n := by
   induction n, hn using Nat.le_induction with
@@ -288,5 +287,24 @@ theorem euler_lower {k : ℕ} (hk : 1000000000 ≤ k) :
   change 1 ≤ (139/100:ℚ)*k*density S
   apply le_of_mul_le_mul_left _ hk0
   linarith only [hu,hs,mul_le_mul_of_nonneg_left hF hd,mul_nonneg (sq_nonneg (k:ℚ)) hd]
+
+/-- Turn a lower count relative to the sieve density into an absolute count. -/
+theorem count_of_cost {s k x d c z : ℕ} {B : Finset ℕ}
+    (hk : 1000000000 ≤ z*k) (hlog : s*k ≤ Nat.log 2 x)
+    (hd : 139*z*d ≤ 100*c*s)
+    (hcost : (x:ℚ)*density (through (2^(z*k))) ≤ d * (B.card : ℚ)) :
+    x ≤ c * Nat.log 2 x * B.card := by
+  have he : 1 ≤ (139/100:ℚ) * ((z:ℚ)*(k:ℚ)) * density (through (2^(z*k))) := by
+    simpa only [Nat.cast_mul,Nat.cast_ofNat] using
+      euler_lower hk
+  have hq : (100:ℚ)*x ≤ 139*z*d*k*B.card := by
+    linarith only [mul_le_mul_of_nonneg_left he (Nat.cast_nonneg x),
+      mul_le_mul_of_nonneg_left hcost (mul_nonneg (Nat.cast_nonneg z) (Nat.cast_nonneg k))]
+  apply Nat.le_of_mul_le_mul_left _ (by decide : 0 < 100)
+  calc
+    _ ≤ 139*z*d*k*B.card := by exact_mod_cast hq
+    _ ≤ 100*c*s*k*B.card := Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ hd)
+    _ = 100 * (c * (s*k) * B.card) := by ring
+    _ ≤ _ := Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ hlog))
 
 end Legendre.Mertens

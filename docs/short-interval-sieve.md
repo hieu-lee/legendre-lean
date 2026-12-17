@@ -15,6 +15,60 @@ inequalities for whole ranges of indices, not individual windows.
 
 ## Counts in sufficiently large windows
 
+### Whole-window P₂ count
+
+[`Legendre.Two.many_squarefree_P2`](../Legendre/Two.lean) states that there
+is a threshold `N` such that, for every `n ≥ N`, at least
+`n / (7 ⌊log₂ n⌋)` integers in `(n², (n+1)²)` are squarefree, have at most
+two prime factors counted with multiplicity, and have least prime factor
+`p` satisfying `p⁴ > n`. The two-factor case is allowed. No assertion is
+made that the threshold meets the finite certificates.
+
+The extra input compared with the translated sieve is a bound for
+**aggregated quotient errors**. For a finite set of labels `P`, coefficients
+`|w(p)| ≤ 1`, and `t = ⌊log₂ n⌋`, the [divisor remainder](../Legendre/Distribution.lean)
+bounds
+```text
+∑_{d ≤ 2^v} |∑_{p ∈ P} w(p) (⌊(n² + 2n)/(pd)⌋ − ⌊n²/(pd)⌋ − 2n/(pd))|
+    ≤ n / t⁵.
+```
+Here `P ⊆ (1, 2^u]`, and the bound holds under the explicit dyadic
+constraints in [Dyadic](../Legendre/Dyadic.lean). In particular the
+absolute values are **outside** the sum over labels. This permits a
+cofactor-divisor level exceeding the length of one quotient interval.
+
+1. [AggregateError](../Legendre/AggregateError.lean) chooses a single
+   sign per divisor, common to every label and both endpoints.
+   [Fejer](../Legendre/Fejer.lean) and [Saw](../Legendre/Saw.lean) bound the
+   resulting centered fractional parts by finite weighted Fourier sums.
+2. On `U < p ≤ 2U`, `V < d ≤ 2V`, the [bilinear estimate](../Legendre/Bilinear.lean)
+   groups the second variable into blocks of length `F²` and applies
+   Cauchy–Schwarz. Off-diagonal phases share one summation interval.
+   [KusminLandau](../Legendre/KusminLandau.lean) and
+   [Reciprocal](../Legendre/Reciprocal.lean) give cancellation there.
+   For an endpoint `Y`, the conditions `F² ≤ V`, `UV²F² ≤ Y` and
+   `YF⁷ ≤ U³V²` suffice for a bound `25UV/F` at each frequency up to `F`.
+3. [DivisorSieve](../Legendre/DivisorSieve.lean) carries the aggregate
+   error through the signed sieve. At each split, the two children use
+   disjoint sets of divisor labels. Thus an error is not paid twice.
+4. Choose `k = ⌊t/10000⌋` so that, for large `n`, the window is below
+   `2^(20002k)`. Write `M = 2n V(2501k)`, with `V` as below.
+   [P2Base](../Legendre/P2Base.lean) leaves at least `0.971 M` squarefree
+   labels after excluding all primes up through `2^(2501k)`.
+   [P2Weights](../Legendre/P2Weights.lean) and [ShellSplit](../Legendre/ShellSplit.lean)
+   sum 32 rational bounds. Charging each remaining prime divisor
+   `max(9640k − ⌊log₂ p⌋, 0)` costs in total at most `(7/8)·9640k M`.
+   Every candidate with three or more prime factors costs at least
+   `(3·9640 − 20002)k = 8918k`. Subtraction leaves at least `M/40`,
+   enough for the asserted count by the Euler-product estimate.
+
+For historical context on double sums of remainder terms see
+[Iwaniec and Laborde (1981), §§1–3](https://doi.org/10.5802/aif.848).
+The project proves its own finite estimates, not their shorter-interval
+theorem. No external analytic result is imported as an assumption.
+
+### Subintervals and reduced residue classes
+
 The quantitative entry points are
 [`Legendre.Richert.short_squarefree_P3_mod`](../Legendre/Richert.lean),
 [`Legendre.Unbalanced.large_factor_P3_mod`](../Legendre/Unbalanced.lean),
