@@ -49,7 +49,8 @@ theorem ap_divisor_remainder_at {scale u v n k r a x q b c : ℕ} (hs : 0 < scal
     (hn : 0 < n) (ha : n^2 ≤ a) (hb : a+x*q ≤ n^2+2*n) (hx : n ≤ x*2^r)
     (hq : 0 < q) (hc : c ≤ a) (hc' : a < c+q) (hbc : c ≤ q*b)
     (hdiv : ∀ d : ℕ, 0 < d → d ≤ 2^(2*Nat.log 2 n) → Nat.Coprime d q → d ∣ q*b-c)
-    (ht : waveCost (Nat.log 2 n)*(Nat.log 2 n+2049)*(Nat.log 2 n+1)^2*scale ≤ 2^k)
+    (ht : 7*waveCost (Nat.log 2 n)*(Nat.log 2 n+2049)*(Nat.log 2 n+1)^2*scale ≤ 10*2^k)
+    (h180 : 180 ≤ Nat.log 2 n)
     (h : boxRange (Nat.log 2 n) k r u v)
     {P : Finset ℕ} (hp : ∀ p ∈ P, 1 < p ∧ p ≤ 2^u ∧ Nat.Coprime p q)
     {w : ℕ → ℚ} (hw : ∀ p ∈ P, |w p| ≤ 1) :
@@ -97,7 +98,7 @@ theorem ap_divisor_remainder_at {scale u v n k r a x q b c : ℕ} (hs : 0 < scal
   obtain ⟨θ,hθ⟩ := lifted_phase hq hbc
   obtain ⟨β,hβ,hR⟩ := aggregate_discrepancy b x D P w
   have hw' : ∀ p ∈ P, |(w p:ℝ)| ≤ 1 := fun p hp => by exact_mod_cast hw p hp
-  have hsum := dyadic_sum_bound θ hm ht hq hqs hlo hhi hwid h
+  have hsum := dyadic_sum_bound θ hm ht h180 hq hqs hlo hhi hwid h
     (fun p h => ⟨(hp p h).1,(hp p h).2.1⟩) (filter_subset _ _ : D ⊆ Icc 1 (2^v)) hw' hβ
   rw [add_sub_cancel_left] at hsum
   have he : (R:ℝ) = ∑ p ∈ P, ∑ d ∈ D, (w p:ℝ)*β d*
@@ -136,8 +137,13 @@ theorem ap_divisor_remainder {u v n k r a x q b c : ℕ} (hm : 800 ≤ k)
       x / ((Nat.log 2 n:ℚ)^5) := by
   have ht0 : 0 < Nat.log 2 n := by unfold admissible at h; omega
   have hm' : 279 ≤ k := by omega
+  have hcost := cost_of_power (z:=5) hm' h (Reciprocal.exponential hm ht)
+  have hcost' : 7*waveCost (Nat.log 2 n)*(Nat.log 2 n+2049)*(Nat.log 2 n+1)^2*Nat.log 2 n^5 ≤
+      10*2^(k/3-1) := by
+    rw [mul_assoc 7,mul_assoc 7,mul_assoc 7]
+    exact Nat.mul_le_mul (by norm_num) (by simpa only [mul_assoc] using hcost)
   simpa only [Nat.cast_pow] using ap_divisor_remainder_at
     (by positivity : 0 < Nat.log 2 n ^ 5) (by omega : 40 ≤ k/3-1) hn ha hb hx hq hc hc' hbc hdiv
-    (cost_of_power (z:=5) hm' h (Reciprocal.exponential hm ht)) (box_of_admissible hm' h) hp hw
+    hcost' (by unfold admissible at h; omega) (box_of_admissible hm' h) hp hw
 
 end Legendre.LinearSieve
