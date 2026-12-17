@@ -123,7 +123,7 @@ private structure Plan where
   β : ℕ
 
 private def Plan.valid (w : Plan) : Prop :=
-  176 ≤ w.s ∧ w.s ≤ 500 ∧ 0 < w.v ∧ (1000000+20010000*w.s)*w.v ≤ 10000000000*w.u ∧
+  176 ≤ w.s ∧ w.s ≤ 500 ∧ 0 < w.v ∧ (1000000+20020000*w.s)*w.v ≤ 10000000000*w.u ∧
   (20*w.s+1)*w.v ≤ 20*w.b*w.u ∧ w.b ≤ w.s+79 ∧
   w.i+42 ≤ w.s ∧ 0 < w.r ∧ w.r ≤ 3 ∧ 101*40*w.d ≤ 80*w.c*w.s ∧
   w.b ≤ 40*w.e ∧ 2*w.b ≤ 160+w.i*(5-w.r) ∧ 0 < w.β ∧
@@ -218,12 +218,12 @@ private theorem deliver (w : Plan) (hv : w.valid) (hprice : (w.r:ℚ) ≤ w.d * 
       n^2 ≤ a → a+x*q ≤ n^2+2*n → n^w.u ≤ x^w.v →
       x ≤ w.c * Nat.log 2 x *
         ((Ioc a (a+x*q)).filter (fun m => G n x m ∧ m ≡ r [MOD q])).card := by
-  have h := adaptive_class_cost 1000000 (by decide)
+  have h := adaptive_class_cost
   intro n hn a x q r hq hcop ha hx hw
   have ⟨hs,hcap,hv',huv,hb,hb',hi,hr,_,hd,_,_,_,hsize⟩ := hv
   obtain ⟨k,T,hk,hl,hlog,hwide,hn',hhi,ht⟩ :=
     choose_scale (by omega : 0 < w.s) hcap hv' huv hb hb' hn hw
-  obtain ⟨A,hA,hroot,hchild⟩ := h k w.s n a x q r hk hs hl ha hx hwide hq hcop
+  obtain ⟨A,hA,hroot,hchild⟩ := h k w.s n a x q r hk hs hcap hl ha hx hwide hq hcop
   have hpos : 0 < x := lt_of_lt_of_le (by positivity) hl
   have hpow : x^w.α ≤ (2^((w.i+40)*k))^w.β := by
     refine (Nat.pow_le_pow_left hhi.le _).trans ?_
@@ -239,7 +239,8 @@ private theorem deliver (w : Plan) (hv : w.valid) (hprice : (w.r:ℚ) ≤ w.d * 
     have htt := Nat.mul_le_mul_right k hi
     rw [add_mul] at htt
     have hlen : (w.i+40)*k+1 ≤ 1000000+w.s*k := by rw [add_mul]; omega
-    exact (Nat.pow_le_pow_right (by decide : 0 < 2) hlen).trans (hl.trans hu)
+    exact (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega :
+      (w.i+40)*k+1 ≤ 1000000+w.s*k+k/1000000)).trans (hl.trans hu)
   refine extract hr hi hprice hd hk hpos hlog (fun m hm => (hA m hm).2.2.2) ?_ hroot hchild
   intro m hm hc
   obtain ⟨hI,hmod,hs,hav⟩ := hA m hm

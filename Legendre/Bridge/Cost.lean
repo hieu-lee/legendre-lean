@@ -49,13 +49,13 @@ theorem incidence_price (ht : 5000000 ≤ Nat.log 2 n)
     (ha : n^2 ≤ a) (hb : a+x ≤ n^2+2*n) (hx : n ≤ x*2^(Nat.log 2 n/1000/10))
     (h : Plan (Nat.log 2 n/1000) (Nat.log 2 n) i r)
     (hl : L ≤ U) (hu : U ≤ 2^i) (hw : 40 ≤ w) (hz : w ≤ z)
-    {s : ℕ} (hs : 2 ≤ s) (hcost : 1000000+w*s/320 ≤ r) :
+    {s : ℕ} (hs : 2 ≤ s) (hcost : sieveCost w s ≤ r) :
     (∑ q ∈ labels L U, (((sift (through (2^z)) a (a+x)).filter (q ∣ ·)).card:ℚ)) ≤
       (1+fine_fee false s)*(X x (labels L U) (fun _ => 1)*density (through (2^w))) +
         6*x/((Nat.log 2 n:ℚ)+1)^12 := by
   have he := slice_joint ht ha hb hx h hl hu
-  have hd : 2^(1000000+w*s/320) ≤ (2:ℕ)^r := Nat.pow_le_pow_right (by decide) hcost
-  have hg := (aggregate_profile 1000000 le_rfl _ _ a x _ hw hs hd (labels L U) (fun _ => 1)
+  have hd : 2^(sieveCost w s) ≤ (2:ℕ)^r := Nat.pow_le_pow_right (by decide) hcost
+  have hg := (aggregate_profile _ _ a x _ hw hs hd (labels L U) (fun _ => 1)
     (by intros; norm_num) (through (2^w)) (fun p hp =>
       ⟨(mem_filter.mp hp).2,(mem_Ioc.mp (mem_filter.mp hp).1).2⟩)).2
   exact (outer_count a x hz (fun _ hp => (mem_filter.mp hp).2.pos)).trans
@@ -129,8 +129,11 @@ theorem central_debit (ht : 11000000000000 ≤ Nat.log 2 n)
   have hU : 2^j*n ≤ 2^(j+(t+1)) := by
     rw [pow_add (2:ℕ) j (t+1)]
     exact Nat.mul_le_mul_left _ (Nat.lt_pow_succ_log_self (by decide : 1 < 2) n).le
+  have hcost : sieveCost w 640 ≤ 160*(t/1000) :=
+    (sieveCost_le (k := t/10000) (by unfold t; omega) (by unfold w; omega) (by norm_num)).trans
+      (by unfold w t; omega)
   have hs := incidence_price (by omega : 5000000 ≤ Nat.log 2 n) ha hb hx hc hL hU hw hz
-    (by decide : 2 ≤ 640) (by unfold w t; omega)
+    (by decide : 2 ≤ 640) hcost
   have hd : density (through (2^w)) ≤ (20/3)*density (through (2^z)) := by
     apply density_ratio hw hz
     have hh : 3*z+48 ≤ 20*w := by unfold w t; omega

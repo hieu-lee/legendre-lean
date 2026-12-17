@@ -16,7 +16,7 @@ import sys
 # Base index, top weight exponent, sieving exponent and number of slices.
 T0, K0, B0, N = (int(v) for v in sys.argv[1:5]) if len(sys.argv) > 4 else (2250, 2150, 505, 300)
 TQ = T0 // 31 + 3  # length of each block of indices between margin increments
-SEED = 90  # Seed.bits + 2 for the Rankin seed of the interval sieve
+SLOW = 1304  # precision of the interval sieve in `lower`
 EULER = 78  # reserve of the Euler-scale aggregate sieve at k = K0, see `euler`, `level` and `euler_ready` in EarlyTwo.lean
 PREC = 5  # digits of the rational quotes and of the price
 
@@ -78,21 +78,8 @@ def upper(j):
 
 
 COST = 10 * (B0 + 1) + 24
-def rankin(q):
-    step = int(1000 * (Fr(1921, 1920) ** q))  # step/1000 <= (1921/1920)^q
-    return step, Fr(int(Fr(step, 1000) ** 8 * 10), 10)  # the second is <= (step/1000)^8
-
-
-Q8 = ceil(1920.5 * log((B0 + 1) / 12.1) / 8)
-while Fr(121, 10) * rankin(Q8)[1] < B0 + 1:
-    Q8 += 1
-R = 8 * Q8  # Rankin precision steps at k = K0
-STEP, GROW = rankin(Q8)
-R0 = SEED + ceil(39 * R / 3200)  # pays the Rankin seed and R precision steps at k = K0
-while 3200 * R0 < 3200 * SEED + 39 * R + 39 * (K0 // R0 + 1):
-    R0 += 1  # the floor in R0*k/K0 lags by fewer than K0/R0 + 1 extra steps
-# The lower bound keeps the interval sieve with reserve R0; the slices use the
-# Euler-scale aggregate sieve, whose reserve EULER covers (17/5)(1923/320)log((l-1)/(68/5)).
+# The lower bound and the slices use the Euler-scale sieve, whose reserve EULER
+# covers (17/5)(1923/320)log((l-1)/(68/5)).
 assert 17 / 5 * 1923 / 320 * log(B0 / 13.6) + 2 <= EULER
 W0 = 429 // isqrt(T0 + 1) + 1
 BASE = T0 + TQ
@@ -179,8 +166,6 @@ def main():
     margins, steps = schedule()
     assert all(box(j, margins[j], steps[j]) for j in range(N))
     assert all(ACC <= 10 * 2 ** margins[j] and 40 <= margins[j] for j in range(N))
-    assert Fr(STEP, 1000) <= Fr(1921, 1920) ** Q8 and GROW <= Fr(STEP, 1000) ** 8
-    assert B0 + 1 <= Fr(121, 10) * GROW and Fr(B0 + 1, K0) <= Fr(121, 10) * GROW / 1920
     rate = [1 + fine_fee(False, s) for s in steps]
     assert all(rate[j] >= rate[j + 1] for j in range(N - 1))
     tolls = [toll(j) for j in range(N)]
@@ -189,11 +174,13 @@ def main():
     price = rate[last] * tolls[last] + sum((rate[j] - rate[j + 1]) * tolls[j] for j in range(last))
     price += sum(slacks)
     dq = ceil(price * 10**PREC)
-    slow = 2
-    while R0 + (3 * (slow + 1) + 399) // 400 + (B0 + 1) * (slow + 1) // 320 <= T0:
-        slow += 1
+    # `lower` runs the interval sieve at level 2^level(k, SLOW) and keeps k/40 bits
+    # to bring the floor errors below M/200000, inside the 1/2048 fee margin.
+    slow = SLOW
+    assert EULER + (3 * slow + 399) // 400 + (B0 + 1) * slow // 320 + K0 // 40 <= T0
     # `lower` certifies LQ0/10^6 <= 1 - fine_fee true slow and loses M/500000 to repeated factors.
     lq0 = int((1 - fine_fee(True, slow)) * 10**6)
+    assert Fr(lq0, 10**6) + Fr(1, 200000) <= 1 - Fr(2047, 2048) * fine_fee(True, slow)
     lq = lq0 - 2
     tau = 3 - Fr(2 * T0 * (T0 + 1), T0 * (K0 - 1) + 1)
     taun = int(tau * 10**6)  # taun*k <= 10^6*(3k - 2(t+1)) for every t >= T0
@@ -203,7 +190,7 @@ def main():
     cx = ceil(gc / MASS)
     cx += cx % 2  # the full window halves the segment constant exactly
     print(f"T0={T0} K0={K0} B0={B0} N={N} TQ={TQ} BASE={BASE} W0={W0} ACC={ACC}")
-    print(f"R={R}={Q8}*8 STEP={STEP} GROW={GROW} R0={R0} COST={COST} MASS={MASS} slow={slow}")
+    print(f"COST={COST} MASS={MASS} slow={slow}")
     print(f"price={float(price):.6f} DQ={dq} LQ0={lq0} LQ={lq}")
     print(f"tau*10^6={taun} BQ={bq} GC={gc} segment={cx} window={cx // 2}")
     rows = lambda xs: ",\n     ".join(",".join(map(str, xs[i:i + 10])) for i in range(0, len(xs), 10))

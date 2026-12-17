@@ -31,7 +31,7 @@ private theorem transfer {k n a x r l s e : ℕ} (hk : 1000000000 ≤ k)
   have ha : admissible (Nat.log 2 n) (k+r) (2500*k) (9997*k) := by right; omega
   have hl' : 40 ≤ l*k := by have := Nat.mul_le_mul_right k hl; omega
   have hlt : l*k ≤ Nat.log 2 n := by have := Nat.mul_le_mul_right k hu;omega
-  have hr := Room.initial (by omega : 2000000 ≤ k) hs' he h
+  have hr := Room.initial hk hu hs' he h
   have hh := profile hk seg hl' hlt hs (by omega) ha le_rfl (by omega) (by omega)
     hP (unit_ok (2500*k)) (by simpa using hw) hr (S:=through (2^(l*k)))
     (fun _ hx => (mem_filter.mp hx).2) (fun _ hx => (mem_Ioc.mp (mem_filter.mp hx).1).2) neg

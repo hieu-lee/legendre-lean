@@ -280,88 +280,6 @@ private theorem ordinary {s : ℕ} (hs : 2 ≤ s) (hu : s < 2560) (neg : Bool)
   subst neg
   exact small_next hs (by omega)
 
-private theorem knot_lower {neg : Bool} {i m : ℕ} (h : active neg i) (hm : m < 20) :
-    (knot neg (i+1):ℚ) ≤ 1000000000 * fine_fee neg (20*i+m) := by
-  have he := paid_cell h hm
-  have hpos : (0:ℚ) < 40*weight i m := by
-    unfold weight
-    linarith only [show (16:ℚ) ≤ i by exact_mod_cast h.1,Nat.cast_nonneg (α:=ℚ) m]
-  have hw : weight i m ≤ weight i 20 := by
-    unfold weight
-    push_cast
-    linarith only [show (m:ℚ) ≤ 20 by exact_mod_cast hm.le]
-  have hk := mul_le_mul_of_nonneg_right hw (Nat.cast_nonneg (α:=ℚ) (knot neg (i+1)))
-  have hh : (40:ℚ)*weight i 20*knot neg (i+1) ≤ form neg i m := by
-    have hm' : (m:ℚ) ≤ 20 := by exact_mod_cast hm.le
-    have hm₁ : (0:ℚ) ≤ 20-m := by linarith
-    have hm₂ : (0:ℚ) ≤ 21-m := by linarith
-    exact le_add_of_nonneg_right (by positivity)
-  apply le_of_mul_le_mul_left _ hpos
-  unfold weight at hk hh ⊢
-  unfold paid at he
-  push_cast at he
-  linarith only [he,hh,hk]
-
-private theorem seed_helper {s : ℕ} {a e : ℕ} (ha : 1000000000 ≤ a * 2^e * 16)
-    (he : e ≤ s/164) {x : ℚ} (hx : (a:ℚ) ≤ 1000000000*x) :
-    1 ≤ x*(117/115:ℚ)^(s/4)*16 := by
-  have hb : (2:ℚ)^e ≤ (117/115:ℚ)^(s/4) := by
-    refine le_trans (pow_le_pow_left₀ (by norm_num)
-      (by decide +kernel : (2:ℚ) ≤ (117/115)^41) _) ?_
-    rw [←pow_mul]
-    exact pow_le_pow_right₀ (by norm_num) (by omega)
-  have h₀ : (1000000000:ℚ) ≤ a*2^e*16 := by exact_mod_cast ha
-  have hh := mul_le_mul hx hb (by positivity) (le_trans (Nat.cast_nonneg _) hx)
-  linarith only [h₀,hh]
-
-private theorem seed_cell {neg : Bool} {s : ℕ} (hs : 2 ≤ s) (hu : s < 2560) :
-    1 ≤ fine_fee neg s * (117/115:ℚ)^(s/4) * 16 := by
-  by_cases ho : neg = true ∧ s < 640
-  · rw [ho.1,fine_fee_small ho.2,one_mul]
-    exact le_trans (one_le_pow₀ (by norm_num)) (le_mul_of_one_le_right (by positivity) (by norm_num))
-  by_cases hl : 320 ≤ s
-  · let i := s/20
-    let m := s%20
-    have h : active neg i := by
-      unfold active i
-      cases neg <;> simp at ho ⊢ <;> omega
-    have hv := knot_lower h (m:=m) (by unfold m; omega)
-    rw [show 20*i+m=s by unfold i m;omega] at hv
-    exact seed_helper (nodes h).2.2.2.1 (by unfold i; omega) hv
-  have hn : neg = false := by cases neg <;> simp at ho ⊢; omega
-  subst neg
-  refine seed_helper (a:=1000000000) (e:=0) (by decide) (by omega) ?_
-  have hval : 1 ≤ fine_fee false s := by
-    have hk : (1000000000:ℚ) ≤ knot false 16 := by decide +kernel
-    have he := small_paid hs (by omega : s < 320)
-    unfold paid at he
-    have hs' : (2:ℚ) ≤ s := by exact_mod_cast hs
-    have hu' : (s:ℚ) < 320 := by exact_mod_cast (show s<320 by omega)
-    apply le_of_mul_le_mul_left _ (show (0:ℚ) < 50*s-1 by linarith)
-    linarith only [hk,he,hu']
-  push_cast
-  linarith
-
-theorem fee_seed {s : ℕ} (hs : 2 ≤ s) (neg : Bool) :
-    1 ≤ fine_fee neg s * (117/115:ℚ)^(s/4) * 16 := by
-  by_cases hu : s < 2560
-  · exact seed_cell hs hu
-  let a := s/4-640
-  have hh : 1 ≤ (319/320:ℚ)^(4*a)*(117/115:ℚ)^a := by
-    rw [pow_mul,←mul_pow]
-    exact one_le_pow₀ (by norm_num)
-  have hc : (1:ℚ) ≤ 1/100000*(319/320)^3*(117/115)^640*16 := by decide +kernel
-  have he := hc.trans (le_mul_of_one_le_right (by positivity) hh)
-  rw [fine_fee_tail (by omega),show s/4=640+a by unfold a;omega,pow_add]
-  have hw : (319/320:ℚ)^(3+4*a) ≤ (319/320:ℚ)^(s-2560) :=
-    pow_le_pow_of_le_one (by norm_num) (by norm_num) (by unfold a; omega)
-  rw [pow_add] at hw
-  refine he.trans (le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hw
-      (by norm_num : (0:ℚ) ≤ 1/100000)) (by positivity)) (by norm_num)))
-  generalize (117/115:ℚ)^640 = z
-  ring
-
 /-- Deleting the shell that earns one precision step loses at most
 50 / (50 min(s,2560) + 49) of the entering density. -/
 def allowance (s : ℕ) : ℚ := d s
@@ -431,5 +349,78 @@ theorem allowance_gt {s : ℕ} (hs : 2 ≤ s) : 50 < allowance s := by
   have : 50 < d s := by unfold d; omega
   unfold allowance
   exact_mod_cast this
+
+/-! ## Budget of the uniform profiles -/
+
+/-- Bits of level, or of interval length, charged by the uniform profiles at mask
+2^k and precision s (see `EulerProfile`): the Euler cost (k+12/5)·s/320, a
+logarithmic reserve for the large primes, and for intervals the floor errors. -/
+def sieveCost (k s : ℕ) : ℕ := (k+6)*s/320 + 16*Nat.log 2 k + 40
+
+/-- Beyond 10^6 the logarithm is negligible. -/
+theorem log_small {k : ℕ} (hk : 1000000 ≤ k) : 64 * Nat.log 2 k + 80000 ≤ k := by
+  have hm : 19 ≤ Nat.log 2 k := Nat.le_log_of_pow_le (by norm_num) (by omega)
+  have hp : 2 ^ Nat.log 2 k ≤ k := Nat.pow_log_le_self 2 (by omega)
+  have key : ∀ m, 19 ≤ m → 64 * m + 80000 ≤ 2 ^ m := by
+    intro m h
+    induction m, h using Nat.le_induction with
+    | base => norm_num
+    | succ m hm ih =>
+      have : 2^19 ≤ 2^m := Nat.pow_le_pow_right (by norm_num) hm
+      rw [pow_succ]; omega
+  exact (key _ hm).trans hp
+
+/-- With a mask up to 2^22·k and precision up to 2^20, the profile cost exceeds
+the clock L·s/320 by at most k bits. -/
+theorem sieveCost_le {k L s : ℕ} (hk : 1000000 ≤ k) (hL : L ≤ 2^22 * k) (hs : s ≤ 2^20) :
+    sieveCost L s ≤ L*s/320 + k := by
+  have h1 := log_small hk
+  have hk0 : k ≠ 0 := by omega
+  have h2 : Nat.log 2 L ≤ Nat.log 2 k + 23 := by
+    rcases Nat.eq_zero_or_pos L with h | h
+    · simp [h]
+    have hlt : L < 2^(Nat.log 2 k + 23) := by
+      have := Nat.lt_pow_succ_log_self (by norm_num : 1 < 2) k
+      calc L ≤ 2^22 * k := hL
+        _ < 2^22 * 2^(Nat.log 2 k + 1) := by gcongr
+        _ = 2^(Nat.log 2 k + 23) := by rw [← pow_add]; ring_nf
+    exact (Nat.log_lt_of_lt_pow h.ne' hlt).le
+  have h3 : (L+6)*s/320 ≤ L*s/320 + 6*s/320 + 1 := by
+    rw [add_mul]; omega
+  unfold sieveCost
+  omega
+
+/-- Sixteen times the logarithm stays below 900000 + k/10^6. -/
+theorem log_tiny (k : ℕ) : 16 * Nat.log 2 k ≤ 900000 + k/1000000 := by
+  by_cases hm : Nat.log 2 k ≤ 56250
+  · omega
+  have hp : 2 ^ Nat.log 2 k ≤ k := Nat.pow_log_le_self 2 (by
+    rintro rfl; simp at hm)
+  have key : ∀ m, 40 ≤ m → 16000000 * m ≤ 2 ^ m := by
+    intro m h
+    induction m, h using Nat.le_induction with
+    | base => norm_num
+    | succ m hm ih =>
+      have : 2^40 ≤ 2^m := Nat.pow_le_pow_right (by norm_num) hm
+      rw [pow_succ]; omega
+  have h1 := (key _ (by omega)).trans hp
+  have h2 : 16 * Nat.log 2 k ≤ k/1000000 := (Nat.le_div_iff_mul_le (by norm_num)).mpr (by omega)
+  omega
+
+/-- The profile cost on masks 2^(40k) at the coarse precision s. -/
+theorem sieveCost_wide {k s : ℕ} (hk : 1 ≤ k) (hs : s ≤ 500) :
+    sieveCost (40*k) (4*(2*s)) ≤ 1000000 + s*k + k/1000000 := by
+  have h1 := log_tiny k
+  have h2 : Nat.log 2 (40*k) ≤ Nat.log 2 k + 6 := by
+    have hlt : 40*k < 2^(Nat.log 2 k + 7) := by
+      have := Nat.lt_pow_succ_log_self (by norm_num : 1 < 2) k
+      calc 40*k < 40 * 2^(Nat.log 2 k + 1) := by omega
+        _ ≤ 2^6 * 2^(Nat.log 2 k + 1) := by gcongr; norm_num
+        _ = 2^(Nat.log 2 k + 7) := by rw [← pow_add]; ring_nf
+    exact Nat.le_of_lt_succ (Nat.log_lt_of_lt_pow (by omega) hlt)
+  have h3 : (40*k+6)*(4*(2*s)) = 320*(s*k) + 48*s := by ring
+  unfold sieveCost
+  rw [h3]
+  omega
 
 end Legendre.LinearSieve

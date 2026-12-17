@@ -150,14 +150,17 @@ private theorem class_data {k n a x r q b c : ℕ} {f : ℕ → ℕ}
   have hl : 40 ≤ l*k := by omega
   constructor
   · intro j hj hbound
-    have hwidth : 2^(1000000 + l*k*j/320) ≤ (x:ℚ) := by
+    have hwidth : 2^(sieveCost (l*k) j) ≤ (x:ℚ) := by
       have hprod := Nat.mul_le_mul_right k hbound
       rw [add_mul] at hprod
-      rw [show l*k*j = l*j*k by ring]
+      have h3 := Nat.mul_le_mul_right j hlow
+      have hc := sieveCost_le (k := k) (L := l*k) (s := j) hk
+        (Nat.mul_le_mul_right k (by omega : l ≤ 2^22)) (by omega)
+      rw [show l*k*j = l*j*k by ring] at hc
       have hh := (Nat.pow_le_pow_right (by decide : 0 < 2)
-        (show 1000000+l*j*k/320 ≤ 10000*k by omega)).trans seg.wide
+        (show sieveCost (l*k) j ≤ 10000*k by omega)).trans seg.wide
       exact_mod_cast hh
-    have hroot := (fine_profile 1000000 le_rfl _ hl j _ _ _ hj
+    have hroot := (fine_profile _ hl j _ _ _ hj
       (aligned_add b x) hwidth S hS).1
     rw [hMass] at hroot
     have hsq := square_loss_on hlow hhigh hk seg hI
@@ -171,12 +174,19 @@ private theorem class_data {k n a x r q b c : ℕ} {f : ℕ → ℕ}
     change (1-fine_fee true j-1/10000000)*M ≤ A.card
     linarith only [hroot,hsq,hmain]
   intro j v u hj hv hadm P w hw
-  have hd : 2^(1000000+l*k*j/320) ≤ (2:ℕ)^(v*k) := by
+  have hv' : v ≤ 15000 := by
+    have ht := seg.top
+    have hvk : v*k ≤ 15000*k := by rcases hadm with h | h <;> omega
+    exact Nat.le_of_mul_le_mul_right hvk (by omega)
+  have hd : 2^(sieveCost (l*k) j) ≤ (2:ℕ)^(v*k) := by
     have hprod := Nat.mul_le_mul_right k hv
     rw [add_mul,mul_assoc 320] at hprod
-    rw [show l*k*j = l*j*k by ring]
+    have h3 := Nat.mul_le_mul_right j hlow
+    have hc := sieveCost_le (k := k) (L := l*k) (s := j) hk
+      (Nat.mul_le_mul_right k (by omega : l ≤ 2^22)) (by omega)
+    rw [show l*k*j = l*j*k by ring] at hc
     exact Nat.pow_le_pow_right (by decide) (by omega)
-  have hu := (aggregate_profile_coprime q 1000000 le_rfl _ _ b x _ hl hj hd P w
+  have hu := (aggregate_profile_coprime q _ _ b x _ hl hj hd P w
     (fun p h => (hw p h).2.2.2.1) S hS hcop).2
   have hup : u ≤ 2*Nat.log 2 n := by unfold admissible at hadm; omega
   have hbound : (∑ p ∈ P, w p*(A.filter (p ∣ ·)).card) ≤ B b x P w 1 S := by

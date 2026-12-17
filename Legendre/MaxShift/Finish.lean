@@ -23,11 +23,11 @@ private theorem shiftX (P : Packet) (p x : ℕ) :
   exact sum_congr rfl fun m _ => by dsimp only; rw [Nat.cast_mul]; ring
 
 private theorem fixed {u L s a x : ℕ} (hL : 40 ≤ L) (hs : 2 ≤ s)
-    (hu : 1000000+L*s/320 ≤ u) {S : Finset ℕ}
+    (hu : sieveCost L s ≤ u) {S : Finset ℕ}
     (hS : ∀ p ∈ S, p.Prime ∧ p ≤ 2^L) (Q : Packet) (p : ℕ) (neg : Bool) :
     Q.read (fun q => debt neg (fine_fee neg s) a x S (p*q)) ≤
       ∑ d ∈ Icc 1 (2^u), |B a x Q.labels Q.w (p*d) ∅ - X x Q.labels Q.w / (p*d:ℕ)| := by
-  have hp := aggregate_profile 1000000 le_rfl L s a x (2^u) hL hs
+  have hp := aggregate_profile L s a x (2^u) hL hs
     (Nat.pow_le_pow_right (by decide) hu) (Q.push {p}).labels (Q.push {p}).w
     (Q.push {p}).nonneg S hS
   have he : Q.read (fun q => debt neg (fine_fee neg s) a x S (p*q)) =
@@ -45,7 +45,7 @@ private theorem fixed {u L s a x : ℕ} (hL : 40 ≤ L) (hs : 2 ≤ s)
 theorem finish {k n a x r U V u v L s : ℕ} (hm : 1000000000 ≤ k) (seg : Segment k n a x r)
     (width : n ≤ x*2^k) (h : Legendre.SquareShift.Cap k V U)
     {P Q : Packet} {T W : ℚ} (hP : P.Fits U u T) (hQ : Q.Fits V v W)
-    (hL : 40 ≤ L) (hs : 2 ≤ s) (hu : 1000000+L*s/320 ≤ u)
+    (hL : 40 ≤ L) (hs : 2 ≤ s) (hu : sieveCost L s ≤ u)
     {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime ∧ p ≤ 2^L) (neg : Bool) :
     P.pair Q (debt neg (fine_fee neg s) a x S) ≤
       T*W * (2 * (x / (Nat.log 2 n:ℚ)^40005)) := by
@@ -85,13 +85,14 @@ theorem cost_last {k t b : ℕ} (hk : 0 < k) (ht : 20482 ≤ t)
       rw [show 40005 = 5+40000 by rfl,pow_add,←div_div,mul_div_cancel₀ _ (by positivity)]
 
 
-theorem start_room {k l s e : ℕ} (hk : 2000000 ≤ k) (hs : s ≤ 5120)
+theorem start_room {k l s e : ℕ} (hk : 1000000000 ≤ k) (hl : l ≤ 10000) (hs : s ≤ 5120)
     (he : e ≤ 9997) (h : l*s+320*e ≤ 320*12600) :
     Room k ((9997*k-e*k)+2620*k) (l*k) s := by
   have hh := Nat.mul_le_mul_right k h
   have hu := Nat.mul_le_mul_right k he
+  have hr := room_log hk hl
   rw [add_mul,mul_assoc 320 e] at hh
-  change 16*k+2000000+(l*k)*(if s≤5120 then s else if s≤7680 then 2*s-5120 else 4*s-20480)/320 ≤ _
+  change 16*k+1000000+32*Nat.log 2 (l*k)+(l*k)*(if s≤5120 then s else if s≤7680 then 2*s-5120 else 4*s-20480)/320 ≤ _
   rw [if_pos hs,mul_right_comm l k s]
   omega
 

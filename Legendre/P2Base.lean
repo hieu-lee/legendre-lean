@@ -1,4 +1,4 @@
-import Legendre.DivisorSieve
+import Legendre.EulerProfile
 import Legendre.Mertens
 import Legendre.Repeated
 
@@ -107,7 +107,7 @@ theorem residue_loss {k n l : ℕ} (x : ℕ) (hlow : 1000 ≤ l) (hhigh : l ≤ 
 def ChildBounds (k n l a x : ℕ) : Prop :=
   let A := clipped a x (2^(l*k))
   let M := (x:ℚ)*density (through (2^(l*k)))
-    ∀ s v : ℕ, 2 ≤ s → l*s + 320 ≤ 320*v →
+    ∀ s v : ℕ, 2 ≤ s → l*s + 320 ≤ 320*v → v ≤ 15000 →
     ∀ (P : Finset ℕ) (w : ℕ → ℚ), (∀ p ∈ P, 0 < p ∧ 0 ≤ w p) →
     (∑ d ∈ Icc 1 (2^(v*k)), |B a x P w d ∅ - X x P w/d|) ≤ x / ((Nat.log 2 n:ℚ)^5) →
     (∑ p ∈ P, w p*(A.filter (p ∣ ·)).card) ≤
@@ -120,9 +120,8 @@ theorem calibrated : ∀ k n a x r : ℕ, 1000000 ≤ k → Segment k n a x r �
     (∀ s : ℕ, 2 ≤ s → l*s+320 ≤ 3200000 →
       (1-fine_fee true s-1/10000000)*((x:ℚ)*density (through (2^(l*k)))) ≤
         (clipped a x (2^(l*k))).card) ∧ ChildBounds k n l a x := by
-  let H : ℕ := 1000000
-  have h := fine_profile H le_rfl
-  have g := aggregate_profile H le_rfl
+  have h := fine_profile
+  have g := aggregate_profile
   intro k n a x r hk seg l hlow hhigh
   have hk₁ : k ≤ l*k := Nat.le_mul_of_pos_left k (by omega)
   have hk₂ : l*k ≤ 4500*k := Nat.mul_le_mul_right k hhigh
@@ -135,12 +134,15 @@ theorem calibrated : ∀ k n a x r : ℕ, 1000000 ≤ k → Segment k n a x r �
   constructor
   · intro s hs hbound
     have he := aligned_add a x
-    have hwidth : 2^(H + l*k*s/320) ≤ (x:ℚ) := by
+    have hwidth : 2^(sieveCost (l*k) s) ≤ (x:ℚ) := by
       have hprod := Nat.mul_le_mul_right k hbound
       rw [add_mul] at hprod
-      rw [show l*k*s = l*s*k by ring]
+      have h3 := Nat.mul_le_mul_right s hlow
+      have hc := sieveCost_le (k := k) (L := l*k) (s := s) hk
+        (Nat.mul_le_mul_right k (by omega : l ≤ 2^22)) (by omega)
+      rw [show l*k*s = l*s*k by ring] at hc
       have hh := (Nat.pow_le_pow_right (by decide : 0 < 2)
-        (show H+l*s*k/320 ≤ 10000*k by omega)).trans seg.wide
+        (show sieveCost (l*k) s ≤ 10000*k by omega)).trans seg.wide
       exact_mod_cast hh
     have hroot := (h _ hl s _ _ _ hs he hwidth S hS).1
     have hsub : Ioc a (a+x) ⊆ Ioc (n^2) (n^2+2*n) := fun _ h =>
@@ -148,11 +150,14 @@ theorem calibrated : ∀ k n a x r : ℕ, 1000000 ≤ k → Segment k n a x r �
     have hsq := square_loss_on hlow hhigh (by omega : 1000000 ≤ k) seg hsub
     dsimp only [A,M,S,clipped,sift] at hroot hsq ⊢
     linarith only [hroot,hsq]
-  intro s v hs hv P w hw hr
-  have hd : 2^(H+l*k*s/320) ≤ (2:ℕ)^(v*k) := by
+  intro s v hs hv hv' P w hw hr
+  have hd : 2^(sieveCost (l*k) s) ≤ (2:ℕ)^(v*k) := by
     have hprod := Nat.mul_le_mul_right k hv
     rw [add_mul,mul_assoc 320] at hprod
-    rw [show l*k*s = l*s*k by ring]
+    have h3 := Nat.mul_le_mul_right s hlow
+    have hc := sieveCost_le (k := k) (L := l*k) (s := s) hk
+      (Nat.mul_le_mul_right k (by omega : l ≤ 2^22)) (by omega)
+    rw [show l*k*s = l*s*k by ring] at hc
     exact Nat.pow_le_pow_right (by decide) (by omega)
   have hu := (g _ _ a x _ hl hs hd P w (fun p h => (hw p h).2) S hS).2
   have hbound : (∑ p ∈ P, w p*(A.filter (p ∣ ·)).card) ≤ B a x P w 1 S := by

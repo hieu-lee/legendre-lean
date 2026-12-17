@@ -77,7 +77,6 @@ import Legendre.Million
 #print axioms Legendre.Mertens.euler_lower
 #print axioms Legendre.LinearSieve.fee_rule
 #print axioms Legendre.LinearSieve.fine_profile
-#print axioms Legendre.LinearSieve.profile
 #print axioms Legendre.LinearSieve.ap_squarefree_loss
 #print axioms Legendre.LinearSieve.adaptive_slice_cost
 #print axioms Legendre.LinearSieve.progression_lift
@@ -149,16 +148,13 @@ import Legendre.Million
 #print axioms Legendre.Strip.clean_loss
 #print axioms Legendre.LinearSieve.switched_lower
 #print axioms Legendre.LinearSieve.Switch.upper
-#print axioms Legendre.Profile.rankin_full
-#print axioms Legendre.LinearSieve.precision_seed
-#print axioms Legendre.LinearSieve.precisionFee_le
-#print axioms Legendre.LinearSieve.precision_rule
-#print axioms Legendre.LinearSieve.Family.root_at
 #print axioms Legendre.Two.early_segment_P2
 #print axioms Legendre.Two.early_squarefree_P2
 #print axioms Legendre.EulerSieve.family_euler
 #print axioms Legendre.EulerSieve.aggregate_profile_euler
 #print axioms Legendre.EulerSieve.fee_le_fine
+#print axioms Legendre.EulerSieve.fee_margin
+#print axioms Legendre.EulerSieve.sift_profile_euler
 #print axioms Legendre.Two.weighted_labels
 #print axioms Legendre.Two.weighted_high
 #print axioms Legendre.Two.short_profile

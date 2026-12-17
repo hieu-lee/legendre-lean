@@ -67,7 +67,9 @@ theorem incidence (ht : 11000000000000 ≤ Nat.log 2 n)
     · have h := Nat.mul_le_mul_right k hroom
       rw [add_mul,mul_assoc 7,mul_assoc 6] at h
       omega
-  have hd : 1000000+w*k*640/320 ≤ (2*w+1)*k := by
+  have hd : sieveCost (w*k) 640 ≤ (2*w+1)*k := by
+    have := sieveCost_le (k := k) (L := w*k) (s := 640) (by omega)
+      (Nat.mul_le_mul_right k (by omega : w ≤ 2^22)) (by norm_num)
     rw [add_mul,mul_assoc 2,one_mul]
     omega
   have he := incidence_price (by omega : 5000000 ≤ Nat.log 2 n) ha hb hx hc

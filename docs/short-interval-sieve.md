@@ -60,10 +60,12 @@ needs a much smaller level reserve on every slice.
 1. Set `k = ⌊2150t/2250⌋` and `l = ⌈505k/2150⌉`. Remove primes
    through `2^l` and write `M = x V(l)`, where `V(l) = ∏_{p ≤ 2^l} (1−1/p)`.
    The inequalities `2(t+1) ≤ 9l` and `t V(l) ≥ 2.9` hold throughout.
-2. The lower count uses the interval form of the
-   [signed sieve](../Legendre/LinearSieve.lean) at precision `s = 1304`,
-   with the Rankin seed and the reserve `⌊178k/2150⌋ + ⌈3s/400⌉`.
-   Removing repeated factors leaves at least `0.981489 M` labels.
+2. The lower count uses the interval form of the Euler-scale sieve,
+   `EulerSieve.sift_profile_euler`, at precision `s = 1304` and level
+   `⌊78k/2150⌋ + ⌈3s/400⌉ + ⌊ls/320⌋`. The window keeps `⌊k/40⌋` further
+   bits, so the floor errors cost at most `M/200000`, which fits in the
+   `1/2048` fee margin. Removing repeated factors leaves at least
+   `0.981489 M` labels.
 3. Charge a divisor prime `p` the positive part of `k − ⌊log₂ p⌋`.
    The 300 slices use edge exponents `⌈e_j k/2150⌉` with
    `e_j = 2150 − ⌊1645j/300⌋`. Rounding up preserves the upper bounds
@@ -94,8 +96,8 @@ for sufficiently large arguments. Here the threshold and count are explicit.
 
 ### The Euler-scale linear sieve
 
-[EulerSieve](../Legendre/EulerSieve.lean) is a linear sieve for any
-`LinearSieve.Family` whose empty-mask remainders below the budget are
+[EulerSieve](../Legendre/EulerSieve.lean) is the linear sieve of the
+repository. It applies to any `EulerSieve.Family` whose empty-mask remainders below the budget are
 covered by its loss. The theorem `EulerSieve.family_euler` gives
 
 ```text
@@ -122,8 +124,10 @@ for every prime mask `P ⊆ [2, 2^k]` with `k ≥ 17` and every precision
   up to the cap 1920 and grows by `1921/1920` per unit beyond it. At
   `s = 1333` the lower fee is `0.014766`, against `0.014874` for the old
   `fine_fee` and `0.014496` for the exact Rosser–Iwaniec function.
-  `fee_le_fine` proves the new fee is at most `fine_fee` at every integer
-  precision `s ≥ 2`, so statements phrased with `fine_fee` carry over.
+  `fee_margin` proves the new fee is at most `2047/2048` of `fine_fee` at
+  every integer precision `s ≥ 2`, except for the lower fee below 640,
+  where both equal one. So statements phrased with `fine_fee` carry over
+  (`fee_le_fine`).
 - **Small primes.** [EulerSmall](../Legendre/EulerSmall.lean) checks in the
   kernel that `17·∏_{p ≤ q ≤ 2^16}(1−1/q) ≥ log₂ p` for every prime
   `3 ≤ p ≤ 2^16`, and that it is at least `1/3` for `p = 2`. Below `2^16` the scale is renormalized exactly, so those
@@ -134,10 +138,26 @@ for every prime mask `P ⊆ [2, 2^k]` with `k ≥ 17` and every precision
   ([EulerWeight](../Legendre/EulerWeight.lean)).
 
 For the EarlyTwo slices this reserve is 78 bits at k = 2150, against
-178 bits for the Rankin-seeded `Ready` reserve that the lower bound
-still uses; both add the same `⌈3s/400⌉`. The remaining cost is
-the elementary Mertens constant `17/5`; a sharper explicit Mertens bound
-would lower it further.
+178 bits for the Rankin-seeded reserve of the previous signed sieve.
+The remaining cost is the elementary Mertens constant `17/5`; a sharper
+explicit Mertens bound would lower it further.
+
+[EulerProfile](../Legendre/EulerProfile.lean) gives the uniform profiles
+used by the rest of the repository:
+
+- `aggregate_profile` and `aggregate_profile_coprime` keep the absolute
+  divisor remainder of [DivisorSieve](../Legendre/DivisorSieve.lean) at
+  any level `D ≥ 2^sieveCost(k, s)`;
+- `fine_profile` bounds every sifted interval of length
+  `x ≥ 2^sieveCost(k, s)` with no error term. The floor errors of all
+  divisors up to the level fit in the `1/2048` fee margin, using
+  `fine_fee ≥ 10⁻⁵ (319/320)^(s−2560)` and `V(P) ≥ 1/(4k)`.
+
+Here `sieveCost(k, s) = ⌊(k+6)s/320⌋ + 16⌊log₂ k⌋ + 40`. The previous
+signed sieve needed `10⁶ + ⌊ks/320⌋` bits instead. Callers with a large
+`k` spend at most `k` extra bits (`sieveCost_le`), and the cost of a
+logarithm `log₂ k` is no longer bounded uniformly in `k`: the adaptive
+progression bounds keep `k/10⁶` bits for it.
 
 ### Larger counts with a central divisor exclusion
 
@@ -446,18 +466,16 @@ The upper endpoint is strictly below `(n + 1)²`. The P₂ progression theorem u
 
 ### Shared inputs
 
-1. [LinearSieve](../Legendre/LinearSieve.lean) proves two-sided counts for
-   every finite set of sieving primes up to `2^k`. Deleting a prime reverses
-   the sign of the discrepancy in the quotient interval. The upper and
-   lower estimates therefore have separate error bounds. The kernel checks
-   the rational coefficients and their recurrence in
-   [LinearProfile](../Legendre/LinearProfile.lean); they are not a table
-   of tested square windows. Each unit of logarithmic depth is divided
-   into 320 steps, with the translation bounds using every fourth step.
-   Storing a knot at every twentieth step and checking the interpolating
-   quadratic on each cell certifies the entire profile. A bounded additive
-   reserve pays for rounding the cutoffs,
-   giving a fixed overhead of 1,000,000 binary digits. The
+1. The [Euler-scale sieve](#the-euler-scale-linear-sieve) proves two-sided
+   counts for every finite set of sieving primes up to `2^k`. Deleting a
+   prime reverses the sign of the discrepancy in the quotient interval. The
+   upper and lower estimates therefore have separate error bounds. The
+   statements use the fee `fine_fee` of
+   [LinearProfile](../Legendre/LinearProfile.lean), whose rational
+   coefficients the kernel checks; they are not a table of tested square
+   windows. Each unit of logarithmic depth is divided into 320 steps, with
+   the translation bounds using every fourth step. The level costs
+   `sieveCost(k, s)` bits. The
    [Euler-product comparison](../Legendre/LogRatio.lean)
    uses a single simultaneous [factorial charge](../Legendre/FactorShell.lean)
    across the primes in each shell. Averaging forty truncated primorials
