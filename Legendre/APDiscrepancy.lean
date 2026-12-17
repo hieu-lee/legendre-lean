@@ -44,16 +44,16 @@ private theorem lifted_phase {q b c : ℕ} (hq : 0 < q) (hbc : c ≤ q*b) :
 
 /-- The level of distribution on a lifted progression. Only the
 cofactor divisors coprime to its step are charged. -/
-theorem ap_divisor_remainder {u v n k r a x q b c : ℕ} (hm : 800 ≤ k)
+theorem ap_divisor_remainder_power {z u v n k r a x q b c : ℕ} (hm : 279 ≤ k)
     (hn : 0 < n) (ha : n^2 ≤ a) (hb : a+x*q ≤ n^2+2*n) (hx : n ≤ x*2^r)
     (hq : 0 < q) (hc : c ≤ a) (hc' : a < c+q) (hbc : c ≤ q*b)
     (hdiv : ∀ d : ℕ, 0 < d → d ≤ 2^(2*Nat.log 2 n) → Nat.Coprime d q → d ∣ q*b-c)
-    (ht : Nat.log 2 n ≤ 11000*k)
+    (ht : 2049*(Nat.log 2 n+1)^(z+4) ≤ 2^(k/3-1))
     (h : admissible (Nat.log 2 n) (k+r) u v)
     {P : Finset ℕ} (hp : ∀ p ∈ P, 1 < p ∧ p ≤ 2^u ∧ Nat.Coprime p q)
     {w : ℕ → ℚ} (hw : ∀ p ∈ P, |w p| ≤ 1) :
     (∑ d ∈ Icc 1 (2^v) with Nat.Coprime d q, |B b x P w d ∅ - X x P w/d|) ≤
-      x / ((Nat.log 2 n:ℚ)^5) := by
+      x / ((Nat.log 2 n:ℚ)^z) := by
   let t := Nat.log 2 n
   let D := (Icc 1 (2^v)).filter fun d => Nat.Coprime d q
   let R := ∑ d ∈ D, |B b x P w d ∅ - X x P w/d|
@@ -96,7 +96,7 @@ theorem ap_divisor_remainder {u v n k r a x q b c : ℕ} (hm : 800 ≤ k)
   obtain ⟨θ,hθ⟩ := lifted_phase hq hbc
   obtain ⟨β,hβ,hR⟩ := aggregate_discrepancy b x D P w
   have hw' : ∀ p ∈ P, |(w p:ℝ)| ≤ 1 := fun p hp => by exact_mod_cast hw p hp
-  have hsum := dyadic_shifted θ hm ht hq hqs hlo hhi hwid h
+  have hsum := dyadic_shifted_power θ hm ht hq hqs hlo hhi hwid h
     (fun p h => ⟨(hp p h).1,(hp p h).2.1⟩) (filter_subset _ _ : D ⊆ Icc 1 (2^v)) hw' hβ
   rw [add_sub_cancel_left] at hsum
   have he : (R:ℝ) = ∑ p ∈ P, ∑ d ∈ D, (w p:ℝ)*β d*
@@ -117,9 +117,23 @@ theorem ap_divisor_remainder {u v n k r a x q b c : ℕ} (hm : 800 ≤ k)
     have hshift := hθ (p*d) hm' hcp (hdiv _ hm' hpd hcp)
     rw [←Nat.cast_mul,hshift x,show Int.fract ((b:ℝ)/(p*d:ℕ)) =
       Int.fract (((c:ℝ)/q)/(p*d:ℕ)+θ ((p*d)%q)) by simpa only [add_zero] using hshift 0]
-  have he' : (R:ℝ) * (t:ℝ)^5 ≤ x := by
+  have he' : (R:ℝ) * (t:ℝ)^z ≤ x := by
     rw [he,mul_comm]
     exact (mul_le_mul_of_nonneg_left (le_abs_self _) (by positivity)).trans hsum
-  exact (le_div_iff₀ (by positivity : 0 < (t:ℚ)^5)).mpr (by exact_mod_cast he')
+  exact (le_div_iff₀ (by positivity : 0 < (t:ℚ)^z)).mpr (by exact_mod_cast he')
+
+/-- The fifth-power saving used by the large-index schedules. -/
+theorem ap_divisor_remainder {u v n k r a x q b c : ℕ} (hm : 800 ≤ k)
+    (hn : 0 < n) (ha : n^2 ≤ a) (hb : a+x*q ≤ n^2+2*n) (hx : n ≤ x*2^r)
+    (hq : 0 < q) (hc : c ≤ a) (hc' : a < c+q) (hbc : c ≤ q*b)
+    (hdiv : ∀ d : ℕ, 0 < d → d ≤ 2^(2*Nat.log 2 n) → Nat.Coprime d q → d ∣ q*b-c)
+    (ht : Nat.log 2 n ≤ 11000*k)
+    (h : admissible (Nat.log 2 n) (k+r) u v)
+    {P : Finset ℕ} (hp : ∀ p ∈ P, 1 < p ∧ p ≤ 2^u ∧ Nat.Coprime p q)
+    {w : ℕ → ℚ} (hw : ∀ p ∈ P, |w p| ≤ 1) :
+    (∑ d ∈ Icc 1 (2^v) with Nat.Coprime d q, |B b x P w d ∅ - X x P w/d|) ≤
+      x / ((Nat.log 2 n:ℚ)^5) := by
+  exact ap_divisor_remainder_power (by omega) hn ha hb hx hq hc hc' hbc hdiv
+    (Reciprocal.exponential hm ht) h hp hw
 
 end Legendre.LinearSieve

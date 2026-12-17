@@ -1,7 +1,6 @@
 import Legendre.Switched
-import Legendre.WeightedLabels
+import Legendre.ShellPrices
 import Legendre.Buchstab
-import Legendre.ShellSplit
 import Legendre.Distribution
 
 /-!
@@ -117,19 +116,9 @@ private theorem certificate :
   intro reg
   cases reg <;> decide +kernel
 
-private def Affordable (reg : Regime) (R : ℕ → ℚ) (D : ℚ) : Prop :=
-  0 ≤ R 69 ∧
-    (∀ j : Fin 69, 0 ≤ R j - R (j.val+1)) ∧
-    R 69*toll reg 69 +
-      ∑ j ∈ range 69, (R j - R (j+1))*toll reg j ≤ D-1/100000
-
-private instance (reg : Regime) (R : ℕ → ℚ) (D : ℚ) : Decidable (Affordable reg R D) := by
-  unfold Affordable
-  infer_instance
-
 set_option maxHeartbeats 1600000 in
 private theorem price_test :
-    ∀ reg : Regime, Affordable reg (rate reg) (debit reg) := by
+    ∀ reg : Regime, Affordable (toll reg) (rate reg) (1/10000000) (debit reg) := by
   intro reg
   cases reg <;> decide +kernel
 
@@ -165,85 +154,14 @@ private theorem schedule (reg : Regime) {k t j r : ℕ} (hk : 2 ≤ k) (ht : 200
   obtain ⟨_,_,_,hs,hv,h⟩ := certificate reg ⟨j,by omega⟩
   exact ⟨hs,hv,Or.imp (hstep _ _) (hstep _ _) h⟩
 
-private def weight (reg : Regime) (k p : ℕ) : ℚ := WeightedShell.fee (height reg*k) p / (height reg*(k:ℚ))
-
-private theorem weight_bounds (reg : Regime) {k : ℕ} (hk : 0 < k) (p : ℕ) :
-    0 ≤ weight reg k p ∧ |weight reg k p| ≤ 1 := by
-  have hb := height_pos reg
-  have hh : 0 ≤ weight reg k p := by unfold weight; positivity
-  refine ⟨hh,?_⟩
-  rw [abs_of_nonneg hh,weight,div_le_iff₀ (by positivity),one_mul]
-  exact_mod_cast Nat.sub_le (height reg*k) (Nat.log 2 p)
-
-private theorem component_weight (reg : Regime) {k j : ℕ} (hk : 100000 ≤ k) (hj : j ≤ 69)
-    {P : Finset ℕ} (hp : ∀ p ∈ P, p.Prime ∧ 2^(edge reg (j+1)*k) < p)
-    {M : ℚ} (hm : 0 ≤ M) :
-    (∑ p ∈ P, M * (weight reg k p / p)) ≤ M * toll reg j := by
-  rw [← mul_sum]
-  apply mul_le_mul_of_nonneg_left _ hm
-  have hb := height_pos reg
-  have hk0 : 0 < k := by omega
-  have h : (∑ p ∈ P, weight reg k p / p) = budget P (height reg*k) / (height reg*(k:ℚ)) := by
-    unfold weight budget
-    rw [div_eq_mul_inv (∑ p ∈ P, (WeightedShell.fee (height reg*k) p:ℚ) / p),sum_mul]
-    exact sum_congr rfl fun _ _ => by rw [← div_eq_mul_inv,div_right_comm]
-  rw [h, div_le_iff₀ (by positivity),mul_comm (toll reg j)]
-  exact component reg hk hj hp
-
-private theorem weighted_total (reg : Regime) {R : ℕ → ℚ} {D : ℚ}
-    (hprice : Affordable reg R D) {k : ℕ} (hk : 100000 ≤ k)
-    {M : ℚ} (hm : 0 ≤ M) {a : ℕ → ℚ} {P : Finset ℕ}
-    (hp : ∀ p ∈ P, p.Prime ∧ 2^(cutoff reg*k) < p ∧ p ≤ 2^(height reg*k))
-    (h : ∀ j ≤ 69, ∀ Q : Finset ℕ, Q ⊆ P → (∀ p ∈ Q, p ≤ 2^(edge reg j*k)) →
-      (∑ p ∈ Q, a p) ≤ R j * M * (∑ p ∈ Q, weight reg k p / p) + M/10000000) :
-    (∑ p ∈ P, a p) ≤ D*M := by
-  let u := fun j => 2^(edge reg j*k)
-  let b := fun p => M*(weight reg k p / p)
-  have hu : Antitone u := fun _ _ hj =>
-    Nat.pow_le_pow_right (by decide) (Nat.mul_le_mul_right k (antitone_edge reg hj))
-  have hp₀ : ∀ p ∈ P, p ≤ u 0 := by
-    intro p h
-    change p ≤ 2^(edge reg 0*k)
-    rw [show edge reg 0 = height reg by cases reg <;> decide]
-    exact (hp p h).2.2
-  have hs : ∀ j ≤ 69, ∀ Q : Finset ℕ, Q ⊆ P → (∀ p ∈ Q, p ≤ u j) →
-      (∑ p ∈ Q, a p) ≤ R j * (∑ p ∈ Q, b p) + M/10000000 := by
-    intro j hj Q hq hb
-    unfold b
-    rw [← mul_sum,← mul_assoc]
-    exact h j hj Q hq hb
-  refine (LinearSieve.split_shell u (R) a b P hu hp₀ hs).trans ?_
-  have h₁ : ∑ p ∈ P, b p ≤ M*toll reg 69 := by
-    apply component_weight reg hk le_rfl _ hm
-    intro p h
-    rw [show edge reg (69+1) = cutoff reg by cases reg <;> decide]
-    exact ⟨(hp p h).1,(hp p h).2.1⟩
-  have h₂ : (∑ j ∈ range 69, (R j - R (j+1)) * ∑ p ∈ P with u (j+1) < p, b p)
-      ≤ ∑ j ∈ range 69, (R j - R (j+1)) * (M*toll reg j) := by
-    refine sum_le_sum fun j hj => ?_
-    have hj' := mem_range.mp hj
-    apply mul_le_mul_of_nonneg_left _ (hprice.2.1 ⟨j,hj'⟩)
-    apply component_weight reg hk hj'.le _ hm
-    intro p h
-    obtain ⟨hP,hcut⟩ := mem_filter.mp h
-    exact ⟨(hp p hP).1,hcut⟩
-  refine (add_le_add_left (add_le_add (mul_le_mul_of_nonneg_left h₁ hprice.1) h₂) _).trans ?_
-  have he : (∑ j ∈ range 69, (R j-R (j+1)) * (M*toll reg j)) =
-      M * ∑ j ∈ range 69, (R j-R (j+1)) * toll reg j := by
-    rw [mul_sum]
-    exact sum_congr rfl fun _ _ => mul_left_comm _ _ _
-  rw [he]
-  norm_num only [Nat.cast_ofNat]
-  linarith only [mul_le_mul_of_nonneg_left hprice.2.2 hm,hm]
-
 private theorem charged (reg : Regime) {k n r : ℕ} {I : Finset ℕ} {x : ℚ}
     (hk : 1000000 ≤ k) (data : SieveData k n r I x)
-    {R : ℕ → ℚ} {D : ℚ} (hprice : Affordable reg R D)
+    {R : ℕ → ℚ} {D : ℚ} (hprice : Affordable (toll reg) R (1/10000000) D)
     (rebate : ∀ j ≤ 69, ∀ P : Finset ℕ,
       (∀ p ∈ P, p.Prime ∧ p ≤ 2^(edge reg j*k)) →
       let A := samples I (2^(cutoff reg*k))
       let M := x * density (through (2^(cutoff reg*k)))
-      let w := weight reg k
+      let w := weight (height reg) k
       let S := ∑ p ∈ P, w p*(A.filter (p ∣ ·)).card
       S ≤ rate reg j*M*(∑ p ∈ P, w p/p)+M/10000000 →
       S ≤ R j*M*(∑ p ∈ P, w p/p)+M/10000000) :
@@ -256,21 +174,24 @@ private theorem charged (reg : Regime) {k n r : ℕ} {I : Finset ℕ} {x : ℚ}
   obtain ⟨ha,hc⟩ := lift_samples reg hk data
   refine ⟨ha,?_⟩
   let P := shell (cutoff reg*k) (height reg*k)
-  let a := fun p => weight reg k p * (A.filter (p ∣ ·)).card
+  let a := fun p => weight (height reg) k p * (A.filter (p ∣ ·)).card
   have hm : 0 ≤ M := mul_nonneg data.vol (density_pos (fun _ hp => (mem_filter.mp hp).2)).le
   have hp : ∀ p ∈ P, p.Prime ∧ 2^(cutoff reg*k) < p ∧ p ≤ 2^(height reg*k) := by
     intro p h
     obtain ⟨hl,hu⟩ := mem_filter.mp h
     exact ⟨hu,mem_Ioc.mp hl⟩
   have hs : (∑ p ∈ P, a p) ≤ D*M := by
-    apply weighted_total reg hprice (by omega : 100000 ≤ k) hm hp
+    refine weighted_total (height_pos reg) (by omega) hprice (antitone_edge reg)
+      (by cases reg <;> decide) (by cases reg <;> decide)
+      (fun j hj _ => component reg (by omega) hj) hm hp ?_
     intro j hj Q hq htop
+    rw [one_div,inv_mul_eq_div]
     refine rebate j hj Q (fun p h => ⟨(hp p (hq h)).1,htop p h⟩) ?_
     obtain ⟨hs,hv,hadm⟩ := schedule reg (by omega) data.deep hj
-    refine hc _ _ _ hs hv hadm Q (weight reg k) ?_
+    refine hc _ _ _ hs hv hadm Q (weight (height reg) k) ?_
     intro p h
     obtain ⟨hp',hl,_⟩ := hp p (hq h)
-    exact ⟨hp',hl,htop p h,weight_bounds reg (by omega) p⟩
+    exact ⟨hp',hl,htop p h,weight_bounds (height_pos reg) (by omega) p⟩
   have he : ((∑ m ∈ A, loss (cutoff reg*k) (height reg*k) m : ℕ):ℚ) =
       height reg*(k:ℚ)*(∑ p ∈ P, a p) := by
     have hk0 : 0 < (k:ℚ) := by exact_mod_cast (show 0 < k by omega)
@@ -340,7 +261,7 @@ private theorem switched_test :
   decide +kernel
 
 set_option maxHeartbeats 1800000 in
-private theorem reduced_test : Affordable .high reduced (56555/100000) := by
+private theorem reduced_test : Affordable (toll .high) reduced (1/10000000) (56555/100000) := by
   decide +kernel
 
 /-- A higher roughness cutoff trades some of the certified density
@@ -361,7 +282,7 @@ theorem weighted_high : ∀ k n a₀ x r : ℕ, 1000000 ≤ k → LinearSieve.Se
   dsimp only at ht
   rw [Nat.sub_add_cancel (by omega : 26 ≤ j)] at ht
   exact Switch.upper hk seg (by decide) ht (schedule .high (by omega) seg.deep hj).2.2 hp
-    (fun p _ => weight_bounds .high (by omega) p)
+    (fun p _ => weight_bounds (height_pos .high) (by omega) p)
 
 /-- The quarter-power cutoff leaves a larger family of two-almost-primes. -/
 theorem weighted_quarter : ∀ k n a₀ x r : ℕ, 1000000 ≤ k → LinearSieve.Segment k n a₀ x r →

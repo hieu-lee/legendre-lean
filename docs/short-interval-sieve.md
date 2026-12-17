@@ -47,7 +47,48 @@ survivors at any admissible dyadic cutoff, starting at index 32,768.
 
 ## Counts with an explicit cutoff
 
-### Squarefree P₂s in every sufficiently large window
+### A direct P₂ sieve from n = 2^10562
+
+Write `t = ⌊log₂ n⌋`. For **every `t ≥ 10562`**, the theorem
+[`Legendre.Two.early_segment_P2`](../Legendre/EarlyTwo.lean) gives at least
+`x/(920t)` squarefree P₂s in any `(a,a+x]` with `n² ≤ a`, `a+x ≤ n²+2n`
+and `n ≤ x`. Each prime factor exceeds `n^(2/9)`. The existence theorem
+`early_squarefree_P2` takes the full window. The smaller cutoff comes from
+using one sieve threshold for the entire argument.
+
+1. Put `k = ⌊113t/10562⌋`, so `k ≥ 113`. Remove primes through `2^(21k)`
+   and write `M = x V(21k)`, where `V(l) = ∏_{p ≤ 2^l} (1−1/p)`.
+   [EulerScale](../Legendre/EulerScale.lean) rescales the mask by the
+   exact Euler product of the primes removed at each precision step.
+   For a prime `p > 2^16`, the last step across a target ratio costs at
+   most `⌊log₂ p⌋/p ≤ 1/4096` in absolute scale. Shifting the scale by
+   7/10 pays this loss. The [signed sieve](../Legendre/LinearSieve.lean)
+   can then start its small-prime estimate at 16 bits.
+2. The reserve `H = ⌊418k/113⌋` covers the starting estimate and
+   `13600 + 23(k−113)` precision steps. The root uses precision 1367
+   on the 1/320 grid. After removing repeated factors, at least
+   `0.98849 M` labels remain.
+3. Charge a divisor prime `p` the positive part of `91k − ⌊log₂ p⌋`.
+   For the 70 slices from `2^(21k)` to `2^(91k)`, use the better
+   orientation of the bilinear estimate at the smallest spacing
+   `k = 113`. The theorem `schedule` scales both inequalities to every
+   larger index. The frequency margin `279 + 18⌊t/11500⌋` gives an
+   aggregate error at most `x/t² ≤ M/30600` per slice. Keeping the
+   shell width in the rounding term gives total charge at most
+   `0.91638 · 91k M`. Run `python3 scripts/early_quotes.py` to regenerate
+   the logarithm bounds. Lean checks the exponential series, slice
+   inequalities and combined price using exact rational arithmetic.
+4. Any remaining label with at least three factors pays at least
+   `273k − 2(t+1) ≥ 9537k/113`. Thus at most `0.98811 M` labels can
+   have three or more factors. The surplus is at least `M/2650`,
+   and `t V(21k) ≥ 2.9` gives the claimed count.
+
+These certificates bound sieve costs. They enumerate no square windows.
+The comparison with [Iwaniec and Laborde, Theorem 2](https://doi.org/10.5802/aif.848)
+is between different guarantees. Their result treats shorter intervals
+for sufficiently large arguments. Here the threshold and count are explicit.
+
+### Larger counts with a central divisor exclusion
 
 Let `t = ⌊log₂ n⌋`. A squarefree P₂ is a prime or a product of two
 distinct primes. For every `t ≥ 10¹⁰` and every `(a,a+x]` in the open

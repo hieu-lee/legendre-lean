@@ -151,6 +151,9 @@ import Legendre.Million
 #print axioms Legendre.Strip.clean_loss
 #print axioms Legendre.LinearSieve.switched_lower
 #print axioms Legendre.LinearSieve.Switch.upper
+#print axioms Legendre.LinearSieve.Family.root_at
+#print axioms Legendre.Two.early_segment_P2
+#print axioms Legendre.Two.early_squarefree_P2
 #print axioms Legendre.Two.weighted_labels
 #print axioms Legendre.Two.weighted_high
 #print axioms Legendre.Two.short_profile

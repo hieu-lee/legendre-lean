@@ -48,7 +48,7 @@ private theorem small_side {u t m r : ℕ} {X Y : ℝ} (hw : 2^(t-r) ≤ Y-X)
   rw [le_div_iff₀ (by positivity),← pow_add]
   exact (pow_le_pow_right₀ (by norm_num : (1:ℝ) ≤ 2) (by omega : u+(m/3-1) ≤ t-r)).trans hw
 
-private theorem rectangle (θ : ℕ → ℝ) {i j t m r q : ℕ} (hm : 800 ≤ m)
+private theorem rectangle (θ : ℕ → ℝ) {i j t m r q : ℕ} (hm : 279 ≤ m)
     (hq : 0 < q) (hqs : q ≤ 2^(r+1)) {X Y : ℝ} (hl : 2^(2*t-1) ≤ X*q)
     (hu : Y*q ≤ 2^(2*t+5)) (hw : 2^(t-r) ≤ Y-X)
     (h₁ : 3*i+4*j+6*(m+r)+2 ≤ 4*t) (h₂ : i+(m+r) ≤ t+1)
@@ -125,7 +125,7 @@ private theorem blocks_sum (f : ℕ → ℝ) (u : ℕ) :
     rw [sum_range_succ,← ih,pow_succ',sum_Ioc_consecutive f
       (one_le_pow₀ (by decide)) (by omega)]
 
-private theorem grid (θ : ℕ → ℝ) {u v t m r q : ℕ} (hm : 800 ≤ m)
+private theorem grid (θ : ℕ → ℝ) {u v t m r q : ℕ} (hm : 279 ≤ m)
     (hq : 0 < q) (hqs : q ≤ 2^(r+1)) {X Y : ℝ} (hl : 2^(2*t-1) ≤ X*q)
     (hu : Y*q ≤ 2^(2*t+5)) (hw : 2^(t-r) ≤ Y-X) (h₁ : 3*u+4*v+6*(m+r)+2 ≤ 4*t) (h₂ : u+(m+r) ≤ t+1)
     {α β : ℕ → ℝ} (ha : ∀ p, |α p| ≤ 1) (hb : ∀ d, |β d| ≤ 1) :
@@ -149,7 +149,7 @@ def admissible (t m u v : ℕ) : Prop :=
   (3*u+4*v+6*m+2 ≤ 4*t ∧ u+m ≤ t+1) ∨
   (3*v+4*u+6*m+2 ≤ 4*t ∧ v+m ≤ t+1)
 
-private theorem grid_bound (θ : ℕ → ℝ) {u v t m r q : ℕ} (hm : 800 ≤ m)
+private theorem grid_bound (θ : ℕ → ℝ) {u v t m r q : ℕ} (hm : 279 ≤ m)
     (hq : 0 < q) (hqs : q ≤ 2^(r+1)) {X Y : ℝ} (hl : 2^(2*t-1) ≤ X*q)
     (hu : Y*q ≤ 2^(2*t+5)) (hw : 2^(t-r) ≤ Y-X) (h : admissible t (m+r) u v)
     {α β : ℕ → ℝ} (ha : ∀ p, |α p| ≤ 1) (hb : ∀ d, |β d| ≤ 1) :
@@ -188,7 +188,7 @@ private theorem grid_bound (θ : ℕ → ℝ) {u v t m r q : ℕ} (hm : 800 ≤ 
       0 ≤ 2048*((Y-X)/2^(m/3-1))*((t:ℝ)+1)^2)
   linarith only [h₄,mul_le_mul_of_nonneg_left h₃ (by positivity : 0 ≤ ((Y-X)/2^(m/3-1)))]
 
-private theorem exponential {m t : ℕ} (hm : 800 ≤ m) (ht : t ≤ 11000*m) :
+theorem exponential {m t : ℕ} (hm : 800 ≤ m) (ht : t ≤ 11000*m) :
     2049*(t+1)^9 ≤ 2^(m/3-1) := by
   have grow (q : ℕ) (hq : 28 ≤ q) : 1000000*(q+1) ≤ 2^q := by
     induction q,hq using Nat.le_induction with
@@ -205,13 +205,14 @@ private theorem exponential {m t : ℕ} (hm : 800 ≤ m) (ht : t ≤ 11000*m) :
 
 /-- A signed sum of fractional-part differences with arbitrary label
 masks, allowing a shift depending on the product modulo q. -/
-theorem dyadic_shifted (θ : ℕ → ℝ) {u v t m r q : ℕ}
-    (hm : 800 ≤ m) (ht : t ≤ 11000*m) (hq : 0 < q) (hqs : q ≤ 2^(r+1))
+theorem dyadic_shifted_power (θ : ℕ → ℝ) {u v t m r q : ℕ}
+    {z : ℕ} (hm : 279 ≤ m) (ht : 2049*(t+1)^(z+4) ≤ 2^(m/3-1))
+    (hq : 0 < q) (hqs : q ≤ 2^(r+1))
     {X Y : ℝ} (hl : 2^(2*t-1) ≤ X*q) (hu : Y*q ≤ 2^(2*t+5)) (hw : 2^(t-r) ≤ Y-X)
     (h : admissible t (m+r) u v)
     {P D : Finset ℕ} (hp : ∀ p ∈ P, 1 < p ∧ p ≤ 2^u) (hd : D ⊆ Icc 1 (2^v))
     {α β : ℕ → ℝ} (ha : ∀ p ∈ P, |α p| ≤ 1) (hb : ∀ d, |β d| ≤ 1) :
-    (t:ℝ)^5 * |∑ p ∈ P, ∑ d ∈ D,
+    (t:ℝ)^z * |∑ p ∈ P, ∑ d ∈ D,
       α p * β d * (Int.fract (Y/((p:ℝ)*d)+θ ((p*d)%q)) -
         Int.fract (X/((p:ℝ)*d)+θ ((p*d)%q)))| ≤ Y-X := by
   have hw0 : 0 < Y-X := lt_of_lt_of_le (by positivity) hw
@@ -232,15 +233,28 @@ theorem dyadic_shifted (θ : ℕ → ℝ) {u v t m r q : ℕ}
     refine sum_congr rfl fun p hp => ?_
     refine Eq.trans ?_ (sum_subset hd fun d _ h => by simp [term,b,h])
     exact sum_congr rfl fun d hd => by simp [term,a,b,hp,hd]
-  have hs : 2049*((t:ℝ)+1)^9 ≤ (2:ℝ)^(m/3-1) := by exact_mod_cast exponential hm ht
-  change (t:ℝ)^5 * |∑ p ∈ P, ∑ d ∈ D, term θ q X Y α β p d| ≤ Y-X
+  have hs : 2049*((t:ℝ)+1)^(z+4) ≤ (2:ℝ)^(m/3-1) := by exact_mod_cast ht
+  change (t:ℝ)^z * |∑ p ∈ P, ∑ d ∈ D, term θ q X Y α β p d| ≤ Y-X
   rw [he]
   refine (mul_le_mul
-    (pow_le_pow_left₀ (Nat.cast_nonneg t) (le_add_of_nonneg_right zero_le_one) 5)
+    (pow_le_pow_left₀ (Nat.cast_nonneg t) (le_add_of_nonneg_right zero_le_one) z)
     (grid_bound θ hm hq hqs hl hu hw h ha' hb') (abs_nonneg _) (by positivity)).trans ?_
   calc
-    _ = 2049*((t:ℝ)+1)^9*((Y-X)/2^(m/3-1)) := by ring
+    _ = 2049*((t:ℝ)+1)^(z+4)*((Y-X)/2^(m/3-1)) := by rw [pow_add]; ring
     _ ≤ (2:ℝ)^(m/3-1)*((Y-X)/2^(m/3-1)) := mul_le_mul_of_nonneg_right hs (by positivity)
     _ = _ := by field_simp
+
+/-- A signed sum of fractional-part differences with arbitrary label
+masks, allowing a shift depending on the product modulo q. -/
+theorem dyadic_shifted (θ : ℕ → ℝ) {u v t m r q : ℕ}
+    (hm : 800 ≤ m) (ht : t ≤ 11000*m) (hq : 0 < q) (hqs : q ≤ 2^(r+1))
+    {X Y : ℝ} (hl : 2^(2*t-1) ≤ X*q) (hu : Y*q ≤ 2^(2*t+5)) (hw : 2^(t-r) ≤ Y-X)
+    (h : admissible t (m+r) u v)
+    {P D : Finset ℕ} (hp : ∀ p ∈ P, 1 < p ∧ p ≤ 2^u) (hd : D ⊆ Icc 1 (2^v))
+    {α β : ℕ → ℝ} (ha : ∀ p ∈ P, |α p| ≤ 1) (hb : ∀ d, |β d| ≤ 1) :
+    (t:ℝ)^5 * |∑ p ∈ P, ∑ d ∈ D,
+      α p * β d * (Int.fract (Y/((p:ℝ)*d)+θ ((p*d)%q)) -
+        Int.fract (X/((p:ℝ)*d)+θ ((p*d)%q)))| ≤ Y-X := by
+  exact dyadic_shifted_power θ (by omega) (exponential hm ht) hq hqs hl hu hw h hp hd ha hb
 
 end Legendre.Reciprocal
