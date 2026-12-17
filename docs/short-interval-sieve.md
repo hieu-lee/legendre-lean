@@ -47,16 +47,17 @@ survivors at any admissible dyadic cutoff, starting at index 32,768.
 
 ## Counts with an explicit cutoff
 
-### A direct P₂ sieve from n = 2^3278
+### A direct P₂ sieve from n = 2^3107
 
-Write `t = ⌊log₂ n⌋`. For **every `t ≥ 3278`**, the theorem
+Write `t = ⌊log₂ n⌋`. For **every `t ≥ 3107`**, the theorem
 [`Legendre.Two.early_segment_P2`](../Legendre/EarlyTwo.lean) gives at least
-`x/(920t)` squarefree P₂s in any `(a,a+x]` with `n² ≤ a`, `a+x ≤ n²+2n`
+`x/(800t)` squarefree P₂s in any `(a,a+x]` with `n² ≤ a`, `a+x ≤ n²+2n`
 and `n ≤ x`. Each prime factor exceeds `n^(2/9)`. The full-window theorem
-`early_squarefree_P2` gives at least `n/(460t)` such integers. The smaller cutoff comes from
-using one sieve threshold for the entire argument.
+`early_squarefree_P2` gives at least `n/(400t)` such integers. The smaller cutoff comes from
+using one sieve threshold for the entire argument and from pricing the
+remainder of each slice at its own largest weight.
 
-1. Set `k = ⌊3144t/3278⌋` and `l = ⌈739k/3144⌉`. Remove primes
+1. Set `k = ⌊3005t/3107⌋` and `l = ⌈698k/3005⌉`. Remove primes
    through `2^l` and write `M = x V(l)`, where `V(l) = ∏_{p ≤ 2^l} (1−1/p)`.
    The inequalities `2(t+1) ≤ 9l` and `t V(l) ≥ 2.9` hold throughout.
 2. For primes through `2^16`, the [signed sieve](../Legendre/LinearSieve.lean)
@@ -72,22 +73,28 @@ using one sieve threshold for the entire argument.
    knots with `python3 scripts/precision_fees.py`. Lean checks both
    signs at each step and proves the recurrence throughout the tail.
    With the [Euler scale](../Legendre/EulerScale.lean), the reserve
-   `⌊187k/3144⌋ + ⌈3s/400⌉` covers the starting cost, rounding and
-   `7912 + k − 3144` precision steps. At the root, `s = 1332`.
-   Removing repeated factors leaves at least `0.98500 M` labels.
+   `⌊186k/3005⌋ + ⌈3s/400⌉` covers the starting cost, rounding and
+   `7800 + k − 3005` precision steps. At the root, `s = 1333`.
+   Removing repeated factors leaves at least `0.985123 M` labels.
 3. Charge a divisor prime `p` the positive part of `k − ⌊log₂ p⌋`.
-   The 220 slices use edge exponents `⌈e_j k/3144⌉` with
-   `e_j = 3144 − ⌊2405j/220⌋`. Rounding up preserves the upper bounds
+   The 300 slices use edge exponents `⌈e_j k/3005⌉` with
+   `e_j = 3005 − ⌊2307j/300⌋`. Rounding up preserves the upper bounds
    on logarithms. Each slice uses the better orientation of the
-   [bilinear estimate](../Legendre/Dyadic.lean). The frequency margin
-   `h = 67 + 4⌊t/3510⌋` gives a remainder at most
-   `x/(68000t) ≤ M/197200` per slice. The total charge is at most
-   `0.89911 k M`. Run `python3 scripts/early_quotes.py` to regenerate
-   the logarithm bounds. Lean checks the exponential series, slice
-   inequalities and combined price using exact rational arithmetic.
+   [bilinear estimate](../Legendre/Dyadic.lean) with its own sieve
+   precision and its own frequency margin `h_j + ⌊(t−3107)/103⌋`, where
+   `51 ≤ h_j ≤ 67`. Every Richert weight in slice `j` is at most
+   `c_j = 1 − e_{j+1}/3005`, so dividing the weights by `c_j` before the
+   bilinear estimate charges the slice only `c_j` times the remainder.
+   This lets the slices of the largest primes run with smaller margins,
+   which in turn admits a larger top exponent `k`. The bilinear estimate
+   also bounds the harmonic sum `H(2^f)` by `1 + f log 2`, using
+   `log 2 < 0.6931471808`. The total charge is at most `0.91651 k M`.
+   Run `python3 scripts/early_schedule.py` to regenerate the margins,
+   precisions and logarithm bounds. Lean checks the exponential series,
+   slice inequalities and combined price using exact rational arithmetic.
 4. Any remaining label with at least three factors pays at least
-   `3k − 2(t+1) ≥ 2871k/3144`. Thus at most `0.98461 M` labels can
-   have three or more factors. The surplus is at least `M/2650`,
+   `3k − 2(t+1) ≥ 0.930759 k`. Thus at most `0.984691 M` labels can
+   have three or more factors. The surplus is at least `M/2315`,
    which gives the claimed count.
 
 These certificates bound sieve costs. They enumerate no square windows.
@@ -176,10 +183,12 @@ Choose integers `r ≥ 0` and `k ≥ 800` so that `n ≤ x·2^r`,
    The oscillatory boxes use `H = 2^max(0,i+j+r−t)`,
    `F = 2^(i+j+g+r−t)` and `A = (Y−X)/2^g`.
    This works when `3u+4v+6(h−9)+6r+4 ≤ 4t` and `u+2h+r ≤ t+1`.
-   With `c = 1 + ⌊512/⌊√(t+1)⌋⌋`, we can take `C = (t+1)c/1024`.
+   For `t ≥ 180` the harmonic sum `H_F` is at most `7(t+1)/40`, since
+   `H_N ≤ 1 + log N` and `log 2 < 0.6931471808`. With
+   `c = 1 + ⌊429/⌊√(t+1)⌋⌋`, we can take `C = (t+1)c/1024`.
    Geometric summation gives a total at most
-   `c(t+2049)(t+1)² x/2^h`. The large-index schedule takes
-   `h = ⌊k/3⌋−1`. The early sieve uses the separate margin above.
+   `7c(t+2049)(t+1)² x/(10·2^h)`. The large-index schedule takes
+   `h = ⌊k/3⌋−1`. The early sieve uses the separate margins above.
 3. [DivisorSieve](../Legendre/DivisorSieve.lean) carries the aggregate
    error through the signed sieve. At each split, the two children use
    disjoint sets of divisor labels. Thus an error is not paid twice.

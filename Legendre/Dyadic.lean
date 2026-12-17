@@ -1,4 +1,5 @@
 import Legendre.IntervalWave
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Data.Nat.Sqrt
 
 /-!
@@ -49,29 +50,69 @@ private theorem small_side {u t m r : ℕ} {X Y : ℝ} (hw : 2^(t-r) ≤ Y-X)
   rw [le_div_iff₀ (by positivity),← pow_add]
   exact (pow_le_pow_right₀ (by norm_num : (1:ℝ) ≤ 2) (by omega : u+m ≤ t-r)).trans hw
 
-/-- Integral majorant for 512 / √(t+1). It retains the square root
+/-- Integral majorant for 429 / √(t+1). It retains the square root
 of the harmonic loss in the frequency mean. -/
-def waveCost (t : ℕ) := 512 / Nat.sqrt (t+1) + 1
+def waveCost (t : ℕ) := 429 / Nat.sqrt (t+1) + 1
 
 private theorem cost_sq (t : ℕ) :
-    ((t:ℝ)+1)/4 ≤ (((t:ℝ)+1)*waveCost t/1024)^2 := by
-  have hh : 512 ≤ waveCost t * Nat.sqrt (t+1) := by
+    7*((t:ℝ)+1)/40 ≤ (((t:ℝ)+1)*waveCost t/1024)^2 := by
+  have hh : 429 ≤ waveCost t * Nat.sqrt (t+1) := by
     rw [waveCost,Nat.succ_mul]
     exact (Nat.lt_div_mul_add (Nat.sqrt_pos.mpr (Nat.succ_pos t))).le
-  have hs : 512^2 ≤ waveCost t ^ 2 * (t+1) := by
+  have hs : 429^2 ≤ waveCost t ^ 2 * (t+1) := by
     refine (Nat.pow_le_pow_left hh 2).trans ?_
     rw [mul_pow]
     exact Nat.mul_le_mul_left _ (Nat.sqrt_le' _)
-  have hr : (512:ℝ)^2 ≤ (waveCost t:ℝ)^2 * (t+1) := by exact_mod_cast hs
+  have hr : (429:ℝ)^2 ≤ (waveCost t:ℝ)^2 * (t+1) := by exact_mod_cast hs
   linarith only [mul_le_mul_of_nonneg_right hr (by positivity : 0 ≤ (t:ℝ)+1)]
+
+/-- Each reciprocal is at most the logarithmic increment ending there. -/
+private theorem harmonic_log (N : ℕ) : harmonic (N+1) ≤ 1 + Real.log (N+1) := by
+  induction N with
+  | zero => norm_num [harmonic]
+  | succ N ih =>
+    have hc (M : ℕ) : Icc 1 M = Ioc 0 M := by
+      ext h
+      rw [mem_Icc,mem_Ioc]
+      omega
+    have hs : harmonic (N+1+1) = harmonic (N+1) + 1/((N+1+1:ℕ):ℝ) := by
+      rw [harmonic,harmonic,hc,hc,sum_Ioc_succ_top (by omega)]
+    have hp : (0:ℝ) < N+1 := by positivity
+    have hl := Real.one_sub_inv_le_log_of_pos (x := ((N:ℝ)+1+1)/(N+1)) (by positivity)
+    rw [Real.log_div (by positivity) hp.ne',inv_div] at hl
+    have he : 1 - ((N:ℝ)+1)/(N+1+1) = 1/(N+1+1) := by field_simp; ring
+    rw [hs]
+    push_cast
+    linarith only [ih,hl,he]
+
+/-- The harmonic sum up to a power of two grows like log 2 per doubling. -/
+private theorem harmonic_fine {f t : ℕ} (hf : 4*(f+1) ≤ t+1) (ht : 180 ≤ t) :
+    harmonic (2^f) ≤ 7*((t:ℝ)+1)/40 := by
+  have h₁ := harmonic_log (2^f-1)
+  have hc : ((2^f-1 : ℕ) : ℝ) + 1 = 2^f := by
+    rw [Nat.cast_sub Nat.one_le_two_pow]
+    push_cast
+    ring
+  rw [Nat.sub_add_cancel Nat.one_le_two_pow,hc,Real.log_pow] at h₁
+  have hl : Real.log 2 ≤ 6931471808/10000000000 :=
+    (lt_of_lt_of_eq Real.log_two_lt_d9 (by norm_num)).le
+  have h₂ : f*Real.log 2 ≤ f*(6931471808/10000000000) :=
+    mul_le_mul_of_nonneg_left hl (Nat.cast_nonneg f)
+  have hf' : (4:ℝ)*(f+1) ≤ t+1 := by exact_mod_cast hf
+  have ht' : (180:ℝ) ≤ t := by exact_mod_cast ht
+  rcases le_total f 44 with h|h
+  · have h' : (f:ℝ) ≤ 44 := by exact_mod_cast h
+    linarith only [h₁,h₂,h',ht']
+  · have h' : (44:ℝ) ≤ f := by exact_mod_cast h
+    linarith only [h₁,h₂,h',hf']
 
 private theorem rectangle (θ : ℕ → ℝ) {i j t m r q : ℕ} (hm : 1 ≤ m)
     (hq : 0 < q) (hqs : q ≤ 2^(r+1)) {X Y : ℝ} (hl : 2^(2*t-1) ≤ X*q)
     (hu : Y*q ≤ 2^(2*t+5)) (hw : 2^(t-r) ≤ Y-X)
-    (h₁ : 3*i+4*j+6*m+6*r+11 ≤ 4*t) (h₂ : i+2*m+r ≤ t)
+    (h₁ : 3*i+4*j+6*m+6*r+11 ≤ 4*t) (h₂ : i+2*m+r ≤ t) (h180 : 180 ≤ t)
     {α β : ℕ → ℝ} (ha : ∀ u, |α u| ≤ 1) (hb : ∀ v, |β v| ≤ 1) :
     |∑ u ∈ Ioc (2^i) (2*2^i), ∑ v ∈ Ioc (2^j) (2*2^j), term θ q X Y α β u v| ≤
-      (waveCost t:ℝ)*((Y-X)/2^m)*((t:ℝ)+1)^2/4 := by
+      (waveCost t:ℝ)*((Y-X)/2^m)*((t:ℝ)+1)^2*7/40 := by
   have hw0 : 0 < Y-X := lt_of_lt_of_le (by positivity) hw
   by_cases h : i+j+m+r ≤ t
   · have hh : |∑ u ∈ Ioc (2^i) (2*2^i), ∑ v ∈ Ioc (2^j) (2*2^j), term θ q X Y α β u v| ≤
@@ -85,10 +126,10 @@ private theorem rectangle (θ : ℕ → ℝ) {i j t m r q : ℕ} (hm : 1 ≤ m)
       rfl
     refine hh.trans ((small_side hw h).trans ?_)
     have hc : (1:ℝ) ≤ waveCost t := by exact_mod_cast (show 1 ≤ waveCost t from Nat.succ_pos _)
-    have ht : (2:ℝ) ≤ t+1 := by exact_mod_cast (show 2 ≤ t+1 by omega)
+    have ht : (6:ℝ) ≤ t+1 := by exact_mod_cast (show 6 ≤ t+1 by omega)
     have hs := mul_le_mul hc (pow_le_pow_left₀ (by norm_num) ht 2) (by norm_num) (by positivity)
-    linarith only [mul_le_mul_of_nonneg_right hs
-      (by positivity : 0 ≤ (Y-X)/2^m)]
+    have hA : 0 ≤ (Y-X)/2^m := by positivity
+    linarith only [mul_le_mul_of_nonneg_right hs hA,hA]
   let g := i+j+r-t
   let f := i+j+m+r-t
   have hF : (2^f)^2 ≤ (2:ℕ)^j * 2^g := by
@@ -125,10 +166,7 @@ private theorem rectangle (θ : ℕ → ℝ) {i j t m r q : ℕ} (hm : 1 ≤ m)
     rw [show (2:ℝ)^f=2^g*2^m by rw [←pow_add]; congr 1; unfold g f at *; omega]
     exact le_of_eq (by field_simp)
   have hft : 4*(f+1) ≤ t+1 := by dsimp [f,g]; omega
-  have hh : harmonic (2^f) ≤ ((t:ℝ)+1)/4 := by
-    refine (harmonic_dyadic f).trans ?_
-    rw [le_div_iff₀ (by norm_num),mul_comm]
-    exact_mod_cast hft
+  have hh : harmonic (2^f) ≤ 7*((t:ℝ)+1)/40 := harmonic_fine hft h180
   have hc := hh.trans (cost_sq t)
   have hc₁ : (1:ℝ) ≤ ((t:ℝ)+1)*waveCost t/1024 := by
     nlinarith only [hc,harmonic_one (by positivity : 0 < 2^f),
@@ -175,12 +213,12 @@ geometric sums. Only the second one is constant along a whole row. -/
 private theorem grid (θ : ℕ → ℝ) {u v t h r q : ℕ} (hm : 40 ≤ h)
     (hq : 0 < q) (hqs : q ≤ 2^(r+1)) {X Y : ℝ} (hl : 2^(2*t-1) ≤ X*q)
     (hu : Y*q ≤ 2^(2*t+5)) (hw : 2^(t-r) ≤ Y-X)
-    (h₁ : 3*u+4*v+6*(h-9)+6*r+4 ≤ 4*t) (h₂ : u+2*h+r ≤ t+1)
+    (h₁ : 3*u+4*v+6*(h-9)+6*r+4 ≤ 4*t) (h₂ : u+2*h+r ≤ t+1) (h180 : 180 ≤ t)
     {α β : ℕ → ℝ} (ha : ∀ p, |α p| ≤ 1) (hb : ∀ d, |β d| ≤ 1) :
     |∑ p ∈ Ioc 1 (2^u), ∑ d ∈ Ioc 1 (2^v), term θ q X Y α β p d| ≤
-      (512*4*4+4*(t:ℝ))*((waveCost t:ℝ)*((Y-X)/2^h)*((t:ℝ)+1)^2/4) := by
+      (512*4*4+4*(t:ℝ))*((waveCost t:ℝ)*((Y-X)/2^h)*((t:ℝ)+1)^2*7/40) := by
   have hw0 : 0 < Y-X := lt_of_lt_of_le (by positivity) hw
-  let C := (waveCost t:ℝ)*((Y-X)/2^h)*((t:ℝ)+1)^2/4
+  let C := (waveCost t:ℝ)*((Y-X)/2^h)*((t:ℝ)+1)^2*7/40
   have hc : 0 ≤ C := by unfold C; positivity
   let w := fun i j => 512 * decay 2 (u-1-i) * decay 2 (v-1-j) + decay 2 (u-1-i)
   have hsum : ∑ i ∈ range u, ∑ j ∈ range v, w i j ≤ 512*4*4+4*(t:ℝ) := by
@@ -203,7 +241,7 @@ private theorem grid (θ : ℕ → ℝ) {u v t h r q : ℕ} (hm : 40 ≤ h)
   let e := h-9+(u-1-i)/2+(v-1-j)/2
   let f := h+(u-1-i)/2
   refine (rectangle θ (m:=min e f) (by unfold e f; omega) hq hqs hl hu hw
-    (by unfold e f; omega) (by unfold e f; omega) ha hb).trans ?_
+    (by unfold e f; omega) (by unfold e f; omega) h180 ha hb).trans ?_
   have hratio : (2:ℝ)^h / 2^(min e f) ≤ w i j := by
     have he : (2:ℝ)^h / 2^e = 512 * decay 2 (u-1-i) * decay 2 (v-1-j) := by
       unfold e decay
@@ -235,21 +273,21 @@ def boxRange (t h r u v : ℕ) : Prop :=
 
 private theorem grid_bound (θ : ℕ → ℝ) {u v t m r q : ℕ} (hm : 40 ≤ m)
     (hq : 0 < q) (hqs : q ≤ 2^(r+1)) {X Y : ℝ} (hl : 2^(2*t-1) ≤ X*q)
-    (hu : Y*q ≤ 2^(2*t+5)) (hw : 2^(t-r) ≤ Y-X) (h : boxRange t m r u v)
+    (hu : Y*q ≤ 2^(2*t+5)) (hw : 2^(t-r) ≤ Y-X) (h : boxRange t m r u v) (h180 : 180 ≤ t)
     {α β : ℕ → ℝ} (ha : ∀ p, |α p| ≤ 1) (hb : ∀ d, |β d| ≤ 1) :
     |∑ p ∈ Ioc 1 (2^u), ∑ d ∈ Icc 1 (2^v), term θ q X Y α β p d| ≤
-      (waveCost t:ℝ)*((t:ℝ)+2049)*((Y-X)/2^m)*((t:ℝ)+1)^2 := by
+      7*(waveCost t:ℝ)*((t:ℝ)+2049)*((Y-X)/2^m)*((t:ℝ)+1)^2/10 := by
   have hw0 : 0 < Y-X := lt_of_lt_of_le (by positivity) hw
   have hg : |∑ p ∈ Ioc 1 (2^u), ∑ d ∈ Ioc 1 (2^v), term θ q X Y α β p d| ≤
-      (512*4*4+4*(t:ℝ))*((waveCost t:ℝ)*((Y-X)/2^m)*((t:ℝ)+1)^2/4) := by
+      (512*4*4+4*(t:ℝ))*((waveCost t:ℝ)*((Y-X)/2^m)*((t:ℝ)+1)^2*7/40) := by
     rcases h with ⟨h₁,h₂⟩ | ⟨h₁,h₂⟩
-    · exact grid θ hm hq hqs hl hu hw h₁ h₂ ha hb
+    · exact grid θ hm hq hqs hl hu hw h₁ h₂ h180 ha hb
     · have he (p d) : term θ q X Y α β p d = term θ q X Y β α d p := by
         unfold term
         rw [mul_comm (α p),mul_comm (p:ℝ),mul_comm p d]
       simp_rw [he]
       rw [sum_comm]
-      exact grid θ hm hq hqs hl hu hw h₁ h₂ hb ha
+      exact grid θ hm hq hqs hl hu hw h₁ h₂ h180 hb ha
   have hh : |∑ p ∈ Ioc 1 (2^u), term θ q X Y α β p 1| ≤ ((Y-X)/2^m) := by
     refine (abs_sum_le_sum_abs _ _).trans ((sum_le_sum fun p _ => abs_term θ q X Y (ha p) (hb 1)).trans ?_)
     rw [sum_const,Nat.card_Ioc,nsmul_eq_mul,mul_one]
@@ -263,10 +301,12 @@ private theorem grid_bound (θ : ℕ → ℝ) {u v t m r q : ℕ} (hm : 40 ≤ m
   simp_rw [hs,sum_insert (by simp : 1 ∉ Ioc 1 (2^v:ℕ))]
   rw [sum_add_distrib]
   refine (abs_add_le _ _).trans ((add_le_add hh hg).trans ?_)
-  have hp : 1 ≤ ((t:ℝ)+1)^2 := one_le_pow₀ (le_add_of_nonneg_left (Nat.cast_nonneg _))
+  have hp : 2 ≤ ((t:ℝ)+1)^2 := by
+    have ht : (2:ℝ) ≤ t+1 := by exact_mod_cast (show 2 ≤ t+1 by omega)
+    nlinarith only [ht]
   have hz : 0 < (Y-X)/2^m := by positivity
   have hc : (1:ℝ) ≤ waveCost t := by exact_mod_cast (show 1 ≤ waveCost t from Nat.succ_pos _)
-  linarith only [mul_le_mul_of_nonneg_right (mul_le_mul hc hp zero_le_one (by positivity)) hz.le]
+  linarith only [mul_le_mul_of_nonneg_right (mul_le_mul hc hp zero_le_two (by positivity)) hz.le,hz]
 
 theorem exponential {m t : ℕ} (hm : 800 ≤ m) (ht : t ≤ 11000*m) :
     2049*(t+1)^9 ≤ 2^(m/3-1) := by
@@ -286,7 +326,8 @@ theorem exponential {m t : ℕ} (hm : 800 ≤ m) (ht : t ≤ 11000*m) :
 /-- A signed sum of fractional-part differences with arbitrary label
 masks, allowing a shift depending on the product modulo q. -/
 theorem dyadic_sum_bound (θ : ℕ → ℝ) {u v t m r q : ℕ}
-    {scale : ℕ} (hm : 40 ≤ m) (ht : waveCost t*(t+2049)*(t+1)^2*scale ≤ 2^m)
+    {scale : ℕ} (hm : 40 ≤ m) (ht : 7*waveCost t*(t+2049)*(t+1)^2*scale ≤ 10*2^m)
+    (h180 : 180 ≤ t)
     (hq : 0 < q) (hqs : q ≤ 2^(r+1))
     {X Y : ℝ} (hl : 2^(2*t-1) ≤ X*q) (hu : Y*q ≤ 2^(2*t+5)) (hw : 2^(t-r) ≤ Y-X)
     (h : boxRange t m r u v)
@@ -313,14 +354,14 @@ theorem dyadic_sum_bound (θ : ℕ → ℝ) {u v t m r q : ℕ}
     refine sum_congr rfl fun p hp => ?_
     refine Eq.trans ?_ (sum_subset hd fun d _ h => by simp [term,b,h])
     exact sum_congr rfl fun d hd => by simp [term,a,b,hp,hd]
-  have hs : (waveCost t:ℝ)*((t:ℝ)+2049)*((t:ℝ)+1)^2*scale ≤ (2:ℝ)^m := by exact_mod_cast ht
+  have hs : 7*(waveCost t:ℝ)*((t:ℝ)+2049)*((t:ℝ)+1)^2*scale ≤ 10*(2:ℝ)^m := by exact_mod_cast ht
   change (scale:ℝ) * |∑ p ∈ P, ∑ d ∈ D, term θ q X Y α β p d| ≤ Y-X
   rw [he]
-  refine (mul_le_mul_of_nonneg_left (grid_bound θ hm hq hqs hl hu hw h ha' hb')
+  refine (mul_le_mul_of_nonneg_left (grid_bound θ hm hq hqs hl hu hw h h180 ha' hb')
     (Nat.cast_nonneg scale)).trans ?_
   calc
-    _ = (waveCost t:ℝ)*((t:ℝ)+2049)*((t:ℝ)+1)^2*scale*((Y-X)/2^m) := by ring
-    _ ≤ (2:ℝ)^m*((Y-X)/2^m) := mul_le_mul_of_nonneg_right hs (by positivity)
+    _ = 7*(waveCost t:ℝ)*((t:ℝ)+2049)*((t:ℝ)+1)^2*scale*((Y-X)/2^m)/10 := by ring
+    _ ≤ 10*(2:ℝ)^m*((Y-X)/2^m)/10 := by gcongr
     _ = _ := by field_simp
 
 theorem box_of_admissible {t m r u v : ℕ} (hm : 279 ≤ m)
@@ -339,7 +380,7 @@ theorem cost_of_power {t m r u v z : ℕ} (hm : 279 ≤ m)
   refine Nat.mul_le_mul ?_ (Nat.pow_le_pow_left (by omega : t ≤ t+1) _)
   rw [show (t+1)^4=(t+1)^2*(t+1)^2 by ring,←mul_assoc]
   apply Nat.mul_le_mul_right
-  have hc : waveCost t ≤ 513 := Nat.succ_le_succ (Nat.div_le_self _ _)
+  have hc : waveCost t ≤ 513 := (Nat.succ_le_succ (Nat.div_le_self _ _)).trans (by norm_num)
   refine (Nat.mul_le_mul_right (t+2049) hc).trans ?_
   nlinarith
 

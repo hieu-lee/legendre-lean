@@ -134,7 +134,7 @@ import Legendre.Million
 #print axioms Legendre.LinearSieve.segment_data
 #print axioms Legendre.LinearSieve.lift_samples
 #print axioms Legendre.LinearSieve.progression_data
-#print axioms Legendre.LinearSieve.split_shell
+#print axioms Legendre.LinearSieve.split_shell_at
 #print axioms Legendre.Spectral.lcm_four
 #print axioms Legendre.PairSieve.tensor_bound
 #print axioms Legendre.PairSieve.endpoint_bound
