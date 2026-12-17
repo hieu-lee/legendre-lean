@@ -4,21 +4,33 @@ import Legendre.Mertens
 /-!
 # A fixed power saving on the central divisor band
 
-With k = ⌊log₂ n⌋, choose the full-window radius 2^⌊k/10000⌋.
+With t = ⌊log₂ n⌋, choose a full-window radius 2^⌊t/K⌋.
 The shell bound controls the loss by an amount linear in the depth.
-For any subinterval at least half the window length, this loss costs
-at most 1/425 of the Euler mass used by the two-almost-prime extraction.
+For any subinterval at least half the window length, the cost is at
+most 47 x/(K t), with x the length of the subinterval.
 -/
 
 open Finset Legendre.Rough
 namespace Legendre.Strip
 
 /-- The multiplicative radius for a budget of x positions in the window. -/
-def radius (n x : ℕ) := 2^(x * Nat.log 2 n / (n*20000))
+def radius (n x : ℕ) (K : ℕ := 10000) := 2^(x * Nat.log 2 n / (n*(2*K)))
 
-theorem full_radius {n : ℕ} (hn : 0 < n) :
-    radius n (2*n) = 2^(Nat.log 2 n / 10000) := by
-  rw [radius,show n*20000=2*n*10000 by ring,Nat.mul_div_mul_left _ _ (by positivity)]
+theorem full_radius {n : ℕ} (hn : 0 < n) (K : ℕ := 10000) :
+    radius n (2*n) K = 2^(Nat.log 2 n / K) := by
+  rw [radius,show n*(2*K)=2*n*K by ring,Nat.mul_div_mul_left _ _ (by positivity)]
+
+/-- Allowed radius parameters. Larger K removes a narrower band. -/
+def Allowed (K : ℕ) := 10000 ≤ K ∧ K ≤ 50000000
+
+instance (K : ℕ) : Decidable (Allowed K) := by unfold Allowed; infer_instance
+
+theorem radius_two {n K : ℕ} (ht : 10000000000 ≤ Nat.log 2 n) (hk : Allowed K) :
+    2 ≤ radius n (2*n) K := by
+  have hn : 0 < n := Nat.pos_of_ne_zero (by intro h; simp [h] at ht)
+  rw [full_radius hn K]
+  obtain ⟨hl,hu⟩ := hk
+  exact Nat.le_self_pow (Nat.div_pos (show K ≤ Nat.log 2 n by omega) (by omega)).ne' _
 
 /-- The full-window radius exceeds a fixed positive power of n. -/
 theorem power_radius {n : ℕ} (hn : 0 < n) (hl : 10000000000 ≤ Nat.log 2 n) :
@@ -28,37 +40,39 @@ theorem power_radius {n : ℕ} (hn : 0 < n) (hl : 10000000000 ≤ Nat.log 2 n) :
     (Nat.pow_le_pow_right (by decide) (by omega))
 
 /-- No integer divisor lies in this central band. -/
-def separated (n x w : ℕ) : Prop :=
-  ∀ d ∈ Ioc (n / radius n x) (radius n x * n), ¬d ∣ w
+def separated (n x w : ℕ) (K : ℕ := 10000) : Prop :=
+  ∀ d ∈ Ioc (n / radius n x K) (radius n x K * n), ¬d ∣ w
 
-instance (n x w : ℕ) : Decidable (separated n x w) := by
+instance (n x w K : ℕ) : Decidable (separated n x w K) := by
   unfold separated
   infer_instance
 
-def retain (n x : ℕ) (S : Finset ℕ) := S.filter (separated n x)
+def retain (n x : ℕ) (S : Finset ℕ) (K : ℕ := 10000) := S.filter (fun m => separated n x m K)
 
 /-- Count every label surviving the small sieve but with an integer
 divisor in (n/C,n], for C the radius at x positions. -/
-theorem balanced_loss {n x : ℕ} (hn : 0 < n) (hlarge : 10000000000 ≤ Nat.log 2 n)
-    (hx₀ : n ≤ x) (hx : x ≤ 2*n) :
-    200 * Nat.log 2 n *
-      (band n (1023*(Nat.log 2 n/4100)) (n/radius n x) n).card ≤ x := by
-  let k := Nat.log 2 n
-  let J := x*k/(n*20000)
-  have hk : 10000000000 ≤ k := hlarge
-  have hj : J*(n*20000) ≤ x*k := Nat.div_mul_le_self _ _
-  have hcap : J*10000 ≤ k := by
-    apply Nat.le_of_mul_le_mul_left _ (show 0 < 2*n by positivity)
-    linarith only [hj,Nat.mul_le_mul_right k hx]
-  have hcount : k^2 * (band n (1023*(k/4100)) (n/2^J) n).card ≤ 93*(J+1)*n :=
-    stair_count (by omega) (by omega)
-  change 200*k*(band n (1023*(k/4100)) (n/2^J) n).card ≤ x
-  apply Nat.le_of_mul_le_mul_left _ (show 0 < k by omega)
-  linarith only [hcount,hj,Nat.mul_le_mul hx₀ hk,Nat.zero_le n]
+theorem balanced_loss {n x K : ℕ} (hn : 0 < n) (hlarge : 10000000000 ≤ Nat.log 2 n)
+    (hx₀ : n ≤ x) (hx : x ≤ 2*n) (hk : Allowed K) :
+    K * Nat.log 2 n *
+      (band n (1023*(Nat.log 2 n/4100)) (n/radius n x K) n).card ≤ 47*x := by
+  let t := Nat.log 2 n
+  let J := x*t/(n*(2*K))
+  have ht : 10000000000 ≤ t := hlarge
+  obtain ⟨hl,hu⟩ := hk
+  have hj : J*(n*(2*K)) ≤ x*t := Nat.div_mul_le_self _ _
+  have hcap : 2*J ≤ t := by
+    apply Nat.le_of_mul_le_mul_left _ hn
+    linarith only [hj,Nat.mul_le_mul_right t hx,Nat.mul_le_mul_left (J*n)
+      (by omega : 2 ≤ K)]
+  have hcount : t^2 * (band n (1023*(t/4100)) (n/2^J) n).card ≤ 93*(J+1)*n :=
+    stair_count (by omega) hcap
+  change K*t*(band n (1023*(t/4100)) (n/2^J) n).card ≤ 47*x
+  apply Nat.le_of_mul_le_mul_left _ (show 0 < t by omega)
+  linarith only [Nat.mul_le_mul_left K hcount,hj,Nat.mul_le_mul hx₀ (show 186*K ≤ t by omega)]
 
-private theorem central {n x w : ℕ} (lo : n^2 < w) (hi : w ≤ n^2+2*n)
-    (h : ∀ d ∈ Ioc (n/radius n x) n, ¬d ∣ w) : separated n x w := by
-  let C := radius n x
+private theorem central {n x w K : ℕ} (lo : n^2 < w) (hi : w ≤ n^2+2*n)
+    (h : ∀ d ∈ Ioc (n/radius n x K) n, ¬d ∣ w) : separated n x w K := by
+  let C := radius n x K
   intro d hd hdv
   obtain ⟨hl,hu⟩ := mem_Ioc.mp hd
   rcases le_or_gt d n with hdn | hdn
@@ -75,22 +89,22 @@ private theorem central {n x w : ℕ} (lo : n^2 < w) (hi : w ≤ n^2+2*n)
 
 /-- The loss of labels to the central divisor band is independent of
 the other conditions imposed by the sieve finding S. -/
-theorem retain_loss {n x : ℕ} (hn : 0 < n) (hl : 10000000000 ≤ Nat.log 2 n)
-    (hx₀ : n ≤ x) (hx : x ≤ 2*n) (S : Finset ℕ)
+theorem retain_loss {n x K : ℕ} (hn : 0 < n) (hl : 10000000000 ≤ Nat.log 2 n)
+    (hx₀ : n ≤ x) (hx : x ≤ 2*n) (hk : Allowed K) (S : Finset ℕ)
     (hS : S ⊆ sift (through (2^(1023*(Nat.log 2 n/4100)))) (n^2) (n^2+2*n)) :
-    200 * Nat.log 2 n * (S.card-(retain n x S).card) ≤ x := by
-  let U := band n (1023*(Nat.log 2 n/4100)) (n/radius n x) n
-  have hsub : S ⊆ retain n x S ∪ U := by
+    K * Nat.log 2 n * (S.card-(retain n x S K).card) ≤ 47*x := by
+  let U := band n (1023*(Nat.log 2 n/4100)) (n/radius n x K) n
+  have hsub : S ⊆ retain n x S K ∪ U := by
     intro w hw
-    by_cases hg : separated n x w
+    by_cases hg : separated n x w K
     · exact mem_union_left _ (mem_filter.mpr ⟨hw,hg⟩)
     obtain ⟨lo,hi⟩ := mem_Ioc.mp (mem_filter.mp (hS hw)).1
-    have hh := mt (central lo hi (x:=x)) hg
+    have hh := mt (central lo hi (x:=x) (K:=K)) hg
     push Not at hh
     exact mem_union_right _ (mem_filter.mpr ⟨hS hw,hh⟩)
   have hcard := (card_le_card hsub).trans (card_union_le _ _)
   exact (Nat.mul_le_mul_left _ (Nat.sub_le_iff_le_add'.mpr hcard)).trans
-    (balanced_loss hn hl hx₀ hx)
+    (balanced_loss hn hl hx₀ hx hk)
 
 /-- Euler-mass charge for removing the central divisor band. The
 quarter- and cube-root cutoffs allow denominators 630 and 425. -/
@@ -119,7 +133,8 @@ theorem clean_loss {l b : ℕ} (hlow : 2501 ≤ l) (hpay : 101*b*l ≤ 160000000
     obtain ⟨hpos,hmax⟩ := mem_Ioc.mp hi
     exact hg p (mem_filter.mpr ⟨mem_Ioc.mpr ⟨hpos,hmax.trans
       (Nat.pow_le_pow_right (by decide) (by omega))⟩,hp'⟩)
-  have hl := retain_loss hn0 hlarge hx (by omega) A hs
+  have hl : 200 * Nat.log 2 n * (A.card-(retain n x A).card) ≤ x := by
+    linarith only [retain_loss hn0 hlarge hx (by omega) (K:=10000) (by decide) A hs,Nat.zero_le x]
   have hcount := card_le_card (show retain n x A ⊆ A from filter_subset _ _)
   have hq := Nat.cast_le (α:=ℚ) |>.mpr hl
   push_cast [Nat.cast_sub hcount] at hq

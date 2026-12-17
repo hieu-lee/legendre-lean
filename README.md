@@ -157,11 +157,13 @@ multiplicity.
   **`2x/(7t)`** such P₂s, with the exclusion radius adjusted to
   `2^⌊xt/(20000n)⌋` (`many_segment_P2`). In particular this applies
   separately to both halves.
-  [ShortTwo](Legendre/ShortTwo.lean) gives a different tradeoff on
-  these intervals: at least `x/(52t)` squarefree P₂s with all factors
-  above `n^(3/7)`, or `x/(18000t)` with all factors above **`n^(37/85)`**.
-  With the central exclusion, at least `x/(1702t)` have all factors
-  above `n^(13/30)`.
+  [ShortTwo](Legendre/ShortTwo.lean) raises the factor floor: at least
+  **`x/(166t)`** squarefree P₂s have **every prime factor above
+  `n^(4/9)`**, with no divisor in `(n/D,Dn]` for
+  `D = 2^⌊xt/(4000000n)⌋`. This gives **`n/(83t)`** in the full window.
+  The same count even holds at exponent `444500/1000001`. Keeping the
+  wider original exclusion instead gives `x/(739t)` at the `4/9` floor
+  or `x/(29t)` at `13/30` (`high_separated_P2`).
 - [Quarter](Legendre/Quarter.lean) (`quarter_segment_P2`) lowers the
   factor floor to **`n^(1/4)`** and gives at least **`x/(2t)`**
   separated squarefree P₂s for every `x ≥ n`, hence at least `n/t` in
@@ -180,15 +182,16 @@ multiplicity.
   where `L(S) = ∑_{p∈S} ⌊log₂ p⌋/p` (`avoiding_squarefree_P2`).
   [AnyMask](Legendre/AnyMask.lean) skips primes already excluded for free.
 - [Coprime](Legendre/Coprime.lean) (`high_coprime_P2`):
-  more than **`n^(13/30)/9361` pairwise coprime** squarefree P₂s
-  have every prime factor above `n^(13/30)` and avoid the full central
-  band. At the lower threshold `n^(3/7)`, this count exceeds
-  `2n^(3/7)/781`.
+  more than **`n^(4/9)/913` pairwise coprime** squarefree P₂s have
+  every prime factor above `n^(4/9)` and avoid the band with radius
+  `D = 2^⌊t/2000000⌋`. At floor `n^(13/30)` and the wider radius
+  `C = 2^⌊t/10000⌋`, the count exceeds `2n^(13/30)/319`.
 - [PrimeClusters](Legendre/PrimeClusters.lean) (`prime_or_clusters`):
-  either the window has at least `n/(1800t)` primes, or more than
-  `n^(13/30)/39600` disjoint quotient intervals each contain many
-  primes. These are intervals for the cofactor, not additional primes
-  in the original window.
+  either the window has at least `n/(166t)` primes, or more than
+  `n^(4/9)/3652` disjoint quotient intervals each contain many primes.
+  These are intervals for the cofactor, not additional primes in the
+  original window. The wider-radius alternative uses `n/(29t)` and
+  `n^(13/30)/638`, respectively.
 - [Balanced](Legendre/Balanced.lean) (`avoiding_shells_P2`):
   choose **any** set of at most `t / 192` indices `0 ≤ j ≤ t`.
   At least `2n/(7t)` of the same P₂s avoid every prime in all the
@@ -210,14 +213,16 @@ interval `(a, a + xq]` inside the open square window. It contains exactly
 `x` positions in that class. The bounds below are uniform in the starting
 point, modulus and residue for `t ≥ 10¹⁰` unless otherwise specified.
 
-- [ClassTwo](Legendre/ClassTwo.lean) (`short_squarefree_P2_mod`):
-  for `t ≥ 11 · 10⁹` and `n^99 ≤ x^100`, at least `xq / (111 t φ(q))`
-  positions are squarefree P₂s with every prime divisor above `n^(5/16)`.
-  The more general criterion `n^24 q^75 ≤ (8x)^25` suffices as well
-  (`class_squarefree_P2`).
-  In particular, if `q^100 ≤ n`, each reduced class in the **full**
-  square window contains at least `n / (56 t φ(q))` such numbers
-  (`residue_squarefree_P2`). Here `φ` is Euler’s totient function.
+- [ClassTwo](Legendre/ClassTwo.lean) (`class_squarefree_P2`):
+  for `t ≥ 11 · 10⁹` and **`n^24 ≤ (8x)^25`**, at least
+  `xq / (111 t φ(q))` positions are squarefree P₂s with every prime
+  divisor above `n^(5/16)`. There is no separate modulus cost in the
+  length test. Lowering the floor to `n^(47/200)` multiplies this count
+  guarantee by 14 (`dense_class_P2`).
+  In particular, if **`q^25 ≤ n`**, each reduced class in the full
+  square window contains at least `n / (56 t φ(q))` or `n / (4 t φ(q))`
+  at the respective floors (`residue_squarefree_P2`, `dense_residue_P2`).
+  Here `φ` is Euler’s totient function.
 - [Richert](Legendre/Richert.lean) (`short_squarefree_P3_mod`):
   if `n^5 ≤ x^7`, at least `x / (16 ⌊log₂ x⌋)` positions are squarefree
   P₃s whose prime divisors all exceed `n^(10/69)`. In particular, for every

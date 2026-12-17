@@ -18,33 +18,35 @@ namespace Legendre.Reciprocal
 
 private def box (U V : ℕ) := (Ioc U (2*U)) ×ˢ (Ioc V (2*V))
 
-variable (θ : ℕ → ℝ)
+variable (θ : ℕ → ℕ → ℝ) (q : ℕ)
 
-private noncomputable def phase (Z : ℝ) (z : ℕ × ℕ) := Z/((z.1:ℝ)*z.2) + θ z.2
+private noncomputable def phase (Z : ℝ) (z : ℕ × ℕ) := Z/((z.1:ℝ)*z.2) + θ (z.1%q) z.2
 
 private noncomputable def low (U V H : ℕ) (α β : ℕ → ℝ) (Z : ℝ) :=
-  ∑ z ∈ box U V, α z.1 * β z.2 * wave H (phase θ Z z)
+  ∑ z ∈ box U V, α z.1 * β z.2 * wave H (phase θ q Z z)
 
 private noncomputable def center (U V : ℕ) (α β : ℕ → ℝ) (Z : ℝ) :=
-  ∑ z ∈ box U V, α z.1 * β z.2 * (Int.fract (phase θ Z z)-1/2)
+  ∑ z ∈ box U V, α z.1 * β z.2 * (Int.fract (phase θ q Z z)-1/2)
 
-private theorem full {U V F H : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
-    (hH : 0 < H) (hf : F^2 ≤ V*H) {Z : ℝ} (hlo : (U:ℝ)*V^2*F^2 ≤ Z)
-    (hhi : Z*F^6 ≤ (U:ℝ)^3*V^2) {α β : ℕ → ℝ}
+private theorem full {U V F H : ℕ} (hq : 0 < q) (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
+    (hH : 0 < H) (hf : F^2 ≤ V*H) {Z : ℝ} (hlo : 4*(U:ℝ)*V^2*F^2 ≤ Z)
+    (hhi : 64*Z*q*F^6 ≤ (U:ℝ)^3*V^2)
+    (hsize : 256*(q:ℝ)^2*F^4 ≤ U) {α β : ℕ → ℝ}
     (ha : ∀ u ∈ Ioc U (2*U), |α u| ≤ 1) (hb : ∀ v ∈ Ioc V (2*V), |β v| ≤ 1) :
     (∑ j ∈ Icc 1 H, ‖∑ z ∈ box U V,
-      (↑(α z.1 * β z.2):ℂ) * e (j * phase θ Z z)‖) ≤ 32*U*V*H/(F:ℝ)*harmonic H := by
+      (↑(α z.1 * β z.2):ℂ) * e (j * phase θ q Z z)‖) ≤ 32*U*V*H/(F:ℝ)*harmonic H := by
   simpa only [box,phase,Complex.ofReal_mul] using
-    mean_wave θ hU hV hF hH hf hlo hhi (α:=fun u => (α u:ℂ)) (β:=fun v => (β v:ℂ))
+    mean_wave θ hq hU hV hF hH hf hlo hhi hsize (α:=fun u => (α u:ℂ)) (β:=fun v => (β v:ℂ))
       (by simpa only [Complex.norm_real,Real.norm_eq_abs] using ha)
       (by simpa only [Complex.norm_real,Real.norm_eq_abs] using hb)
 
-private theorem endpoint {U V F H : ℕ} (hU : 0 < U) (hV : 0 < V)
+private theorem endpoint {U V F H : ℕ} (hq : 0 < q) (hU : 0 < U) (hV : 0 < V)
     (hH : 0 < H) (hHF : H ≤ F) (hf : F^2 ≤ V*H)
-    {Z : ℝ} (hlo : (U:ℝ)*V^2*F^2 ≤ Z) (hhi : Z*F^6 ≤ (U:ℝ)^3*V^2)
+    {Z : ℝ} (hlo : 4*(U:ℝ)*V^2*F^2 ≤ Z) (hhi : 64*Z*q*F^6 ≤ (U:ℝ)^3*V^2)
+    (hsize : 256*(q:ℝ)^2*F^4 ≤ U)
     {α β : ℕ → ℝ} (ha : ∀ u ∈ Ioc U (2*U), |α u| ≤ 1)
     (hb : ∀ v ∈ Ioc V (2*V), |β v| ≤ 1) :
-    |center θ U V α β Z + low θ U V H α β Z| ≤ 292*((U:ℝ)*V/H)*(harmonic F)^2 := by
+    |center θ q U V α β Z + low θ q U V H α β Z| ≤ 292*((U:ℝ)*V/H)*(harmonic F)^2 := by
   have hF := hH.trans_le hHF
   have hF' : (0:ℝ) < F := by exact_mod_cast hF
   have hH' : (0:ℝ) < H := by exact_mod_cast hH
@@ -59,26 +61,26 @@ private theorem endpoint {U V F H : ℕ} (hU : 0 < U) (hV : 0 < V)
   have hfull (a b : ℕ → ℝ) (ha : ∀ u ∈ Ioc U (2*U), |a u| ≤ 1)
       (hb : ∀ v ∈ Ioc V (2*V), |b v| ≤ 1) :
       (∑ j ∈ Icc 1 F, ‖∑ z ∈ box U V,
-        (↑(a z.1 * b z.2):ℂ) * e (j * phase θ Z z)‖) ≤ 32*U*V*harmonic F := by
-    refine (full θ hU hV hF hF (hf.trans (Nat.mul_le_mul_left V hHF)) hlo hhi ha hb).trans_eq ?_
+        (↑(a z.1 * b z.2):ℂ) * e (j * phase θ q Z z)‖) ≤ 32*U*V*harmonic F := by
+    refine (full θ q hq hU hV hF hF (hf.trans (Nat.mul_le_mul_left V hHF)) hlo hhi hsize ha hb).trans_eq ?_
     rw [mul_div_cancel_right₀ _ hF'.ne']
   have hwa : (∑ j ∈ Icc 1 F, ‖∑ z ∈ box U V,
-      (↑|w z|:ℂ) * e (j * phase θ Z z)‖) ≤ 32*U*V*harmonic F := by
+      (↑|w z|:ℂ) * e (j * phase θ q Z z)‖) ≤ 32*U*V*harmonic F := by
     simpa only [w,abs_mul] using hfull (fun u => |α u|) (fun v => |β v|)
       (by simpa using ha) (by simpa using hb)
-  have hr := wave_residual (x:=phase θ Z) hF hw hwa
-  have hd := wave_correction (x:=phase θ Z) (w:=w) hH hHF (hfull α β ha hb)
+  have hr := wave_residual (x:=phase θ q Z) hF hw hwa
+  have hd := wave_correction (x:=phase θ q Z) (w:=w) hH hHF (hfull α β ha hb)
   rw [hc,Nat.cast_mul] at hr
   conv_lhs at hr => simp only [mul_add,sum_add_distrib]
   conv_lhs at hd => simp only [mul_sub,sum_sub_distrib]
-  change |center θ U V α β Z + low θ U V F α β Z| ≤ _ at hr
-  change |low θ U V F α β Z - low θ U V H α β Z| ≤ _ at hd
-  refine le_trans (b:=|center θ U V α β Z + low θ U V F α β Z| +
-    |low θ U V F α β Z - low θ U V H α β Z|) ?_ ((add_le_add hr hd).trans ?_)
-  · have hs := abs_sub (center θ U V α β Z + low θ U V F α β Z)
-      (low θ U V F α β Z - low θ U V H α β Z)
-    rwa [show center θ U V α β Z + low θ U V F α β Z - (low θ U V F α β Z - low θ U V H α β Z) =
-      center θ U V α β Z + low θ U V H α β Z by ring] at hs
+  change |center θ q U V α β Z + low θ q U V F α β Z| ≤ _ at hr
+  change |low θ q U V F α β Z - low θ q U V H α β Z| ≤ _ at hd
+  refine le_trans (b:=|center θ q U V α β Z + low θ q U V F α β Z| +
+    |low θ q U V F α β Z - low θ q U V H α β Z|) ?_ ((add_le_add hr hd).trans ?_)
+  · have hs := abs_sub (center θ q U V α β Z + low θ q U V F α β Z)
+      (low θ q U V F α β Z - low θ q U V H α β Z)
+    rwa [show center θ q U V α β Z + low θ q U V F α β Z - (low θ q U V F α β Z - low θ q U V H α β Z) =
+      center θ q U V α β Z + low θ q U V H α β Z by ring] at hs
   have hh := harmonic_one hF
   have h₀ := zero_le_one.trans hh
   have h₁ := div_le_div_of_nonneg_left (by norm_num : (0:ℝ) ≤ 4) hH'
@@ -99,40 +101,41 @@ private theorem scaled_weights {U : ℕ} (hU : 0 < U)
 
 private noncomputable def slope (U V H : ℕ) (α β : ℕ → ℝ) (Z : ℝ) :=
   ∑ z ∈ box U V, α z.1 * β z.2 *
-    ((kernel H (phase θ Z z)-1) * (1/((z.1:ℝ)*z.2)))
+    ((kernel H (phase θ q Z z)-1) * (1/((z.1:ℝ)*z.2)))
 
 private theorem low_derivative (U V H : ℕ) (α β : ℕ → ℝ) (Z : ℝ) :
-    HasDerivAt (low θ U V H α β) (slope θ U V H α β Z) Z := by
+    HasDerivAt (low θ q U V H α β) (slope θ q U V H α β Z) Z := by
   unfold low slope
   refine HasDerivAt.fun_sum ?_
   intro z _
-  exact ((wave_deriv H (phase θ Z z)).comp Z
-    (((hasDerivAt_id' Z).div_const ((z.1:ℝ)*z.2)).add_const (θ z.2))).const_mul (α z.1 * β z.2)
+  exact ((wave_deriv H (phase θ q Z z)).comp Z
+    (((hasDerivAt_id' Z).div_const ((z.1:ℝ)*z.2)).add_const (θ (z.1%q) z.2))).const_mul (α z.1 * β z.2)
 
 private theorem slope_scale (U V H : ℕ) (α β : ℕ → ℝ) (Z : ℝ) :
-    (U:ℝ)*V*slope θ U V H α β Z = ∑ z ∈ box U V,
-      (α z.1 * ((U:ℝ)/z.1)) * (β z.2 * ((V:ℝ)/z.2)) * (kernel H (phase θ Z z)-1) := by
+    (U:ℝ)*V*slope θ q U V H α β Z = ∑ z ∈ box U V,
+      (α z.1 * ((U:ℝ)/z.1)) * (β z.2 * ((V:ℝ)/z.2)) * (kernel H (phase θ q Z z)-1) := by
   unfold slope
   rw [mul_sum]
   refine sum_congr rfl fun z _ => ?_
   simp only [div_eq_mul_inv,mul_inv_rev]
   ring
 
-private theorem low_difference {U V F H : ℕ} (hU : 0 < U) (hV : 0 < V)
+private theorem low_difference {U V F H : ℕ} (hq : 0 < q) (hU : 0 < U) (hV : 0 < V)
     (hH : 0 < H) (hHF : H ≤ F) (hf : F^2 ≤ V*H)
-    {X Y : ℝ} (hxy : X ≤ Y) (hlo : (U:ℝ)*V^2*F^2 ≤ X)
-    (hhi : Y*F^6 ≤ (U:ℝ)^3*V^2) {α β : ℕ → ℝ}
+    {X Y : ℝ} (hxy : X ≤ Y) (hlo : 4*(U:ℝ)*V^2*F^2 ≤ X)
+    (hhi : 64*Y*q*F^6 ≤ (U:ℝ)^3*V^2)
+    (hsize : 256*(q:ℝ)^2*F^4 ≤ U) {α β : ℕ → ℝ}
     (ha : ∀ u ∈ Ioc U (2*U), |α u| ≤ 1) (hb : ∀ v ∈ Ioc V (2*V), |β v| ≤ 1) :
-    |low θ U V H α β Y - low θ U V H α β X| ≤ 64*((Y-X)*H/F)*harmonic F := by
-  let d := slope θ U V H α β
+    |low θ q U V H α β Y - low θ q U V H α β X| ≤ 64*((Y-X)*H/F)*harmonic F := by
+  let d := slope θ q U V H α β
   have hF := hH.trans_le hHF
   let a := fun u => α u * ((U:ℝ)/u)
   let b := fun v => β v * ((V:ℝ)/v)
   have hbound (Z : ℝ) (hz : Z ∈ Set.Ico X Y) : ‖d Z‖ ≤ 64*((H:ℝ)/F)*harmonic F := by
-    have hh := full θ (α:=a) (β:=b) hU hV hF hH hf (hlo.trans hz.1)
-      ((mul_le_mul_of_nonneg_right hz.2.le (by positivity)).trans hhi)
+    have hh := full θ q hq (α:=a) (β:=b) hU hV hF hH hf (hlo.trans hz.1)
+      (le_trans (by gcongr; exact hz.2.le) hhi) hsize
       (scaled_weights hU ha) (scaled_weights hV hb)
-    have hc := kernel_oscillation (S:=box U V) (x:=phase θ Z)
+    have hc := kernel_oscillation (S:=box U V) (x:=phase θ q Z)
       (w:=fun z => a z.1 * b z.2) (H:=H) (q:=H)
       (B:=32*U*V*H/(F:ℝ)*harmonic H) hh le_rfl
     unfold a b at hc
@@ -146,28 +149,29 @@ private theorem low_difference {U V F H : ℕ} (hU : 0 < U) (hV : 0 < V)
     exact (mul_le_mul_of_nonneg_left hh' (show 0 ≤ 2*(32*(U:ℝ)*V*H/F) by positivity)).trans_eq
       (by ring)
   have hm := norm_image_sub_le_of_norm_deriv_le_segment' (a:=X) (b:=Y) (f':=d)
-    (fun z _ => (low_derivative θ U V H α β z).hasDerivWithinAt) hbound Y (Set.right_mem_Icc.mpr hxy)
+    (fun z _ => (low_derivative θ q U V H α β z).hasDerivWithinAt) hbound Y (Set.right_mem_Icc.mpr hxy)
   rw [Real.norm_eq_abs] at hm
   exact hm.trans_eq (by ring)
 
 /-- Bilinear discrepancy of an interval, using its width in the
 low-frequency cost rather than bounding the endpoints separately.
-A common shift at the two endpoints may depend on the second label. -/
-theorem interval_bound {U V F H : ℕ} (hU : 0 < U) (hV : 0 < V)
+The translation is periodic in the first label, arbitrary in the second. -/
+theorem interval_bound {U V F H : ℕ} (hq : 0 < q) (hU : 0 < U) (hV : 0 < V)
     (hH : 0 < H) (hHF : H ≤ F) (hf : F^2 ≤ V*H)
-    {X Y : ℝ} (hxy : X ≤ Y) (hlo : (U:ℝ)*V^2*F^2 ≤ X)
-    (hhi : Y*F^6 ≤ (U:ℝ)^3*V^2) {α β : ℕ → ℝ}
+    {X Y : ℝ} (hxy : X ≤ Y) (hlo : 4*(U:ℝ)*V^2*F^2 ≤ X)
+    (hhi : 64*Y*q*F^6 ≤ (U:ℝ)^3*V^2)
+    (hsize : 256*(q:ℝ)^2*F^4 ≤ U) {α β : ℕ → ℝ}
     (ha : ∀ u ∈ Ioc U (2*U), |α u| ≤ 1) (hb : ∀ v ∈ Ioc V (2*V), |β v| ≤ 1) :
     |∑ u ∈ Ioc U (2*U), ∑ v ∈ Ioc V (2*V),
-      α u * β v * (Int.fract (Y/((u:ℝ)*v) + θ v) - Int.fract (X/((u:ℝ)*v) + θ v))| ≤
+      α u * β v * (Int.fract (Y/((u:ℝ)*v) + θ (u%q) v) - Int.fract (X/((u:ℝ)*v) + θ (u%q) v))| ≤
       1024*((U:ℝ)*V/H + (Y-X)*H/F)*(harmonic F)^2 := by
-  have hd := low_difference θ hU hV hH hHF hf hxy hlo hhi ha hb
-  have hy := endpoint θ hU hV hH hHF hf (hlo.trans hxy) hhi ha hb
-  have hx := endpoint θ hU hV hH hHF hf hlo
-    ((mul_le_mul_of_nonneg_right hxy (by positivity)).trans hhi) ha hb
-  have he : center θ U V α β Y - center θ U V α β X =
+  have hd := low_difference θ q hq hU hV hH hHF hf hxy hlo hhi hsize ha hb
+  have hy := endpoint θ q hq hU hV hH hHF hf (hlo.trans hxy) hhi hsize ha hb
+  have hx := endpoint θ q hq hU hV hH hHF hf hlo
+    (le_trans (by gcongr) hhi) hsize ha hb
+  have he : center θ q U V α β Y - center θ q U V α β X =
       ∑ u ∈ Ioc U (2*U), ∑ v ∈ Ioc V (2*V),
-      α u * β v * (Int.fract (Y/((u:ℝ)*v) + θ v) - Int.fract (X/((u:ℝ)*v) + θ v)) := by
+      α u * β v * (Int.fract (Y/((u:ℝ)*v) + θ (u%q) v) - Int.fract (X/((u:ℝ)*v) + θ (u%q) v)) := by
     unfold center box phase
     rw [←sum_sub_distrib,sum_product]
     exact sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => by ring

@@ -1,5 +1,5 @@
 import Legendre.Collision
-import Legendre.Reciprocal
+import Legendre.PeriodicBand
 
 /-!
 # Coherent reciprocal-frequency cancellation
@@ -8,7 +8,9 @@ Group the frequency and second-variable labels (h,v) by h/v **before**
 applying Cauchy. Fine labels have width 1/(4V²), so a collision means
 equal rational ratios. A coarse bin joins F² fine labels. On distinct
 ratios in one bin the first- and second-derivative bounds both save F²
-after differencing, with no loss from the largest Fourier frequency.
+after differencing, even with arbitrary translations periodic in the
+first variable. Fourier completion is applied to the correlations, not
+to the original sum, so its square-root price enters the upper scale.
 -/
 
 open Finset
@@ -112,16 +114,19 @@ private theorem corr_swap {ι : Type*} (s : Finset ℕ) (f : ℕ → ι → ℂ)
   simp only [map_mul,starRingEnd_self_apply,mul_comm]
 
 
-private noncomputable def joint (Y : ℝ) (A B : ℕ × ℕ → ℕ) (β : ℕ × ℕ → ℂ)
-    (u : ℕ) (z : ℕ × ℕ) :=
-  if u ∈ Ioc (A z) (B z) then β z * e (z.1 * (Y/((u:ℝ)*z.2))) else 0
+private noncomputable def modulation (θ : ℕ → ℕ → ℝ)
+    (z : ℕ × ℕ) (i : ℕ) := e (z.1 * θ i z.2)
 
-private theorem scale {U V F : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
-    {Y : ℝ} (hlo : (U:ℝ)*V^2*F^2 ≤ Y) (hhi : Y*F^6 ≤ (U:ℝ)^3*V^2)
+private noncomputable def joint (q : ℕ) (θ : ℕ → ℕ → ℝ) (Y : ℝ) (A B : ℕ × ℕ → ℕ) (β : ℕ × ℕ → ℂ)
+    (u : ℕ) (z : ℕ × ℕ) :=
+  if u ∈ Ioc (A z) (B z) then β z * (modulation θ z (u%q) * e (z.1 * (Y/((u:ℝ)*z.2)))) else 0
+
+private theorem scale {U V F q : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
+    {Y : ℝ} (hlo : 4*(U:ℝ)*V^2*F^2 ≤ Y) (hhi : 64*Y*q*F^6 ≤ (U:ℝ)^3*V^2)
     {z w : ℕ × ℕ} (hv : z.2 ∈ Ioc V (2*V)) (hw : w.2 ∈ Ioc V (2*V))
     (he : fine V z / F^2 = fine V w / F^2) (hlt : w.1*z.2 < z.1*w.2) :
     let L := Y * ((z.1*w.2-w.1*z.2:ℕ):ℝ) / ((U:ℝ)*z.2*w.2)
-    (F:ℝ)^2 ≤ 4*L ∧ 4*L*(F:ℝ)^4 ≤ (U:ℝ)^2 := by
+    (F:ℝ)^2 ≤ L ∧ 256*q*L*(F:ℝ)^4 ≤ (U:ℝ)^2 := by
   intro L
   obtain ⟨hl,hu⟩ := mem_Ioc.mp hv
   obtain ⟨h₁,h₂⟩ := mem_Ioc.mp hw
@@ -142,21 +147,23 @@ private theorem scale {U V F : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
   · unfold L
     field_simp
     apply le_of_mul_le_mul_left _ (show (0:ℝ) < (V:ℝ)^2 by positivity)
-    linarith only [mul_le_mul_of_nonneg_left hc (by positivity : 0 ≤ Y*F^4),
+    linarith only [mul_le_mul_of_nonneg_left hc (by positivity : 0 ≤ Y*q*F^4),
       mul_le_mul_of_nonneg_right hhi (by positivity : 0 ≤ (z.2:ℝ)*w.2)]
 
-private theorem offdiag {U V F : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
-    {Y : ℝ} (hlo : (U:ℝ)*V^2*F^2 ≤ Y) (hhi : Y*F^6 ≤ (U:ℝ)^3*V^2)
+private theorem offdiag (θ : ℕ → ℕ → ℝ) {U V F q : ℕ} (hq : 0 < q) (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
+    {Y : ℝ} (hlo : 4*(U:ℝ)*V^2*F^2 ≤ Y) (hhi : 64*Y*q*F^6 ≤ (U:ℝ)^3*V^2)
+    (hsize : 256*(q:ℝ)^2*F^4 ≤ U)
     {z w : ℕ × ℕ} (hv : z.2 ∈ Ioc V (2*V)) (hw : w.2 ∈ Ioc V (2*V))
     (he : fine V z / F^2 = fine V w / F^2) (hlt : w.1*z.2 < z.1*w.2)
     {β : ℕ × ℕ → ℂ} (hz : ‖β z‖ ≤ 1) (hw' : ‖β w‖ ≤ 1) (A B : ℕ × ℕ → ℕ) :
-    corr (Ioc U (2*U)) (joint Y A B β) z w ≤ 48*U/(F:ℝ)^2 := by
+    corr (Ioc U (2*U)) (joint q θ Y A B β) z w ≤ 48*U/(F:ℝ)^2 := by
   let L := Y * ((z.1*w.2-w.1*z.2:ℕ):ℝ) / ((U:ℝ)*z.2*w.2)
   let lo := max U (max (A z) (A w))
   let hi := min (2*U) (min (B z) (B w))
-  let f := joint Y A B β
+  let f := joint q θ Y A B β
+  let W := fun i => modulation θ z i * conj (modulation θ w i)
   have hc : (∑ u ∈ Ioc U (2*U), f u z * conj (f u w)) =
-      (β z * conj (β w)) * ∑ u ∈ Ioc lo hi, e (L * U / u) := by
+      (β z * conj (β w)) * ∑ u ∈ Ioc lo hi, W (u%q) * e (L * U / u) := by
     unfold lo hi
     rw [← Ioc_inter_Ioc,← Ioc_inter_Ioc,← filter_mem_eq_inter,mul_sum,sum_filter]
     refine sum_congr rfl fun u hu => ?_
@@ -167,8 +174,10 @@ private theorem offdiag {U V F : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
     · by_cases h₂ : u ∈ Ioc (A w) (B w)
       · rw [if_pos (mem_inter.mpr ⟨h₁,h₂⟩)]
         dsimp [f,joint]
-        rw [if_pos h₁,if_pos h₂,map_mul,mul_mul_mul_comm,← e_neg,← e_add]
-        congr 2
+        unfold W
+        rw [if_pos h₁,if_pos h₂,map_mul,map_mul,mul_mul_mul_comm,
+          mul_mul_mul_comm (modulation θ z _),← e_neg,← e_add]
+        congr 3
         unfold L
         rw [Nat.cast_sub hlt.le,Nat.cast_mul,Nat.cast_mul]
         field_simp
@@ -176,19 +185,21 @@ private theorem offdiag {U V F : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
       · simp [f,joint,h₂]
     · simp [f,joint,h₁]
   obtain ⟨hl,hu⟩ := scale hU hV hF hlo hhi hv hw he hlt
-  have h₁ := band_phase hU hF (show U ≤ lo from le_max_left _ _)
-    (show hi ≤ 2*U from min_le_left _ _) hl hu
+  have h₁ := periodic_band hq hU hF (show U ≤ lo from le_max_left _ _)
+    (show hi ≤ 2*U from min_le_left _ _) hl hu hsize W
+    (fun i => by simp [W,modulation])
   unfold corr
   rw [hc,norm_mul,norm_mul,Complex.norm_conj]
   have hβ : ‖β z‖ * ‖β w‖ ≤ 1 := mul_le_one₀ hz (norm_nonneg _) hw'
   exact (mul_le_of_le_one_left (norm_nonneg _) hβ).trans h₁
 
-private theorem total {U V F j : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
-    {Y : ℝ} (hlo : (U:ℝ)*V^2*F^2 ≤ Y) (hhi : Y*F^6 ≤ (U:ℝ)^3*V^2)
+private theorem total (θ : ℕ → ℕ → ℝ) {U V F j q : ℕ} (hq : 0 < q) (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
+    {Y : ℝ} (hlo : 4*(U:ℝ)*V^2*F^2 ≤ Y) (hhi : 64*Y*q*F^6 ≤ (U:ℝ)^3*V^2)
+    (hsize : 256*(q:ℝ)^2*F^4 ≤ U)
     {T S : Finset (ℕ × ℕ)} (hT : T ⊆ S) (hv : ∀ z ∈ T, z.2 ∈ Ioc V (2*V))
     (he : ∀ z ∈ T, fine V z / F^2 = j) {β : ℕ × ℕ → ℂ}
     (hb : ∀ z ∈ T, ‖β z‖ ≤ 1) (A B : ℕ × ℕ → ℕ) :
-    let f := joint Y A B β
+    let f := joint q θ Y A B β
     (∑ z ∈ T, ∑ w ∈ T, corr (Ioc U (2*U)) f z w) ≤
       49 * U * ∑ z ∈ T, (multiplicity S z : ℝ) := by
   intro f
@@ -197,7 +208,7 @@ private theorem total {U V F j : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
   have hdiag (z : ℕ × ℕ) (hz : z ∈ T) (u : ℕ) : ‖f u z‖ ≤ 1 := by
     unfold f joint
     split
-    · rw [norm_mul,norm_e,mul_one]; exact hb z hz
+    · simp only [modulation,norm_mul,norm_e,mul_one]; exact hb z hz
     · simp
   have hrow (z : ℕ × ℕ) (hz : z ∈ T) :
       ∑ w ∈ T, corr (Ioc U (2*U)) f z w ≤
@@ -219,8 +230,8 @@ private theorem total {U V F j : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
         have h := (he z hz).trans (he w hw).symm
         rcases lt_or_gt_of_ne hne with hlt | hlt
         · rw [corr_swap]
-          exact offdiag hU hV hF hlo hhi (hv w hw) (hv z hz) h.symm hlt (hb w hw) (hb z hz) A B
-        · exact offdiag hU hV hF hlo hhi (hv z hz) (hv w hw) h hlt (hb z hz) (hb w hw) A B
+          exact offdiag θ hq hU hV hF hlo hhi hsize (hv w hw) (hv z hz) h.symm hlt (hb w hw) (hb z hz) A B
+        · exact offdiag θ hq hU hV hF hlo hhi hsize (hv z hz) (hv w hw) h hlt (hb z hz) (hb w hw) A B
       · rw [sum_const,nsmul_eq_mul]
         exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (card_le_card (filter_subset _ _))) hc
   refine (sum_le_sum hrow).trans ?_
@@ -234,17 +245,18 @@ private theorem total {U V F j : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
 
 /-- Simultaneous denominator/frequency sum. The sharp interval in the
 first variable is allowed to depend on both labels. -/
-theorem coherent {U V F H : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
-    (hH : 0 < H) (hf : F^2 ≤ V*H) {Y : ℝ} (hlo : (U:ℝ)*V^2*F^2 ≤ Y)
-    (hhi : Y*F^6 ≤ (U:ℝ)^3*V^2) {α : ℕ → ℂ} {β : ℕ × ℕ → ℂ}
+theorem coherent (θ : ℕ → ℕ → ℝ) {U V F H q : ℕ} (hq : 0 < q) (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
+    (hH : 0 < H) (hf : F^2 ≤ V*H) {Y : ℝ} (hlo : 4*(U:ℝ)*V^2*F^2 ≤ Y)
+    (hhi : 64*Y*q*F^6 ≤ (U:ℝ)^3*V^2)
+    (hsize : 256*(q:ℝ)^2*F^4 ≤ U) {α : ℕ → ℂ} {β : ℕ × ℕ → ℂ}
     (ha : ∀ u ∈ Ioc U (2*U), ‖α u‖ ≤ 1)
     (hb : ∀ z ∈ (Icc 1 H) ×ˢ (Ioc V (2*V)), ‖β z‖ ≤ 1) (A B : ℕ × ℕ → ℕ) :
     ‖∑ u ∈ Ioc U (2*U), α u * ∑ z ∈ (Icc 1 H) ×ˢ (Ioc V (2*V)),
-      if u ∈ Ioc (A z) (B z) then β z * e (z.1 * (Y/((u:ℝ)*z.2))) else 0‖ ≤
+      if u ∈ Ioc (A z) (B z) then β z * (e (z.1*θ (u%q) z.2) * e (z.1 * (Y/((u:ℝ)*z.2)))) else 0‖ ≤
       32*U*V*H/(F:ℝ)*harmonic H := by
   let s := Ioc U (2*U)
   let S := (Icc 1 H) ×ˢ (Ioc V (2*V))
-  let f := joint Y A B β
+  let f := joint q θ Y A B β
   let g := fun z => fine V z / F^2
   let J := range (4*V*H/F^2+1)
   let T := fun j => S.filter (fun z => g z = j)
@@ -283,7 +295,7 @@ theorem coherent {U V F H : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
     refine (cauchy ha (fun u => ∑ z ∈ T j, f u z)).trans ?_
     rw [hc]
     exact mul_le_mul_of_nonneg_left ((energy s (T j) f).trans
-      (total (j:=j) hU hV hF hlo hhi (filter_subset _ _)
+      (total θ (j:=j) hq hU hV hF hlo hhi hsize (filter_subset _ _)
         (fun z hz => (mem_product.mp (mem_filter.mp hz).1).2)
         (fun z hz => (mem_filter.mp hz).2)
         (fun z hz => hb z (mem_filter.mp hz).1) A B)) (by positivity)
@@ -301,17 +313,16 @@ theorem coherent {U V F H : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
   have hhh : 980*harmonic H ≤ 1024*(harmonic H)^2 := by nlinarith
   linarith only [mul_le_mul_of_nonneg_right hhh (by positivity : 0 ≤ ((U:ℝ)*V*H)^2)]
 
-/-- Frequency average, uniform in both the whole prefix length and a
-translation depending arbitrarily on the second coordinate. The extra
-unit-complex factor is absorbed by the frequency/denominator weights. -/
-theorem mean_wave (θ : ℕ → ℝ) {U V F H : ℕ} (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
-    (hH : 0 < H) (hf : F^2 ≤ V*H) {Y : ℝ} (hlo : (U:ℝ)*V^2*F^2 ≤ Y)
-    (hhi : Y*F^6 ≤ (U:ℝ)^3*V^2) {α β : ℕ → ℂ}
+/-- Frequency average, uniform in the whole prefix length. -/
+theorem mean_wave (θ : ℕ → ℕ → ℝ) {U V F H q : ℕ} (hq : 0 < q) (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
+    (hH : 0 < H) (hf : F^2 ≤ V*H) {Y : ℝ} (hlo : 4*(U:ℝ)*V^2*F^2 ≤ Y)
+    (hhi : 64*Y*q*F^6 ≤ (U:ℝ)^3*V^2)
+    (hsize : 256*(q:ℝ)^2*F^4 ≤ U) {α β : ℕ → ℂ}
     (ha : ∀ u ∈ Ioc U (2*U), ‖α u‖ ≤ 1) (hb : ∀ v ∈ Ioc V (2*V), ‖β v‖ ≤ 1) :
     (∑ h ∈ Icc 1 H, ‖∑ z ∈ (Ioc U (2*U)) ×ˢ (Ioc V (2*V)),
-      α z.1 * β z.2 * e (h * (Y/((z.1:ℝ)*z.2)+θ z.2))‖) ≤ 32*U*V*H/(F:ℝ)*harmonic H := by
+      α z.1 * β z.2 * e (h * (Y/((z.1:ℝ)*z.2) + θ (z.1%q) z.2))‖) ≤ 32*U*V*H/(F:ℝ)*harmonic H := by
   let W := fun h : ℕ => ∑ z ∈ (Ioc U (2*U)) ×ˢ (Ioc V (2*V)),
-    α z.1 * β z.2 * e (h * (Y/((z.1:ℝ)*z.2)+θ z.2))
+    α z.1 * β z.2 * e (h * (Y/((z.1:ℝ)*z.2) + θ (z.1%q) z.2))
   let γ := fun h => conj (W h) / (‖W h‖:ℂ)
   have hg (h : ℕ) : ‖γ h‖ ≤ 1 ∧ γ h * W h = ↑‖W h‖ := by
     by_cases hw : W h = 0
@@ -323,18 +334,18 @@ theorem mean_wave (θ : ℕ → ℝ) {U V F H : ℕ} (hU : 0 < U) (hV : 0 < V) (
         abs_of_nonneg (norm_nonneg _),div_self (norm_ne_zero_iff.mpr hw)]
     · rw [div_mul_eq_mul_div,mul_comm,Complex.mul_conj,Complex.normSq_eq_norm_sq,
         Complex.ofReal_pow,sq,mul_div_cancel_right₀ _ hn]
-  let b := fun z : ℕ × ℕ => γ z.1 * β z.2 * e (z.1*θ z.2)
+  let b := fun z : ℕ × ℕ => γ z.1 * β z.2
   have hb' : ∀ z ∈ (Icc 1 H) ×ˢ (Ioc V (2*V)), ‖b z‖ ≤ 1 := by
     intro z hz
     unfold b
-    rw [norm_mul,norm_e,mul_one,norm_mul]
+    rw [norm_mul]
     exact mul_le_one₀ (hg z.1).1 (norm_nonneg _) (hb _ (mem_product.mp hz).2)
   have hw : (∑ h ∈ Icc 1 H, ‖W h‖) = ‖∑ h ∈ Icc 1 H, γ h * W h‖ := by
     simp only [(hg _).2,←Complex.ofReal_sum,Complex.norm_real,Real.norm_eq_abs,
       abs_of_nonneg (show 0 ≤ ∑ h ∈ Icc 1 H, ‖W h‖ by positivity)]
   change (∑ h ∈ Icc 1 H, ‖W h‖) ≤ _
   rw [hw]
-  refine le_trans (le_of_eq ?_) (coherent hU hV hF hH hf hlo hhi ha hb'
+  refine le_trans (le_of_eq ?_) (coherent θ hq hU hV hF hH hf hlo hhi hsize ha hb'
     (fun _ => U) (fun _ => 2*U))
   congr 1
   simp only [W,sum_product,mul_sum]

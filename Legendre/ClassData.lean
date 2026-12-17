@@ -117,10 +117,10 @@ private theorem transport_child {n a x q b c z p : ℕ} {f : ℕ → ℕ}
   change ((sift S b (b+x)).filter (p ∣ ·)).card ≤ (sift S (b/p) ((b+x)/p)).card
   omega
 
-private theorem class_data {k n a x r q s b c : ℕ} {f : ℕ → ℕ}
+private theorem class_data {k n a x r q b c : ℕ} {f : ℕ → ℕ}
     (hk : 1000000 ≤ k) (seg : Segment k n a x r) (g : ClassGrid n a x q b c f)
-    (hqs : q ≤ 2^s) (hs : s ≤ 1000*k) (hdeep : 20000*k+3*(r+3*s) ≤ 2*Nat.log 2 n) :
-    SieveData k n (r+3*s) ((Ioc b (b+x)).image f) (classVolume x q) := by
+    (hqs : q ≤ 2^(1000*k)) :
+    SieveData k n r ((Ioc b (b+x)).image f) (classVolume x q) := by
   let I := (Ioc b (b+x)).image f
   have hI : I ⊆ Ioc (n^2) (n^2+2*n) := by
     intro m hm
@@ -128,6 +128,7 @@ private theorem class_data {k n a x r q s b c : ℕ} {f : ℕ → ℕ}
     obtain ⟨hl,hh⟩ := mem_Ioc.mp (g.points _ hu)
     exact mem_Ioc.mpr ⟨seg.left.trans_lt hl,hh.trans g.right⟩
   have hvol := classVolume_ge x g.pos
+  have hdeep := seg.deep
   refine ⟨hdeep,(Nat.cast_nonneg _).trans hvol,?_⟩
   intro l hlow hhigh
   let z := 2^(l*k)
@@ -136,7 +137,7 @@ private theorem class_data {k n a x r q s b c : ℕ} {f : ℕ → ℕ}
   let M := classVolume x q*density (through z)
   have hlo : 1000*k ≤ l*k := Nat.mul_le_mul_right k hlow
   have hhi : l*k ≤ 4500*k := Nat.mul_le_mul_right k hhigh
-  have hqz : q ≤ z := hqs.trans (Nat.pow_le_pow_right (by decide) (hs.trans hlo))
+  have hqz : q ≤ z := hqs.trans (Nat.pow_le_pow_right (by decide) hlo)
   have hz : z ≤ 2^(2*Nat.log 2 n) := Nat.pow_le_pow_right (by decide) (by omega)
   have hMass : (x:ℚ)*density S = M := class_mass x g.pos hqz
   have hmain : (x:ℚ)*density (through z) ≤ M :=
@@ -191,11 +192,9 @@ private theorem class_data {k n a x r q s b c : ℕ} {f : ℕ → ℕ}
     unfold X
     ring
   rw [he]
-  have hadm' : admissible (Nat.log 2 n) (k+r+3*s) u (v*k) := by
-    rwa [Nat.add_assoc]
   have hr := ap_divisor_remainder (k:=k) (w:=w) (by omega)
-    seg.pos seg.left g.right seg.width g.pos hqs (by omega)
-    g.rep g.gap g.lift g.align seg.top hadm' (P:=P) (fun p hp => by
+    seg.pos seg.left g.right seg.width g.pos g.rep g.gap g.lift
+    g.align seg.top hadm (P:=P) (fun p hp => by
     obtain ⟨hp,hl,hp',_⟩ := hw p hp
     exact ⟨hp.one_lt,hp',hp.coprime_iff_not_dvd.mpr fun hd =>
       (not_le_of_gt (hqz.trans_lt hl)) (Nat.le_of_dvd g.pos hd)⟩)
@@ -207,26 +206,33 @@ private theorem class_data {k n a x r q s b c : ℕ} {f : ℕ → ℕ}
 
 /-- The arithmetic and analytic sides of one progression use the same
 translated sample. Its volume is xq/φ(q) rather than x. -/
-theorem progression_data {k n a x r q s u : ℕ} (hk : 1000000 ≤ k)
+theorem progression_data {k n a x r q u : ℕ} (hk : 1000000 ≤ k)
     (ha : n^2 ≤ a) (hb : a+x*q ≤ n^2+2*n) (hq : 0 < q) (hu : Nat.Coprime u q)
-    (hx : n ≤ x*2^r) (hqs : q ≤ 2^s) (hs : s ≤ 1000*k)
-    (hdeep : 20000*k+3*(r+3*s) ≤ 2*Nat.log 2 n) (ht : Nat.log 2 n ≤ 10700*k) :
+    (hx : n ≤ x*2^r) (hdeep : 20000*k+3*r ≤ 2*Nat.log 2 n) (ht : Nat.log 2 n ≤ 11000*k) :
     ∃ I : Finset ℕ, I ⊆ Ioc a (a+x*q) ∧ (∀ m ∈ I, m ≡ u [MOD q]) ∧
-      SieveData k n (r+3*s) I (classVolume x q) := by
+      SieveData k n r I (classVolume x q) := by
   have hn : 0 < n := by
     by_contra! h
     rw [show n=0 by omega,Nat.log_zero_right] at hdeep
     omega
+  have hqs : q ≤ 2^(1000*k) := by
+    have hx' : 0 < x := Nat.pos_of_mul_pos_right (hn.trans_le hx)
+    apply Nat.le_of_mul_le_mul_left _ hx'
+    calc
+      _ ≤ 2*n := by omega
+      _ ≤ 2*(x*2^r) := Nat.mul_le_mul_left _ hx
+      _ = x*2^(r+1) := by rw [pow_succ]; ring
+      _ ≤ _ := Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide) (by omega))
   have hqa : q ≤ a := by
     refine hqs.trans ((Nat.pow_le_of_le_log hn.ne' (by omega)).trans ?_)
     exact (Nat.le_self_pow (by decide : 2 ≠ 0) n).trans ha
   have hseg : Segment k n a x r := ⟨hn,ha,
-    (Nat.add_le_add_left (Nat.le_mul_of_pos_right x hq) a).trans hb,hx,by omega,ht⟩
+    (Nat.add_le_add_left (Nat.le_mul_of_pos_right x hq) a).trans hb,hx,hdeep,ht⟩
   obtain ⟨c,b,f,hc,hgap,hlift,hdiv,hinj,hf⟩ :=
     progression_grid x u (2^(2*Nat.log 2 n)) hq hqa hu
   have g : ClassGrid n a x q b c f := ⟨hq,hb,hc,hgap,hlift,hdiv,hinj,
     fun j hj => (hf j hj).1,fun j hj => (hf j hj).2.2⟩
-  refine ⟨_,?_,?_,class_data hk hseg g hqs hs hdeep⟩
+  refine ⟨_,?_,?_,class_data hk hseg g hqs⟩
   · intro m hm
     obtain ⟨j,hj,rfl⟩ := mem_image.mp hm
     exact (hf j hj).1

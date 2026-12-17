@@ -48,7 +48,7 @@ theorem square_loss_on {k n l a x r : ℕ} (hlow : 1000 ≤ l) (hhigh : l ≤ 45
   have hkl : 1000*k ≤ l*k := Nat.mul_le_mul_right k hlow
   have hk₂ : l*k ≤ 4500*k := Nat.mul_le_mul_right k hhigh
   have hl : 1000000000 ≤ l*k := (Nat.mul_le_mul_left 1000 hk).trans hkl
-  have hr : r ≤ 500*k := by have := seg.deep; have := seg.top; omega
+  have hr : r ≤ 700*k := by have := seg.deep; have := seg.top; omega
   have hcube : (2^(k+r))^3 ≤ n := by
     rw [← Nat.pow_mul]
     exact (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega)).trans seg.low

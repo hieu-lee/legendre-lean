@@ -67,13 +67,11 @@ private theorem frequency {n t R p : ℕ} (ht : 2000000 ≤ t) (hn : 2^t ≤ n)
 between different labels. For self-intersection keep the least factor. -/
 def shared (n m : ℕ) := m.primeFactors.filter (fun p => p ≤ 2*n ∨ p = m.minFac)
 
-private theorem small_shared {n m : ℕ} (ht : 10000 ≤ Nat.log 2 n)
-    (hm : m ∈ good n) : (shared n m).card ≤ 1 := by
-  have hn := (Nat.log_pos_iff.mp (by omega : 0 < Nat.log 2 n)).1
+private theorem small_shared {n m K : ℕ} (ht : effective ≤ Nat.log 2 n)
+    (hk : Strip.Allowed K) (hm : m ∈ good n K) : (shared n m).card ≤ 1 := by
+  have hn := (Nat.log_pos_iff.mp (lt_of_lt_of_le (by decide : 0 < effective) ht)).1
   have hn0 : 0 < n := by omega
-  have hc : 2 ≤ Strip.radius n (2*n) := by
-    rw [Strip.full_radius hn0]
-    exact Nat.le_self_pow (by omega) _
+  have hc := Strip.radius_two ht hk
   refine (card_le_card (show shared n m ⊆ {m.minFac} from ?_)).trans (card_singleton _).le
   intro p hp
   obtain ⟨hpri,hsmall⟩ := mem_filter.mp hp
@@ -159,13 +157,13 @@ theorem coprime_packet {n t R r : ℕ} (ht : 2000000 ≤ t) (hn : 2^t ≤ n)
 open WeightedLabels
 
 /-- Squarefree P₂ labels with the raised least-factor floor n^(a/b). -/
-def highFloor (n a b : ℕ) := (good n).filter (fun m => n^a < m.minFac^b)
+def highFloor (n a b : ℕ) (K : ℕ := 10000) := (good n K).filter (fun m => n^a < m.minFac^b)
 
 /-- Extract a coprime subfamily from any lower bound at a rational
-least-factor exponent at most 4/9. Taking the least possible integer
+least-factor exponent at most 89/200. Taking the least possible integer
 threshold avoids rounding down to a power of two. -/
-theorem packet_of_count {n a b c d : ℕ} {A : Finset ℕ} (heff : effective ≤ Nat.log 2 n)
-    (ha : 0 < a) (hb : 9*a ≤ 4*b) (hd : 0 < d) (hA : A ⊆ highFloor n a b)
+theorem packet_of_count {n a b c d K : ℕ} {A : Finset ℕ} (heff : effective ≤ Nat.log 2 n)
+    (hk : Strip.Allowed K) (ha : 0 < a) (hb : 200*a ≤ 89*b) (hd : 0 < d) (hA : A ⊆ highFloor n a b K)
     (hcount : d*n ≤ c * Nat.log 2 n * A.card) :
     ∃ B ⊆ A, (B : Set ℕ).Pairwise Nat.Coprime ∧ d^b*n^a < (11*c*B.card)^b := by
   let t := Nat.log 2 n
@@ -175,7 +173,7 @@ theorem packet_of_count {n a b c d : ℕ} {A : Finset ℕ} (heff : effective ≤
   have ht : 2000000 ≤ t := le_trans (by decide) heff
   have ht' : 2^t ≤ n := Nat.pow_log_le_self _ hn0.ne'
   have hexp : a*(t+1) ≤ b*u := by
-    have hu : 4*(t+1) ≤ 9*u := by unfold u; omega
+    have hu : 89*(t+1) ≤ 200*u := by unfold u; omega
     linarith only [Nat.mul_le_mul_right (t+1) hb,Nat.mul_le_mul_left b hu]
   have hlarge : n^a < (2^u)^b := by
     refine (Nat.pow_lt_pow_left (Nat.lt_pow_succ_log_self (by decide : 1 < 2) n)
@@ -191,7 +189,7 @@ theorem packet_of_count {n a b c d : ℕ} {A : Finset ℕ} (heff : effective ≤
     intro m hm
     obtain ⟨hg,hm⟩ := mem_filter.mp (hA hm)
     obtain ⟨hi,_,_,hr',_⟩ := mem_filter.mp hg
-    refine ⟨hi,?_,Nat.find_min' hr hm,small_shared (le_trans (by decide) heff) hg⟩
+    refine ⟨hi,?_,Nat.find_min' hr hm,small_shared heff hk hg⟩
     refine (Nat.pow_lt_pow_left hr' (by decide : 2 ≠ 0)).trans_le ?_
     rw [←pow_mul]
     exact Nat.pow_le_pow_right (Nat.minFac_pos m) (by decide))
@@ -204,17 +202,17 @@ theorem packet_of_count {n a b c d : ℕ} {A : Finset ℕ} (heff : effective ≤
   exact Nat.mul_lt_mul_of_pos_left (Nat.find_spec hr) (Nat.pow_pos hd)
 
 /-- A second weighting schedule gives a higher least-factor floor
-at the cost of a smaller count. For example (3,7,0,71) and
-(13,30,47,1702) meet these integer constraints. -/
-theorem high_coprime_P2 (i b j c : ℕ) (hcut : HighCut i b j)
-    (hpay : 757800000+220600*j*c ≤ 10813600*c)
+at the cost of a smaller count. At K=10000, the parameters
+(13,30,47,29) and (4,9,158,739) meet these integer constraints. -/
+theorem high_coprime_P2 (i b j c K : ℕ) (hcut : HighCut i b j) (hk : Strip.Allowed K)
+    (hpay : 3789000*K + 1141*j*c*K + 178083000*c ≤ 203220*c*K)
     (n : ℕ) (hn : effective ≤ Nat.log 2 n) :
-    2*n ≤ c * Nat.log 2 n * (highFloor n i b).card ∧
-    ∃ B ⊆ highFloor n i b, (B : Set ℕ).Pairwise Nat.Coprime ∧
+    2*n ≤ c * Nat.log 2 n * (highFloor n i b K).card ∧
+    ∃ B ⊆ highFloor n i b K, (B : Set ℕ).Pairwise Nat.Coprime ∧
       2^b*n^i < (11*c*B.card)^b := by
-  have h := high_separated_P2 i b j c hcut hpay (n:=n) (a:=n^2) (x:=2*n)
+  have h := high_separated_P2 i b j c K hcut hk hpay (n:=n) (a:=n^2) (x:=2*n)
     hn le_rfl le_rfl (by omega)
-  have hc : 2*n ≤ c * Nat.log 2 n * (highFloor n i b).card := by
+  have hc : 2*n ≤ c * Nat.log 2 n * (highFloor n i b K).card := by
     refine h.trans (Nat.mul_le_mul_left _ (card_le_card ?_))
     intro m hm
     obtain ⟨hg,hs⟩ := mem_filter.mp hm
@@ -225,8 +223,8 @@ theorem high_coprime_P2 (i b j c : ℕ) (hcut : HighCut i b j)
     · apply (Nat.pow_lt_pow_iff_left hcut.1.ne').mp
       rw [←pow_mul]
       exact hr.trans_le (Nat.pow_le_pow_right (Nat.minFac_pos m) hcut.2.1)
-  have hu : 9*i ≤ 4*b := by
+  have hu : 200*i ≤ 89*b := by
     linarith only [hcut.2.2.2,Nat.mul_le_mul_right b hcut.2.2.1,Nat.zero_le b]
-  exact ⟨hc,packet_of_count hn hcut.1 hu (by decide) (Finset.Subset.refl _) hc⟩
+  exact ⟨hc,packet_of_count hn hk hcut.1 hu (by decide) (Finset.Subset.refl _) hc⟩
 
 end Legendre.Two

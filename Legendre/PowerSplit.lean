@@ -269,6 +269,6 @@ theorem power_split {a b d e f g : ℕ} (h : b ≤ 3*a) (hf : 0 < f)
     have hm := masks (a:=a) (d:=d) heff ha hb (by omega) hd
     apply Nat.le_of_mul_le_mul_left _ (show 0 < 21*b*e*10000*t by positivity)
     linarith only [Nat.mul_le_mul_left (3*b*e*10000*g) hm,Nat.mul_le_mul_left n hprice]
-  exact ⟨hcount,packet_of_count heff ha hs' hf (filter_subset _ _) hcount⟩
+  exact ⟨hcount,packet_of_count (K:=10000) heff (by decide) ha (by omega) hf (filter_subset _ _) hcount⟩
 
 end Legendre.Two

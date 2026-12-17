@@ -61,7 +61,7 @@ at least `2n/(7t)`.
 [ShortTwo](../Legendre/ShortTwo.lean) give separate density and
 least-prime-factor tradeoffs, uniform in the starting point. Each row
 describes a **single** family with both guarantees. The first four
-require `t ≥ 11·10⁹`; the other four require only `t ≥ 10¹⁰`.
+require `t ≥ 11·10⁹`; the remaining rows require only `t ≥ 10¹⁰`.
 
 | Width at least | Count at least | Every prime factor exceeds |
 | --- | --- | --- |
@@ -69,10 +69,11 @@ require `t ≥ 11·10⁹`; the other four require only `t ≥ 10¹⁰`.
 | `n^(31/32)` | `x/(12t)` | `n^(20/63)` |
 | `n^(59/60)` | `x/(6t)` | `n^(13/40)` |
 | `n^(99/100)` | `x/(5t)` | `n^(20/61)` |
-| `n` | `x/(52t)` | `n^(3/7)` |
-| `n` | `x/(179t)` | `n^(13/30)` |
-| `n` | `x/(662t)` | `n^(10/23)` |
-| `n` | `x/(18000t)` | `n^(37/85)` |
+| `n` | `x/(19t)` | `n^(3/7)` |
+| `n` | `x/(26t)` | `n^(13/30)` |
+| `n` | `x/(29t)` | `n^(10/23)` |
+| `n` | `x/(30t)` | `n^(37/85)` |
+| `n` | `x/(166t)` | `n^(444500/1000001)` (above `n^(4/9)`) |
 
 #### Discrepancy on a segment
 
@@ -87,7 +88,7 @@ The extra input compared with the translated sieve is a bound for
 The absolute values are **outside** the sum over labels. This permits a
 cofactor-divisor level exceeding the length of one quotient interval.
 Choose integers `r ≥ 0` and `k ≥ 800` so that `n ≤ x·2^r`,
-`20000k + 3r ≤ 2t` and `t ≤ 10700k`. Put `m = k+r`. The bound applies if
+`20000k + 3r ≤ 2t` and `t ≤ 11000k`. Put `m = k+r`. The bound applies if
 `3u + 4v + 6m + 2 ≤ 4t` and `u + m ≤ t+1`, possibly after interchanging
 `u` and `v`. The sieve uses `k ≥ 10⁶`.
 
@@ -111,15 +112,16 @@ Choose integers `r ≥ 0` and `k ≥ 800` so that `n ≤ x·2^r`,
    differs from its order-`H` counterpart by coefficients bounded by
    `1/H`. Differentiating the latter cancels its harmonic denominator.
    Thus the low-frequency contribution is proportional to the interval
-   width `Y−X`. For `1 ≤ H ≤ F`, `F² ≤ VH`, `UV²F² ≤ X` and
-   `YF⁶ ≤ U³V²`, the resulting discrepancy is at most
+   width `Y−X`. For `1 ≤ H ≤ F`, `F² ≤ VH`, `4UV²F² ≤ X`,
+   `64YqF⁶ ≤ U³V²` and `256q²F⁴ ≤ U`, where `q = 1` for ordinary
+   intervals and `q` is the modulus for progressions, the discrepancy is at most
    `1024(UV/H + (Y−X)H/F) H_F²`. It suffices to control two frequency
    sums, of lengths `H` and `F`; the former requirement `F² ≤ V`
    for every prefix is unnecessary.
    [Dyadic](../Legendre/Dyadic.lean) takes `U = 2^i`, `V = 2^j`,
-   `q = ⌊k/3⌋−1`, `H = 2^max(0,i+j+q+r−t)` and `F = 2^q H` on
+   `g = ⌊k/3⌋−1`, `H = 2^max(0,i+j+g+r−t)` and `F = 2^g H` on
    the oscillatory boxes. The two error terms are then each at most
-   `x/2^q` before the common factor. Summing the boxes gives the stated
+   `x/2^g` before the common factor. Summing the boxes gives the stated
    remainder.
 3. [DivisorSieve](../Legendre/DivisorSieve.lean) carries the aggregate
    error through the signed sieve. At each split, the two children use
@@ -133,7 +135,8 @@ For `x ≥ n`, use `r = 0` and `k = ⌊t/10000⌋`. Shorter intervals use
 count and the cost of removing additional prime factors. Write
 `V(l) = ∏_{p ≤ 2^l} (1−1/p)` over primes, and `M = x V(zk)`.
 [Buchstab](../Legendre/Buchstab.lean) raises the cutoff from
-`2^(yk)` to `2^(zk)` in 70 steps. For each newly excluded set of primes
+`2^(yk)` to `2^(zk)` in 150 steps for the high cutoff and 70 steps
+for the two other cutoffs. For each newly excluded set of primes
 with reciprocal sum `s`, the old Euler product is at least `1+s+s²/2`
 times the new one.
 
@@ -145,7 +148,7 @@ The following bounds hold for the same squarefree candidates in each row.
 | Initial y | Final z | b | Count at least | Total charge at most |
 | ---: | ---: | ---: | ---: | ---: |
 | 1843 | 3334 | 9998 | `0.95071 M` | `0.82579 bk M` |
-| 1909 | 4287 | 9000 | `0.75130 M` | `0.57623 bk M` |
+| 1830 | 4287 | 9000 | `0.75617 M` | `0.56555 bk M` |
 | 1784 | 2501 | 9998 | `0.99625 M` | `0.83554 bk M` |
 
 Every candidate with three or more prime factors costs at least
@@ -153,29 +156,41 @@ Every candidate with three or more prime factors costs at least
 `9992k`, `6999.98k` and `9992k`, respectively. For smaller widths the
 exact debit is handled by `short_profile` and `class_profile`.
 
+The last 44 prices of the second row use
+[Switched](../Legendre/Switched.lean). Moving the large prime onto the
+divisor side leaves a shorter prime coordinate available to average.
+Each combined divisor can be charged at most once per prime dividing it.
+This gives the improved upper price `0.56555` for ordinary segments;
+the general sample estimate retains the price `0.57623`.
+
 [ShortTwo](../Legendre/ShortTwo.lean) raises the second cutoff from
-`4287k` to `(4287+j)k` for `0 ≤ j ≤ 66`. A divisor in this range
-already pays `9000k − ⌊log₂ p⌋`. A surcharge of `0.541 ⌊log₂ p⌋`
+`4287k` to `(4287+j)k` for `0 ≤ j ≤ 158`. A divisor in this range
+already pays `9000k − ⌊log₂ p⌋`. A surcharge of `0.551 ⌊log₂ p⌋`
 brings it to at least `6999.98k`. The aggregate estimate
-`incidence_cost` uses `u ≤ 4353k`, `v = 7527k` and profile index 561.
-Its multiplier is at most `2.037`. Subtraction and the Euler-product
-lower bound give the rate `(73013−1103j)x/(3789000t)`.
+`incidence_cost` uses `u ≤ 4445k`, `v = 7404k` and profile index 552.
+Its multiplier is at most `2.070`. Subtraction and the Euler-product
+lower bound give the rate `(203220−1141j)x/(3789000t)`.
 The selected exponent `i/b` must satisfy `1/3 ≤ i/b ≤ 100(4287+j)/1000001`.
-The four length-`n` rows above use `j = 0,47,61,66`, respectively.
+The five length-`n` rows above use `j = 0,47,61,66,158`, respectively.
 
 #### Central divisors and forbidden factors
 
-For `x ≥ n`, set `Cₓ = 2^⌊xt/(20000n)⌋`.
-[Separation](../Legendre/Separation.lean) removes all candidates with
-an integer divisor in `(n/Cₓ,Cₓn]`. This costs at most `x/(200t)`
-labels, or at most `M/425` for the first row. The count `2x/(7t)`
-already includes this exclusion.
-The second row retains at least `x/(71t)` above the `n^(3/7)` floor or
-`x/(1702t)` above the `n^(13/30)` floor with this exclusion
-(`high_separated_P2`). The third row loses at most `M/630` to this
-exclusion. It leaves at least `x/(2t)` squarefree P₂s whose prime
-factors exceed `n^(1/4)`, by [Quarter](../Legendre/Quarter.lean).
-This gives `n/t` such integers in the full window.
+For `x ≥ n`, choose `10000 ≤ K ≤ 50000000` and set
+`Cₓ = 2^⌊xt/(2Kn)⌋`. [Separation](../Legendre/Separation.lean)
+removes candidates with an integer divisor in `(n/Cₓ,Cₓn]`.
+The loss is at most `47x/(Kt)`. The first and third rows of the price
+table use `K = 10000`: the cost is at most `M/425` and `M/630`,
+respectively. The first count `2x/(7t)` already includes this exclusion;
+the third leaves at least `x/(2t)` squarefree P₂s whose prime factors
+exceed `n^(1/4)`, by [Quarter](../Legendre/Quarter.lean).
+
+For the second row, `high_separated_P2` gives `x/(ct)` for any
+`c` satisfying `3789000 K + 1141 j c K + 178083000 c ≤ 203220 c K`.
+Taking `K = 10000` gives `c = 21,29,739` for floors `3/7,13/30,4/9`
+respectively. With `K = 2000000`, `c = 166` works at the `4/9` floor
+and even at `444500/1000001`. Hence the full window contains at least
+`n/(83t)` labels above either floor, avoiding every divisor in
+`(n/D,Dn]` with `D = 2^⌊t/2000000⌋`.
 
 A central divisor forces a factorization `n² < dq ≤ n²+2n` with
 `n/Cₓ < d ≤ n`. The two factors inherit the candidate's roughness.
@@ -186,7 +201,7 @@ divisor errors and [HyperbolaStrip](../Legendre/HyperbolaStrip.lean)
 estimates joint divisibility counts. The resulting
 [dyadic bounds](../Legendre/HyperbolaCount.lean) are combined by the
 [staircase estimate](../Legendre/StairWindow.lean) and summed over the
-[central band](../Legendre/Band.lean). In the full window
+[central band](../Legendre/Band.lean). For `K = 10000` in the full window
 `C = C₂ₙ = 2^⌊t/10000⌋` satisfies `C^10001 > n`.
 
 For three finite prime families `P,Q,R`, let
@@ -223,28 +238,31 @@ candidates lost when we select one and delete all others sharing that
 factor. [Coprime](../Legendre/Coprime.lean) combines this estimate with
 the higher least-factor floor.
 
-The high-roughness schedule separately yields more than
-`2n^(3/7)/781` pairwise coprime candidates above the `n^(3/7)`
-least-factor threshold, or more than `n^(13/30)/9361` above
-`n^(13/30)` (`high_coprime_P2`).
+For a high floor `n^(i/b)` and parameters as in `high_separated_P2`,
+`high_coprime_P2` gives more than `2n^(i/b)/(11c)` pairwise coprime
+labels. Examples are `2n^(13/30)/319` at `K = 10000` and
+`n^(4/9)/913` at `K = 2000000`.
 
 #### Prime-rich quotient intervals
 
-[PrimeClusters](../Legendre/PrimeClusters.lean) turns the last bound
-into a statement about actual primes. Either there are at least
-`n/(1800t)` primes between the squares, or more than
-`n^(13/30)/39600` distinct primes `p` with `n^(13/30) < p ≤ n/C`
-index disjoint intervals `(X, Y]` with
-`X = ⌊n²/p⌋`, `Y = ⌊(n²+2n)/p⌋` and `H = ⌊n/p⌋`. Each has
-at least `H/(4800t)` primes, `Y−X ≤ 3H`, and `C ≤ H < X^(17/47)`.
-Successive quotient intervals have an endpoint gap at least `C(C−2)`.
+[PrimeClusters](../Legendre/PrimeClusters.lean) uses the same schedule
+for `i/b ≥ 13/30`. Put `C = 2^⌊t/K⌋`. Either at least `n/(ct)` primes
+lie between the squares, or more than `n^(i/b)/(22c)` distinct primes
+`p` with `n^(i/b) < p ≤ n/C` index disjoint intervals `(X, Y]`, where
+`X = ⌊n²/p⌋`, `Y = ⌊(n²+2n)/p⌋` and `H = ⌊n/p⌋`. Each interval
+contains at least `H/(2ct)` primes and has `Y−X ≤ 2H+2` and
+`C ≤ H < X^((b−i)/(2b−i))`. The gap between intervals is at least
+`2C(C−1)`. For `(i,b,j,c,K) = (4,9,158,166,2000000)` this gives
+at least `n/(166t)` primes or more than `n^(4/9)/3652` disjoint
+intervals with `H^14 < X^5` and at least `H/(332t)` primes each.
 
 Indeed, write each surviving composite as `pq` with `p` the least
-prime factor. The reciprocal sum of the possible `p` is at most
-`4/3`, so sparse quotient intervals account for at most `n/(3600t)`
-labels. A pairwise coprime selection among labels from the remaining
-intervals gives distinct `p`. The gap follows from `Cp ≤ n` for
-each such index. This dichotomy does not select the prime alternative.
+prime factor. Three logarithmic ranges bound the reciprocal sum of
+the sparse indices by `1`, so their quotient intervals account for at
+most `n/(2ct)` labels. A pairwise coprime selection among labels from
+the remaining intervals gives distinct `p`. The gap uses `Cp ≤ n`
+and the spacing of distinct prime indices. This dichotomy does not
+select the prime alternative.
 
 #### Arbitrary dyadic exclusions and factor separation
 
@@ -305,7 +323,7 @@ theorem. No external analytic result is imported as an assumption.
 ### Subintervals and reduced residue classes
 
 The quantitative entry points are
-[`Legendre.Two.short_squarefree_P2_mod`](../Legendre/ClassTwo.lean),
+[`Legendre.Two.class_squarefree_P2`](../Legendre/ClassTwo.lean),
 [`Legendre.Richert.short_squarefree_P3_mod`](../Legendre/Richert.lean),
 [`Legendre.Unbalanced.large_factor_P3_mod`](../Legendre/Unbalanced.lean),
 [`Legendre.Unbalanced.sparse_factor_P3_mod`](../Legendre/Unbalanced.lean)
@@ -355,14 +373,15 @@ The upper endpoint is strictly below `(n + 1)²`. The P₂ progression theorem u
 
 ### P₂ counts in every reduced class
 
-[ClassTwo](../Legendre/ClassTwo.lean) gives a count of at least
-`xq / (111 t φ(q))` squarefree P₂s, each with all prime factors
-exceeding `n^(5/16)`. Here φ is Euler's totient. A sufficient condition
-is `x^100 ≥ n^99`. The more general condition
-`n^24 q^75 ≤ (8x)^25` allows fewer positions for small moduli. With
-`q = 1` this gives the first row of the segment table above.
-For every `q^100 ≤ n`, the full square window contains at least
-`n / (56 t φ(q))` such labels in each reduced residue.
+[ClassTwo](../Legendre/ClassTwo.lean) applies when `n^24 ≤ (8x)^25`.
+No additional factor involving the modulus enters this test. Write
+`φ` for Euler's totient. For the full square window, `q^25 ≤ n`
+suffices. The two alternatives give separate lower counts:
+
+| Every prime factor exceeds | Segment | Full window |
+| --- | --- | --- |
+| `n^(5/16)` | `xq / (111 t φ(q))` | `n / (56 t φ(q))` |
+| `n^(47/200)` | `14xq / (111 t φ(q))` | `n / (4 t φ(q))` |
 
 1. [Progression transport](../Legendre/AdaptiveClass.lean) chooses
    the last class representative `c ≤ a` and an index `b` with
@@ -376,9 +395,13 @@ For every `q^100 ≤ n`, the full square window contains at least
 3. [APDiscrepancy](../Legendre/APDiscrepancy.lean) expresses the two
    fractional parts for a label `p` and divisor `d` using endpoints
    `c/q` and `c/q+x`, plus the same shift depending on `pd mod q`.
-   Grouping one coordinate by residue leaves a shift in the other,
-   which the bilinear estimate absorbs. With `n ≤ x 2^r` and
-   `q ≤ 2^s`, the shift adds `3s` to the width debit `r`.
+   After Cauchy–Schwarz, [Periodic](../Legendre/Periodic.lean) completes
+   the resulting periodic weight by finite Fourier inversion. Parseval
+   bounds the total coefficient norm by `√q`, while the zero mode costs
+   at most one. For nonzero modes [PeriodicBand](../Legendre/PeriodicBand.lean)
+   uses a reciprocal phase with a linear twist, saving the necessary
+   `√q` in the individual estimate. Since `xq ≤ 2n` and `n ≤ x·2^r`
+   already imply `q ≤ 2^(r+1)`, the distribution level is unchanged.
 4. The resulting sample meets the same [shell estimates](../Legendre/Buchstab.lean)
    as an ordinary segment. The ordinary weighted P₂ schedule then
    applies without changing its prices. The direct full-window
