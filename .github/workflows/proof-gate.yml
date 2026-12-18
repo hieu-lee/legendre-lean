@@ -27,16 +27,25 @@ concurrency:
 jobs:
   rh-deps:
     # grh-lean imports all of Mathlib in every file, so a build from scratch
-    # takes hours. Pull requests restore the cache saved on master; a run that
-    # misses it builds the dependencies itself. A timed-out build saves its
-    # progress and the next run resumes from it.
+    # takes hours. Pull requests restore the cache saved on master. Caches are
+    # scoped to their branch, so master cannot see one a pull request saved;
+    # a run that misses the cache downloads the newest rh-deps artifact built
+    # in its own history with the same toolchain and manifest instead.
+    # Only then does it build the dependencies itself. A timed-out build
+    # saves its progress and the next run resumes from it.
     name: Build pinned RH dependencies
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Read rh-deps artifacts published by other runs.
+      actions: read
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          # The artifact fallback below checks ancestry.
+          fetch-depth: 0
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
         with:
           build: false
@@ -51,6 +60,52 @@ jobs:
           path: ${{ env.RH_DEPS }}
           key: rh-deps-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
           restore-keys: rh-deps-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-partial-
+      - name: Find a published dependency build
+        id: artifact
+        if: steps.restore.outputs.cache-hit != 'true'
+        # The artifact only saves time, so failing to find one is not an error.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          toolchain=$(git hash-object lean-toolchain)
+          manifest=$(git hash-object lake-manifest.json)
+          # Lake trusts the .olean files it restores without rechecking their
+          # proofs. Accept only artifacts built in this repository, never in a
+          # fork, at a commit in the history of this run's commit, so the
+          # trust boundary stays write access to this repository.
+          candidates=$(gh api "repos/$REPO/actions/artifacts?name=rh-deps&per_page=100" --jq '
+            .artifacts[]
+            | select((.expired | not) and .workflow_run.head_repository_id == .workflow_run.repository_id)
+            | "\(.workflow_run.id) \(.workflow_run.head_sha)"')
+          while read -r run sha; do
+            [ -n "$sha" ] && git merge-base --is-ancestor "$sha" HEAD 2>/dev/null || continue
+            if [ "$(git rev-parse "$sha:lean-toolchain")" = "$toolchain" ] &&
+               [ "$(git rev-parse "$sha:lake-manifest.json")" = "$manifest" ]; then
+              echo "Using the rh-deps artifact of run $run"
+              echo "run-id=$run" >> "$GITHUB_OUTPUT"
+              break
+            fi
+          done <<< "$candidates"
+      - name: Download the published dependency build
+        id: download
+        if: steps.artifact.outputs.run-id != ''
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: rh-deps
+          path: ${{ runner.temp }}/rh-deps
+          run-id: ${{ steps.artifact.outputs.run-id }}
+          github-token: ${{ github.token }}
+      - name: Replace any partial build with the published one
+        if: steps.download.outcome == 'success'
+        run: |
+          for dir in GRH/grh-compact/.lake/build SchoenfeldRH/.lake/build; do
+            rm -rf ".lake/packages/$dir"
+            mkdir -p "$(dirname ".lake/packages/$dir")"
+            mv "$RUNNER_TEMP/rh-deps/$dir" ".lake/packages/$dir"
+          done
       - name: Fetch the full Mathlib cache
         run: lake exe cache get
       - name: Build grh-lean and schoenfeld-rh-lean
