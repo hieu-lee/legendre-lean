@@ -207,6 +207,11 @@ results about windows yet.
   [legendre-almost-primes](third_party/legendre-almost-primes/README.md)
   (Apache-2.0). `Legendre.P2.Greaves.exists_in_window` turns a positive
   weighted sum over a window into an integer with at most two prime factors.
+  Original modules sum floor errors over translates of one interval
+  (`Legendre.P2.Shifts.shift_error`, `shifts_euler`,
+  `Legendre.P2.Selberg.shift_selberg`), write the summed Greaves weight as
+  sifted counts (`Legendre.P2.Greaves.sum_hstar`), and turn a positive sum over
+  translates in a square window into a P₂ (`exists_of_shifts`).
 
 ### Stronger counts and exclusions at larger indices
 

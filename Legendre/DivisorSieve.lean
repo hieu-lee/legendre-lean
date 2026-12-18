@@ -50,7 +50,8 @@ private theorem labels_union (D d : ℕ) (S : Finset ℕ) {p : ℕ} (hp : p.Prim
     · exact mem_insert_of_mem (h (List.mem_toFinset.mpr ((Nat.mem_primeFactorsList
         (Nat.ne_of_gt hl)).mpr ⟨hprime,hq⟩)))
 
-private theorem separate (D : ℕ) (R : ℕ → ℚ) (d : ℕ) {S : Finset ℕ}
+/-- The children of a split use disjoint labels, so their expenses add up. -/
+theorem expense_separate (D : ℕ) (R : ℕ → ℚ) (d : ℕ) {S : Finset ℕ}
     {p : ℕ} (hp : p.Prime) (hf : p ∉ S) :
     expense D R d S + expense D R (d*p) S ≤ expense D R d (insert p S) := by
   have he : expense D R (d*p) S =
@@ -81,7 +82,7 @@ def bundle (a x : ℕ) (P : Finset ℕ) (w : ℕ → ℚ) (D : ℕ)
     rw [← mul_add,← Nat.cast_add,← mul_assoc r d p,
       ← Nat.div_div_eq_div_mul _ (r*d) p,← Nat.div_div_eq_div_mul _ (r*d) p,
       sift_insert hS hp hf]
-  separate d _ _ _ hp hf := separate _ _ d hp hf
+  separate d _ _ _ hp hf := expense_separate _ _ d hp hf
 
 /-- One interval, with the floor errors of the divisors up to D as loss. -/
 def window (a b D : ℕ) (x : ℚ) (hx : 0 ≤ x) : Family where
@@ -95,6 +96,6 @@ def window (a b D : ℕ) (x : ℚ) (hx : 0 ≤ x) : Family where
   split d _ hp _ hq hf := by
     rw [← Nat.div_div_eq_div_mul,← Nat.div_div_eq_div_mul]
     exact_mod_cast sift_insert hp hq hf (a/d) (b/d)
-  separate d _ _ _ hp hf := separate _ _ d hp hf
+  separate d _ _ _ hp hf := expense_separate _ _ d hp hf
 
 end Legendre.LinearSieve
