@@ -11,13 +11,16 @@ whose primes lie below a cut c ≤ m(q), where m(q) = `P.cut q`
 (`charge_le_square`, the joint lemma of the Greaves weights):
 
 * the square summed over the multiples of q in the translates is
-  S·(b − a)/(q·G) up to Σ |λ_{d₁} λ_{d₂}|·q·[d₁, d₂]/4 (`outer_square`);
+  S·(b − a)/(q·G) plus Σ λ_{d₁} λ_{d₂} times the summed floor error for the
+  modulus q·[d₁, d₂] (`outer_square_sub`), so at most
+  Σ |λ_{d₁} λ_{d₂}|·q·[d₁, d₂]/4 away (`outer_square`);
 * each marked prime p < c that the square underpays costs
   [w(p) − K(1 + λ_p)²]₊ times the summed count of the cofactors of q·p free
   of the primes below q (`outer_charge`). Marked primes in [c, m(q)) cost
   nothing, since λ_p = 0 there and w(p) < C_q.
 
-Here λ_p = −(p/G) Σ_{k ∈ D, p ∣ k} 1/φ(k) (`weight_prime`).
+Here λ_d = μ(d)·d/G · Σ_{k ∈ D, d ∣ k} 1/φ(k) (`weight_eq`), so
+λ_p = −(p/G) Σ_{k ∈ D, p ∣ k} 1/φ(k) (`weight_prime`).
 -/
 
 open Finset ArithmeticFunction
@@ -38,21 +41,28 @@ theorem sum_divisors_weight (D : Finset ℕ) (hclosed : ∀ k ∈ D, ∀ d, d �
   refine sum_subset (fun d hd => Nat.mem_divisors.mpr ⟨(mem_filter.mp hd).2, hv⟩) fun d hd hn => ?_
   exact weight_eq_zero D hclosed fun hD => hn (mem_filter.mpr ⟨hD, (Nat.mem_divisors.mp hd).1⟩)
 
-/-- The weight at a prime: λ_p = −(p/G) Σ_{k ∈ D, p ∣ k} 1/φ(k). -/
-theorem weight_prime (D : Finset ℕ) (hsq : ∀ k ∈ D, Squarefree k) {p : ℕ} (hp : p.Prime) :
-    weight D p = -((p : ℝ) / gram D * ∑ k ∈ D with p ∣ k, 1 / (k.totient : ℝ)) := by
+/-- On a squarefree support, λ_d = μ(d)·d/G · Σ_{k ∈ D, d ∣ k} 1/φ(k). -/
+theorem weight_eq (D : Finset ℕ) (hsq : ∀ k ∈ D, Squarefree k) (d : ℕ) :
+    weight D d = (μ d : ℝ) * d / gram D * ∑ k ∈ D with d ∣ k, 1 / (k.totient : ℝ) := by
   unfold weight dual
-  rw [mul_sum, mul_sum, ← sum_neg_distrib]
+  rw [mul_sum, mul_sum]
   refine sum_congr rfl fun k hk => ?_
   obtain ⟨hkD, j, rfl⟩ := mem_filter.mp hk
   have hj := hsq _ hkD
-  have hcop : Nat.Coprime p j := Nat.coprime_of_squarefree_mul hj
+  have hd : 0 < d := Nat.pos_of_ne_zero (left_ne_zero_of_mul hj.ne_zero)
   have hμ : (μ j : ℝ) ^ 2 = 1 := by
     exact_mod_cast moebius_sq_eq_one_of_squarefree (Squarefree.of_mul_right hj)
-  rw [Nat.mul_div_cancel_left j hp.pos, isMultiplicative_moebius.map_mul_of_coprime hcop,
-    moebius_apply_prime hp]
+  rw [Nat.mul_div_cancel_left j hd,
+    isMultiplicative_moebius.map_mul_of_coprime (Nat.coprime_of_squarefree_mul hj)]
   push_cast
-  linear_combination (-(p : ℝ) / (gram D * ((p * j).totient : ℝ))) * hμ
+  linear_combination ((d : ℝ) * μ d / (gram D * ((d * j).totient : ℝ))) * hμ
+
+/-- The weight at a prime: λ_p = −(p/G) Σ_{k ∈ D, p ∣ k} 1/φ(k). -/
+theorem weight_prime (D : Finset ℕ) (hsq : ∀ k ∈ D, Squarefree k) {p : ℕ} (hp : p.Prime) :
+    weight D p = -((p : ℝ) / gram D * ∑ k ∈ D with p ∣ k, 1 / (k.totient : ℝ)) := by
+  rw [weight_eq D hsq, moebius_apply_prime hp]
+  push_cast
+  ring
 
 /-- Every weight off zero has its primes below the cut of the support. -/
 theorem weight_support (D : Finset ℕ) (hclosed : ∀ k ∈ D, ∀ d, d ∣ k → d ∈ D) {c : ℝ}
@@ -77,15 +87,27 @@ private theorem square_sum (I D : Finset ℕ) (w : ℕ → ℝ) :
   refine sum_congr rfl fun v _ => ?_
   split_ifs <;> simp
 
-/-- **The square on the multiples of q.** Summed over the integers v of the S
-translates (a+s, b+s]/q, Selberg's square is S·(b − a)/(q·G) up to
-Σ |λ_{d₁} λ_{d₂}|·q·[d₁, d₂]/4. -/
-theorem outer_square (D : Finset ℕ) (h1 : 1 ∈ D) (hclosed : ∀ k ∈ D, ∀ d, d ∣ k → d ∈ D)
+/-- The summed floor error of S translates (a+s, b+s] for the modulus m. -/
+noncomputable def shiftRemainder (a b S m : ℕ) : ℝ :=
+  ((∑ s ∈ range S, ((b + s) / m - (a + s) / m) : ℕ) : ℝ) - S * (b - a : ℕ) / (m : ℝ)
+
+/-- The summed floor error is at most m/4 (`shift_error`). -/
+theorem shiftRemainder_le (a b S m : ℕ) (hab : a ≤ b) : |shiftRemainder a b S m| ≤ (m : ℝ) / 4 := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp [shiftRemainder]
+  have he := (Rat.cast_le (K := ℝ)).mpr (Legendre.P2.Shifts.shift_error a b S m hab hm)
+  unfold shiftRemainder
+  push_cast at he ⊢
+  exact he
+
+/-- **The square on the multiples of q, signed.** Summed over the integers v
+of the S translates (a+s, b+s]/q, Selberg's square minus S·(b − a)/(q·G) is
+Σ λ_{d₁} λ_{d₂} times the summed floor error for the modulus q·[d₁, d₂]. -/
+theorem outer_square_sub (D : Finset ℕ) (h1 : 1 ∈ D) (hclosed : ∀ k ∈ D, ∀ d, d ∣ k → d ∈ D)
     (hsq : ∀ k ∈ D, Squarefree k) {q : ℕ} (hq : 0 < q) {a b : ℕ} (hab : a ≤ b) (S : ℕ) :
-    |∑ s ∈ range S, ∑ v ∈ Ioc ((a + s) / q) ((b + s) / q), (∑ d ∈ v.divisors, weight D d) ^ 2
-        - S * (b - a : ℕ) / (q * gram D)| ≤
-      ∑ d₁ ∈ D, ∑ d₂ ∈ D, |weight D d₁ * weight D d₂| * ((q * Nat.lcm d₁ d₂ : ℕ) : ℝ) / 4 := by
-  have hpos : ∀ k ∈ D, 0 < k := fun k hk => Nat.pos_of_ne_zero (hsq k hk).ne_zero
+    ∑ s ∈ range S, ∑ v ∈ Ioc ((a + s) / q) ((b + s) / q), (∑ d ∈ v.divisors, weight D d) ^ 2
+        - S * (b - a : ℕ) / (q * gram D) =
+      ∑ d₁ ∈ D, ∑ d₂ ∈ D, weight D d₁ * weight D d₂ * shiftRemainder a b S (q * Nat.lcm d₁ d₂) := by
   -- the count of multiples of q·[d₁, d₂] in one translate
   have count : ∀ s d₁ d₂, (((Ioc ((a + s) / q) ((b + s) / q)).filter
       (Nat.lcm d₁ d₂ ∣ ·)).card : ℝ) =
@@ -107,9 +129,7 @@ theorem outer_square (D : Finset ℕ) (h1 : 1 ∈ D) (hclosed : ∀ k ∈ D, ∀
     refine sum_congr rfl fun d₁ _ => ?_
     rw [sum_comm]
     refine sum_congr rfl fun d₂ _ => ?_
-    rw [← mul_sum]
-    push_cast
-    rfl
+    rw [← mul_sum, Nat.cast_sum]
   have hmain : (S * (b - a : ℕ) / (q * gram D) : ℝ) =
       ∑ d₁ ∈ D, ∑ d₂ ∈ D, weight D d₁ * weight D d₂ *
         (S * (b - a : ℕ) / ((q * Nat.lcm d₁ d₂ : ℕ) : ℝ)) := by
@@ -125,20 +145,24 @@ theorem outer_square (D : Finset ℕ) (h1 : 1 ∈ D) (hclosed : ∀ k ∈ D, ∀
         push_cast
         field_simp
   rw [hsum, hmain, ← sum_sub_distrib]
-  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun d₁ hd₁ => ?_)
+  refine sum_congr rfl fun d₁ _ => ?_
   rw [← sum_sub_distrib]
-  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun d₂ hd₂ => ?_)
-  have hl : 0 < q * Nat.lcm d₁ d₂ := Nat.mul_pos hq (Nat.lcm_pos (hpos d₁ hd₁) (hpos d₂ hd₂))
-  have he := (Rat.cast_le (K := ℝ)).mpr (Legendre.P2.Shifts.shift_error a b S _ hab hl)
-  have hX : |((∑ s ∈ range S, ((b + s) / (q * Nat.lcm d₁ d₂) - (a + s) / (q * Nat.lcm d₁ d₂) :
-      ℕ) : ℕ) : ℝ) - S * (b - a : ℕ) / ((q * Nat.lcm d₁ d₂ : ℕ) : ℝ)| ≤
-        ((q * Nat.lcm d₁ d₂ : ℕ) : ℝ) / 4 := by
-    push_cast at he ⊢
-    exact he
-  rw [← mul_sub, abs_mul]
-  calc _ ≤ |weight D d₁ * weight D d₂| * (((q * Nat.lcm d₁ d₂ : ℕ) : ℝ) / 4) :=
-        mul_le_mul_of_nonneg_left hX (abs_nonneg _)
-    _ = |weight D d₁ * weight D d₂| * ((q * Nat.lcm d₁ d₂ : ℕ) : ℝ) / 4 := by ring
+  refine sum_congr rfl fun d₂ _ => ?_
+  rw [← mul_sub, shiftRemainder]
+
+/-- **The square on the multiples of q.** Summed over the integers v of the S
+translates (a+s, b+s]/q, Selberg's square is S·(b − a)/(q·G) up to
+Σ |λ_{d₁} λ_{d₂}|·q·[d₁, d₂]/4. -/
+theorem outer_square (D : Finset ℕ) (h1 : 1 ∈ D) (hclosed : ∀ k ∈ D, ∀ d, d ∣ k → d ∈ D)
+    (hsq : ∀ k ∈ D, Squarefree k) {q : ℕ} (hq : 0 < q) {a b : ℕ} (hab : a ≤ b) (S : ℕ) :
+    |∑ s ∈ range S, ∑ v ∈ Ioc ((a + s) / q) ((b + s) / q), (∑ d ∈ v.divisors, weight D d) ^ 2
+        - S * (b - a : ℕ) / (q * gram D)| ≤
+      ∑ d₁ ∈ D, ∑ d₂ ∈ D, |weight D d₁ * weight D d₂| * ((q * Nat.lcm d₁ d₂ : ℕ) : ℝ) / 4 := by
+  rw [outer_square_sub D h1 hclosed hsq hq hab S]
+  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun d₁ _ => ?_)
+  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun d₂ _ => ?_)
+  rw [abs_mul, mul_div_assoc]
+  exact mul_le_mul_of_nonneg_left (shiftRemainder_le a b S _ hab) (abs_nonneg _)
 
 end Legendre.P2.Selberg
 
@@ -179,14 +203,16 @@ theorem w_lt_of_lt_cut (P : Params) (h : P.Admissible) {p q : ℕ} (hp : p.Prime
 /-- **Outer charges by one Selberg square.** For an outer prime q and a
 divisor-closed squarefree support D with every prime below c ≤ m(q), the
 charges of q summed over the translates (a+s, b+s]/q are at most K times the
-square's main term and remainder, plus the underpaid marked primes p < c. -/
+square's main term plus any bound E for its remainder (`outer_square`, or
+`outer_square_moment`), plus the underpaid marked primes p < c. -/
 theorem outer_charge (P : Params) (h : P.Admissible) {q : ℕ} (hq : q.Prime) (hzq : P.z ≤ q)
     (hqy : (q : ℝ) < P.y) (D : Finset ℕ) (h1 : 1 ∈ D) (hclosed : ∀ k ∈ D, ∀ d, d ∣ k → d ∈ D)
     (hsq : ∀ k ∈ D, Squarefree k) {c : ℝ} (hcD : ∀ k ∈ D, ∀ r ∈ k.primeFactors, (r : ℝ) < c)
-    (hc : c ≤ P.cut q) {K : ℝ} (hK : P.C q ≤ K) {a b : ℕ} (hab : a ≤ b) (S : ℕ) :
+    (hc : c ≤ P.cut q) {K : ℝ} (hK : P.C q ≤ K) (a b S : ℕ) {E : ℝ}
+    (hE : |∑ s ∈ range S, ∑ v ∈ Ioc ((a + s) / q) ((b + s) / q),
+      (∑ d ∈ v.divisors, weight D d) ^ 2 - S * (b - a : ℕ) / (q * gram D)| ≤ E) :
     ∑ s ∈ range S, ∑ v ∈ Ioc ((a + s) / q) ((b + s) / q), P.charge v q ≤
-      K * (S * (b - a : ℕ) / (q * gram D) +
-        ∑ d₁ ∈ D, ∑ d₂ ∈ D, |weight D d₁ * weight D d₂| * ((q * Nat.lcm d₁ d₂ : ℕ) : ℝ) / 4) +
+      K * (S * (b - a : ℕ) / (q * gram D) + E) +
       ∑ p ∈ primesIn P.z c, max 0 (P.w p - K * (1 + weight D p) ^ 2) *
         ∑ s ∈ range S,
           ((Legendre.Rough.sift (primesBelow q) ((a + s) / (q * p)) ((b + s) / (q * p))).card : ℝ) := by
@@ -230,7 +256,6 @@ theorem outer_charge (P : Params) (h : P.Admissible) {q : ℕ} (hq : q.Prime) (h
       have hw := w_lt_of_lt_cut P h hpp hzp hpc hq hqy hK
       simp only [f, hw0, add_zero, one_pow, mul_one, max_eq_left (by linarith : P.w p - K ≤ 0),
         zero_mul]
-  have hsq' := outer_square D h1 hclosed hsq hq.pos hab S
   calc ∑ s ∈ range S, ∑ v ∈ Ioc ((a + s) / q) ((b + s) / q), P.charge v q
       ≤ ∑ s ∈ range S, (K * ∑ v ∈ Ioc ((a + s) / q) ((b + s) / q),
           (∑ d ∈ v.divisors, weight D d) ^ 2 +
@@ -246,6 +271,6 @@ theorem outer_charge (P : Params) (h : P.Admissible) {q : ℕ} (hq : q.Prime) (h
         simp_rw [mul_sum]
     _ ≤ _ := by
         gcongr
-        linarith [(abs_le.mp hsq').2]
+        linarith [(abs_le.mp hE).2]
 
 end Legendre.P2.Greaves
