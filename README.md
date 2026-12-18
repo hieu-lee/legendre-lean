@@ -216,7 +216,9 @@ results about windows yet.
   primes (`Legendre.P2.Selberg.outer_square`, `Legendre.P2.Greaves.outer_charge`).
   The remainder of that square is bounded by its first moment, with the
   Möbius signs cancelling at the primes shared by two support elements
-  (`Legendre.P2.Selberg.moment`, `outer_square_moment`).
+  (`Legendre.P2.Selberg.moment`, `outer_square_moment`). Restricting that
+  support to primes below z costs at most G(R/p)/(p − 1) of the Gram sum per
+  prime p ≥ z (`Legendre.P2.Selberg.gram_restricted`).
 
 ### Stronger counts and exclusions at larger indices
 
