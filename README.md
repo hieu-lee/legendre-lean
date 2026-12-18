@@ -214,6 +214,9 @@ results about windows yet.
   translates in a square window into a P₂ (`exists_of_shifts`), and bound the
   charges of an outer prime by one Selberg square plus the underpaid marked
   primes (`Legendre.P2.Selberg.outer_square`, `Legendre.P2.Greaves.outer_charge`).
+  The remainder of that square is bounded by its first moment, with the
+  Möbius signs cancelling at the primes shared by two support elements
+  (`Legendre.P2.Selberg.moment`, `outer_square_moment`).
 
 ### Stronger counts and exclusions at larger indices
 
