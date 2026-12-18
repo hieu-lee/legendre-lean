@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-lake build --wfail
+bash scripts/proof-gate.sh
 audit=$(lake env lean Audit.lean)
 printf '%s\n' "$audit"
 printf '%s\n' "$audit" | python3 -c '

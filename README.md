@@ -57,6 +57,22 @@ Legendre Conjecture*](https://arxiv.org/abs/2602.22502).
 treated as errors. Its default target inspects all declarations in those
 modules, including private and unused ones, and rejects transitive axioms
 other than `propext`, `Classical.choice`, and `Quot.sound`.
+`scripts/proof-gate.sh` runs that build and fails on any warning, except
+those Lake replays from the two pinned Riemann hypothesis dependencies:
+the compact edition of [grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact)
+and [schoenfeld-rh-lean](https://github.com/AndrewVSutherland/schoenfeld-rh-lean/tree/0e52d7b1a83fb548f6395546828a923a2e3d9627)
+(both Apache-2.0). Every file of grh-lean imports all of Mathlib, so its
+build needs much more memory than this project. The workflow builds both
+dependencies once per manifest, caches them, and publishes the build as the
+`rh-deps` artifact; a twice-weekly run keeps both from expiring. To reuse
+it locally, unpack the artifact of the latest successful `master` run into
+`.lake/packages`:
+
+```sh
+run=$(gh run list --repo hieu-lee/legendre-lean --workflow proof-gate.yml \
+  --branch master --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+gh run download "$run" --repo hieu-lee/legendre-lean --name rh-deps --dir .lake/packages
+```
 
 For local Git pushes, install the repository's pre-push hook once per clone:
 

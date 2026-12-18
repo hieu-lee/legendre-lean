@@ -6,19 +6,33 @@ on:
   pull_request:
     branches: [master]
   workflow_dispatch:
+  schedule:
+    # Twice a week, so the cache (evicted after 7 days unused) and the artifact stay alive.
+    - cron: '17 3 * * 1,4'
 
 permissions:
   contents: read
 
+env:
+  # Build directories of the pinned RH dependencies (see lakefile.lean).
+  RH_DEPS: |
+    .lake/packages/GRH/grh-compact/.lake/build
+    .lake/packages/SchoenfeldRH/.lake/build
+
 concurrency:
   group: proof-gate-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel master runs: the first dependency build takes hours.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  proof-gate:
-    name: Kernel proof gate
+  rh-deps:
+    # grh-lean imports all of Mathlib in every file, so a build from scratch
+    # takes hours. Pull requests restore the cache saved on master; a run that
+    # misses it builds the dependencies itself. A timed-out build saves its
+    # progress and the next run resumes from it.
+    name: Build pinned RH dependencies
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -30,13 +44,66 @@ jobs:
           lint: false
           use-github-cache: false
           use-mathlib-cache: false
-      - name: Fetch pinned Mathlib dependency cache
-        shell: bash
-        run: |
-          set -euo pipefail
-          mapfile -t imports < <(grep -hE '^[[:space:]]*import Mathlib' Legendre.lean $(find Legendre -name '*.lean' -type f) | awk '{print $2}' | sort -u)
-          test "${#imports[@]}" -gt 0
-          lake exe cache get "${imports[@]}"
+      - name: Restore dependency build
+        id: restore
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ env.RH_DEPS }}
+          key: rh-deps-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
+          restore-keys: rh-deps-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-partial-
+      - name: Fetch the full Mathlib cache
+        run: lake exe cache get
+      - name: Build grh-lean and schoenfeld-rh-lean
+        id: build
+        timeout-minutes: 320
+        run: lake build +Main +SchoenfeldRH.Main
+      - name: Save dependency build
+        if: success() && steps.restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ env.RH_DEPS }}
+          key: rh-deps-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
+      - name: Save partial dependency build
+        if: (failure() || cancelled()) && steps.restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ env.RH_DEPS }}
+          key: rh-deps-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-partial-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Publish the dependency build for local checkouts
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rh-deps
+          path: ${{ env.RH_DEPS }}
+          include-hidden-files: true
+          retention-days: 30
+
+  proof-gate:
+    name: Kernel proof gate
+    needs: rh-deps
+    # Run even if rh-deps failed, so a missing dependency build fails this
+    # required check (fail-on-cache-miss) instead of skipping it.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+          use-mathlib-cache: false
+      - name: Restore dependency build
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ env.RH_DEPS }}
+          key: rh-deps-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
+          fail-on-cache-miss: true
+      - name: Fetch the full Mathlib cache
+        run: lake exe cache get
       - name: Build every proof module and enforce the axiom allowlist
-        shell: bash
-        run: lake build --wfail
+        run: bash scripts/proof-gate.sh
