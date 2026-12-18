@@ -2,6 +2,9 @@ import Legendre
 import Legendre.Million
 import Legendre.MertensAnchor
 import Legendre.P2.Greaves.Window
+import Legendre.P2.Greaves.Ledger
+import Legendre.P2.Selberg.Shifts
+import Legendre.P2.Shifts
 
 #print axioms Legendre.holdsWithin_up_to_10000
 #print axioms Legendre.sharp_offset_up_to_10000
@@ -157,6 +160,12 @@ import Legendre.P2.Greaves.Window
 #print axioms Legendre.ExplicitMertens.density_anchor
 #print axioms Legendre.ExplicitMertens.mertens_third
 #print axioms Legendre.P2.Greaves.exists_in_window
+#print axioms Legendre.P2.Greaves.sum_hstar
+#print axioms Legendre.P2.Greaves.sum_charge
+#print axioms Legendre.P2.Greaves.exists_of_shifts
+#print axioms Legendre.P2.Shifts.shift_error
+#print axioms Legendre.P2.Shifts.shifts_euler
+#print axioms Legendre.P2.Selberg.shift_selberg
 #print axioms Legendre.EulerSieve.family_euler
 #print axioms Legendre.EulerSieve.aggregate_profile_euler
 #print axioms Legendre.EulerSieve.fee_le_fine
