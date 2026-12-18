@@ -202,9 +202,9 @@ private theorem triangle {B : Finset ℕ} (hB : ∀ m ∈ B, 0 < m) (t : ℕ) :
       refine sum_congr rfl fun m _ => ?_
       unfold taper
       by_cases h : Nat.log 2 m ≤ t
-      · rw [if_pos h,show t+1-Nat.log 2 m = t-Nat.log 2 m+1 by omega,Nat.cast_add,Nat.cast_one]
+      · rw [ite_eq_left h,show t+1-Nat.log 2 m = t-Nat.log 2 m+1 by omega,Nat.cast_add,Nat.cast_one]
         ring
-      rw [if_neg h,Nat.sub_eq_zero_of_le (by omega : t + 1 ≤ Nat.log 2 m),
+      rw [ite_eq_right h,Nat.sub_eq_zero_of_le (by omega : t + 1 ≤ Nat.log 2 m),
         Nat.sub_eq_zero_of_le (by omega : t ≤ Nat.log 2 m),add_zero]
     have hs : A ⊆ Ioc 0 (2^(t+1)) := by
       intro m hm
@@ -311,12 +311,12 @@ private theorem cost_floor (j : ℕ) : (j:ℚ)-2 ≤ ∑ p ∈ through (2^j), co
       fun ⟨⟨_,hu⟩,hp⟩ => ⟨hp,hp.dvd_factorial.mpr hu,Nat.factorial_ne_zero N⟩⟩
   have hprod : ∏ p ∈ through N, p ^ (V.factorization p) = V := by
     rw [← he, ← Nat.support_factorization]
-    exact Nat.factorization_prod_pow_eq_self (Nat.factorial_ne_zero N)
+    exact Nat.prod_factorization_pow_eq_self (Nat.factorial_ne_zero N)
   have hc : (j-2)*N ≤ ∑ p ∈ through N, (Nat.log 2 p+1)*V.factorization p := by
     apply (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp
     rw [← prod_pow_eq_pow_sum]
     refine (factorial_floor j).trans (hprod.symm.le.trans ?_)
-    refine prod_le_prod (fun _ _ => Nat.zero_le _) fun p _ => ?_
+    refine prod_le_prod₀ (fun _ _ => Nat.zero_le _) fun p _ => ?_
     rw [pow_mul]
     exact Nat.pow_le_pow_left (Nat.lt_pow_succ_log_self (by decide : 1 < 2) p).le _
   have hn : (0:ℚ) < N := by unfold N; positivity
@@ -545,8 +545,8 @@ private theorem moment_increments {k t : ℕ} (ht : t ≤ 5*k) :
       rw [← sum_sub_distrib,sum_filter]
       refine sum_congr rfl fun p _ => ?_
       by_cases h : Nat.log 2 p+2 ≤ t
-      · rw [if_pos h,next_excess h]; ring
-      rw [if_neg h]
+      · rw [ite_eq_left h,next_excess h]; ring
+      rw [ite_eq_right h]
       simp [excess, span, Nat.sub_eq_zero_of_le (by omega : t+1 ≤ Nat.log 2 p+2),
         Nat.sub_eq_zero_of_le (by omega : t ≤ Nat.log 2 p+2)]
     rw [sum_union hdis] at he

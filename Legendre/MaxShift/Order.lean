@@ -120,7 +120,7 @@ theorem point_partition {A P : ℝ} {k R u : ℕ} (w : ℂ)
     | succ r ih =>
       rw [sum_range_succ,add_assoc,←split_point w (ho r (by omega))]
       exact ih (by omega)
-  simpa only [if_neg hno,add_zero] using hi R le_rfl
+  simpa only [ite_eq_right hno,add_zero] using hi R le_rfl
 
 end
 end Legendre.SquareShift

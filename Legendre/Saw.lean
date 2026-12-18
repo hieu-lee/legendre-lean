@@ -30,7 +30,9 @@ private theorem controls (S : Finset ι) (w x : ι → ℝ) (j : ℕ) :
 theorem harmonic_one (hH : 0 < H) : 1 ≤ harmonic H := by
   have h := single_le_sum (f := fun h : ℕ => (1:ℝ)/h) (s := Icc 1 H)
     (fun _ _ => by positivity) (mem_Icc.mpr ⟨le_rfl,hH⟩)
-  simpa only [Nat.cast_one,div_one] using h
+  simp only [Nat.cast_one,div_one] at h
+  unfold harmonic
+  exact h
 
 private theorem taper_bounds {q h : ℕ} (hh : h ∈ Ico 1 q) :
     0 ≤ taper q h ∧ taper q h ≤ 1 := by
@@ -102,15 +104,15 @@ private noncomputable def coefficient (q j : ℕ) :=
 private theorem padded {F : ℕ} (h : H ≤ F) (z : ℝ) :
     wave H z = ∑ j ∈ Ico 1 F, coefficient H j * Real.sin (2*π*j*z) := by
   refine Eq.trans ?_ (sum_subset (Ico_subset_Ico_right (a:=1) h) ?_)
-  · exact sum_congr rfl fun j hj => by rw [coefficient,if_pos (mem_Ico.mp hj).2]
+  · exact sum_congr rfl fun j hj => by rw [coefficient,ite_eq_left (mem_Ico.mp hj).2]
   · intro j hj hj'
-    rw [coefficient,if_neg (fun hl => hj' (mem_Ico.mpr ⟨(mem_Ico.mp hj).1,hl⟩)),zero_mul]
+    rw [coefficient,ite_eq_right (fun hl => hj' (mem_Ico.mpr ⟨(mem_Ico.mp hj).1,hl⟩)),zero_mul]
 
 private theorem coefficient_bound {j : ℕ} (hj : j ∈ Ico 1 H) :
     |coefficient H j| ≤ 1/(j:ℝ) := by
   have hp : (0:ℝ) < j := by exact_mod_cast (mem_Ico.mp hj).1
   obtain ⟨hl,hu⟩ := taper_bounds hj
-  rw [coefficient,if_pos (mem_Ico.mp hj).2,abs_of_nonneg (by positivity)]
+  rw [coefficient,ite_eq_left (mem_Ico.mp hj).2,abs_of_nonneg (by positivity)]
   exact div_le_div₀ zero_le_one hu hp (le_mul_of_one_le_left hp.le (by linarith [Real.two_le_pi]))
 
 private theorem gap_bound {F j : ℕ} (hH : 0 < H) (hHF : H ≤ F) (hj : j ∈ Ico 1 F) :
@@ -121,14 +123,14 @@ private theorem gap_bound {F j : ℕ} (hH : 0 < H) (hHF : H ≤ F) (hj : j ∈ I
   · have hf : (H:ℝ) ≤ F := by exact_mod_cast hHF
     have hf' := hh.trans_le hf
     have hπ := Real.pi_pos
-    rw [coefficient,coefficient,if_pos (mem_Ico.mp hj).2,if_pos h,taper,taper]
+    rw [coefficient,coefficient,ite_eq_left (mem_Ico.mp hj).2,ite_eq_left h,taper,taper]
     rw [show (((F:ℝ)-j)/F)/(π*j) - ((H-j:ℝ)/H)/(π*j) = (1/(H:ℝ)-1/F)/π by
       field_simp; ring]
     have hu := one_div_le_one_div_of_le hh hf
     rw [abs_of_nonneg (div_nonneg (sub_nonneg.mpr hu) hπ.le)]
     exact (div_le_self (sub_nonneg.mpr hu) (by linarith [Real.two_le_pi])).trans
       (sub_le_self _ (by positivity))
-  · rw [show coefficient H j = 0 by rw [coefficient,if_neg h],sub_zero]
+  · rw [show coefficient H j = 0 by rw [coefficient,ite_eq_right h],sub_zero]
     exact (coefficient_bound hj).trans (one_div_le_one_div_of_le hh
       (by exact_mod_cast le_of_not_gt h))
 

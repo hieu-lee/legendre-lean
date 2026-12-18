@@ -276,7 +276,7 @@ theorem weighted_high : ∀ k n a₀ x r : ℕ, 1000000 ≤ k → LinearSieve.Se
   refine charged .high hk (segment_data hk seg) reduced_test ?_
   intro j hj P hp A M w S hprev
   by_cases he : j < 26
-  · rw [reduced,if_pos he]
+  · rw [reduced,ite_eq_left he]
     exact hprev
   have ht := switched_test ⟨j-26,by omega⟩
   dsimp only at ht

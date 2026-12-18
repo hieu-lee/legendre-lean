@@ -132,7 +132,7 @@ private theorem primorial_step (n : ℕ) :
   exact prime_dvd_Q hp (by omega) (by omega)
 
 private theorem primorial_mono {u v : ℕ} (h : u ≤ v) : primorial u ≤ primorial v := by
-  apply prod_le_prod_of_subset_of_one_le' _ (fun _ hp _ => (mem_filter.mp hp).2.pos)
+  apply prod_le_prod_of_subset_of_one_le _ (fun _ hp _ => (mem_filter.mp hp).2.pos)
   exact filter_subset_filter _ (range_mono (Nat.succ_le_succ h))
 
 /-! ### Counting each finite place only once
@@ -197,19 +197,19 @@ private theorem height_vs_radical {x m : ℕ} (hx : 4096 ≤ x) (hm : m ≠ 0)
     have hpp := (hp p h).pos
     dsimp [deep, second, id]
     by_cases hsmall : p ≤ 2 * s
-    · rw [if_pos hsmall]
+    · rw [ite_eq_left hsmall]
       apply ((hval p h).trans (scale_bound x)).trans
       apply le_trans _ (Nat.le_mul_of_pos_right _ hpp)
       exact Nat.le_mul_of_pos_right _ (by split <;> omega)
-    rw [if_neg hsmall, one_mul]
+    rw [ite_eq_right hsmall, one_mul]
     by_cases hmid : p ≤ 2 * x
-    · rw [if_pos hmid, ← pow_two]
+    · rw [ite_eq_left hmid, ← pow_two]
       have hcap : p ^ m.factorization p < p ^ 3 :=
         ((hval p h).trans (small_scale hx)).trans_lt
           (Nat.pow_lt_pow_left (lt_of_not_ge hsmall) (by decide))
       exact Nat.pow_le_pow_right hpp
         (Nat.lt_succ_iff.mp ((Nat.pow_lt_pow_iff_right (hp p h).one_lt).mp hcap))
-    · rw [if_neg hmid, one_mul]
+    · rw [ite_eq_right hmid, one_mul]
       have hcap : p ^ m.factorization p < p ^ 2 :=
         (hval p h).trans_lt (Nat.pow_lt_pow_left (lt_of_not_ge hmid) (by decide))
       exact (Nat.pow_le_pow_right hpp
@@ -233,15 +233,15 @@ private theorem height_vs_radical {x m : ℕ} (hx : 4096 ≤ x) (hm : m ≠ 0)
       exact mem_filter.mpr ⟨mem_range.mpr (Nat.lt_succ_iff.mpr (mem_filter.mp h).2),
         hp p (mem_filter.mp h).1⟩
     apply le_trans (b := primorial (2 * x))
-    · exact prod_le_prod_of_subset_of_one_le' sub fun _ h _ => (mem_filter.mp h).2.pos
-    · have h := primorial_le_4_pow (2 * x)
+    · exact prod_le_prod_of_subset_of_one_le sub fun _ h _ => (mem_filter.mp h).2.pos
+    · have h := primorial_le_four_pow (2 * x)
       rw [show (4 : ℕ) = 2 ^ 2 by decide, ← pow_mul, ← Nat.mul_assoc] at h
       exact h
   have he : (∏ p ∈ S, p ^ m.factorization p) = m :=
-    Nat.factorization_prod_pow_eq_self hm
+    Nat.prod_factorization_pow_eq_self hm
   calc
     _ = ∏ p ∈ S, p ^ m.factorization p := he.symm
-    _ ≤ ∏ p ∈ S, deep p * second p * id p := prod_le_prod' hlocal
+    _ ≤ ∏ p ∈ S, deep p * second p * id p := prod_le_prod hlocal
     _ = (∏ p ∈ S, deep p) * (∏ p ∈ S, second p) * radical m := by
       rw [prod_mul_distrib, prod_mul_distrib]; rfl
     _ ≤ (2 ^ (2 * x) * 2 ^ (4 * x)) * radical m :=
@@ -285,7 +285,7 @@ private theorem radical_Q_le (n : ℕ) : radical (Q n) ≤ primorial (30 * n) :=
       omega : 30 * n ≠ 0) hle
     rw [pow_one] at hbound
     exact mem_filter.mpr ⟨mem_range.mpr (Nat.lt_succ_iff.mpr hbound), hp⟩
-  exact prod_le_prod_of_subset_of_one_le' sub fun _ h _ => (mem_filter.mp h).2.pos
+  exact prod_le_prod_of_subset_of_one_le sub fun _ h _ => (mem_filter.mp h).2.pos
 
 private def A (n : ℕ) := (30 * n + 1) * (30 * n + 7) * (30 * n + 11) * (30 * n + 13) *
     (30 * n + 17) * (30 * n + 19) * (30 * n + 23) * (30 * n + 29)
@@ -359,7 +359,7 @@ private theorem primorial_Q_bound (n : ℕ) :
   induction n using Nat.strong_induction_on with
   | h n ih =>
     by_cases hsmall : n ≤ 1
-    · apply (Nat.pow_le_pow_left (primorial_le_4_pow _) 5).trans
+    · apply (Nat.pow_le_pow_left (primorial_le_four_pow _) 5).trans
       rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl <;> decide
     let m := (n + 5) / 6
     have hm : 0 < m := by dsimp [m]; omega
@@ -436,7 +436,7 @@ private theorem primorial_block {x y m r : ℕ}
     exact mem_filter.mpr ⟨mem_Ioo.mpr ⟨by omega, by omega⟩, hpr⟩
   calc
     _ ≤ ∏ _p ∈ T, 2 ^ r := by
-      apply prod_le_prod'
+      apply prod_le_prod
       intro p hp
       exact (Nat.lt_succ_iff.mp (mem_Ico.mp (mem_filter.mp hp).1).2).trans hr
     _ = (2 ^ r) ^ T.card := prod_const _

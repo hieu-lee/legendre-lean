@@ -49,7 +49,7 @@ private theorem odd_error {a b : ℕ} {x : ℚ} (ha : aligned a b x) :
 private theorem even_error {S : Finset ℕ} (hS : primes S) (he : 2 ∉ S)
     {a b : ℕ} {x : ℚ} (ha : aligned a b x) : error (insert 2 S) a b x ≤ 2^S.card := by
   induction S using Finset.induction_on generalizing a b x with
-  | empty => simpa only [card_empty,pow_zero] using odd_error ha
+  | empty => simpa only [card_empty,pow_zero,insert_empty_eq] using odd_error ha
   | @insert p S hp ih =>
     have hS' : primes S := fun q hq => hS q (mem_insert_of_mem hq)
     have hpp := hS p (mem_insert_self _ _)
@@ -247,7 +247,7 @@ private theorem at_eight : accurate 8 (through 128) := by
     rw [div_le_iff₀ (pow_pos ht0 _)]
     linarith only [pow_le_pow_left₀ (by norm_num : (0:ℚ) ≤ 4)
       (by linarith : 4 ≤ (t:ℚ)/8) 5]
-  rw [upper, if_neg (by linarith : ¬ (t:ℚ)/8 ≤ 4),lower,min_eq_right hsmall]
+  rw [upper, ite_eq_right (by linarith : ¬ (t:ℚ)/8 ≤ 4),lower,min_eq_right hsmall]
   change |discrepancy (through 128) a b x| ≤ _ at h1
   constructor
   · exact (le_abs_self _).trans ((h1.trans h2).trans

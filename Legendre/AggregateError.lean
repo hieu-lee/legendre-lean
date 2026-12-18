@@ -1,6 +1,6 @@
 import Legendre.Aggregate
 import Mathlib.Algebra.Order.Floor.Ring
-import Mathlib.Data.Real.Archimedean
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
 
 /-!
 # Convert the aggregate divisor remainder into sawtooth sums
@@ -37,8 +37,6 @@ private theorem cofactor_error (a x d : ℕ) (P : Finset ℕ) (w : ℕ → ℚ) 
         Int.fract (((a:ℝ)+x)/(p*d:ℝ))) := by
   unfold B X
   push_cast
-  rw [cast_sum,cast_sum]
-  push_cast
   rw [mul_sum,div_eq_mul_inv (∑ p ∈ P, (x:ℝ)*((w p:ℝ)/p)) (d:ℝ), sum_mul,← sum_sub_distrib]
   exact sum_congr rfl fun p _ => label_error a x p d (w p)
 
@@ -63,7 +61,6 @@ theorem aggregate_discrepancy (a x : ℕ) (D : Finset ℕ) (P : Finset ℕ) (w :
       rw [abs_of_neg (lt_of_not_ge h),neg_one_mul]
   rw [cast_sum,sum_comm (s := P)]
   refine sum_congr rfl fun d _ => ?_
-  change (↑|B a x P w d ∅ - X x P w/d| : ℝ) = _
   rw [he,show R d = _ from cofactor_error a x d P w,mul_sum]
   exact sum_congr rfl fun p _ => by ring
 

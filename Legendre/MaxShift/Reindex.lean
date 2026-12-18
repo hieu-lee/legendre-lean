@@ -38,10 +38,10 @@ private theorem offset_sum (U w : ℕ) (c : ℤ) (f : ℕ → ℂ) :
 private theorem index_shift (R : ℕ) (G : ℕ → ℂ) :
     (∑ m ∈ range R, G (m+1)) = ∑ m ∈ Icc 1 R, G m := by
   refine sum_bij' (fun m _ => m+1) (fun m _ => m-1) ?_ ?_ ?_ ?_ ?_
-  · intro m hm; change m+1 ∈ Icc 1 R; have := mem_range.mp hm; exact mem_Icc.mpr ⟨by omega,by omega⟩
-  · intro m hm; change m-1 ∈ range R; obtain ⟨hl,hh⟩ := mem_Icc.mp hm; exact mem_range.mpr (by omega)
-  · intro m _; change m+1-1=m; omega
-  · intro m hm; change m-1+1=m; have := (mem_Icc.mp hm).1; omega
+  · intro m hm; have := mem_range.mp hm; exact mem_Icc.mpr ⟨by omega,by omega⟩
+  · intro m hm; obtain ⟨hl,hh⟩ := mem_Icc.mp hm; exact mem_range.mpr (by omega)
+  · intro m _; omega
+  · intro m hm; have := (mem_Icc.mp hm).1; omega
   · intros; rfl
 
 private def stepValue (A θ : ℝ) (U ℓ k : ℕ) (s : ℤ) : ℂ :=
@@ -57,8 +57,9 @@ private theorem row_assembly {A P θ : ℝ} {k R U : ℕ}
   let f (u : ℕ) := e (A*k/u-θ*k)
   have he (m : ℕ) : (∑ u ∈ Ioc U (2*U), if nearPred A P k m u then f u else 0) =
       ∑ j ∈ range (2*tangentRadius P m+1), stepValue A θ U m k ((j:ℤ)-tangentRadius P m) := by
-    simpa only [nearPred,loCut,hiCut,ordinate,center,stepValue,f] using
-      offset_sum U (tangentRadius P m) (center A k m) f
+    have h := offset_sum U (tangentRadius P m) (center A k m) f
+    simp only [nearPred,loCut,hiCut,ordinate,center,stepValue,f] at h ⊢
+    convert h using 3 <;> congr 1
   have hg (m : ℕ) : (∑ u ∈ Ioc U (2*U), if farPred A P k m u then f u else 0) = farKernel A P θ U k m := by
     simp only [farKernel,sum_filter,f]
   calc

@@ -154,11 +154,11 @@ attribute [irreducible] wnat knot
 
 theorem wnat_low : ∀ n, n ≤ capM → wnat n = n * scaleW
   | 0, _ => by simp [wnat_zero]
-  | n+1, h => by simp only [wnat_succ, wstep, if_pos h]
+  | n+1, h => by simp only [wnat_succ, wstep, ite_eq_left h]
 
 theorem wnat_succ_high {n : ℕ} (h : capM ≤ n) :
     wnat (n+1) = (wnat n*(capM+1) + (capM-1))/capM := by
-  simp only [wnat_succ, wstep, if_neg (show ¬ n+1 ≤ capM by omega)]
+  simp only [wnat_succ, wstep, ite_eq_right (show ¬ n+1 ≤ capM by omega)]
 
 /-- The weight is at least the precision times the weight unit. -/
 theorem wnat_ge : ∀ n, n * scaleW ≤ wnat n := by
@@ -307,15 +307,15 @@ theorem pq_step {neg : Bool} {n : ℕ} (hn : neg = false ∨ 640 ≤ n) :
   have hs : (0:ℚ) < scaleS := by exact_mod_cast scaleS_pos
   unfold pq
   by_cases h : n < topN
-  · rw [if_pos (by omega), if_pos h.le]
+  · rw [ite_eq_left (by omega), ite_eq_left h.le]
     exact div_le_div_of_nonneg_right (by exact_mod_cast knot_step hn h) hs.le
-  · rw [if_neg (by omega)]
+  · rw [ite_eq_right (by omega)]
     have hk : (0:ℚ) ≤ (knot neg topN : ℚ)/scaleS := by positivity
     by_cases he : n = topN
     · subst he
-      rw [if_pos le_rfl, show topN + 1 - topN = 1 by omega, pow_one]
+      rw [ite_eq_left le_rfl, show topN + 1 - topN = 1 by omega, pow_one]
       exact mul_le_of_le_one_right hk rth_lt.le
-    · rw [if_neg (by omega), show n + 1 - topN = (n - topN) + 1 by omega, pow_succ]
+    · rw [ite_eq_right (by omega), show n + 1 - topN = (n - topN) + 1 by omega, pow_succ]
       exact mul_le_mul_of_nonneg_left (mul_le_of_le_one_right (pow_nonneg rth_pos.le _) rth_lt.le) hk
 
 theorem wq_nat {n : ℕ} (h : n ≤ topN) : wq n = wnat n := by simp [wq, h]
@@ -331,10 +331,10 @@ theorem wq_step (n : ℕ) : wq n ≤ wq (n+1) := by
   have hr : (0:ℚ) ≤ rr := by linarith [rr_ge]
   rcases lt_trichotomy n topN with h | rfl | h
   · rw [wq_nat h.le, wq_nat (by omega)]; exact_mod_cast wnat_mono (Nat.le_succ n)
-  · simp only [wq, le_refl, if_true, show ¬ topN + 1 ≤ topN by omega, if_false,
+  · simp only [wq, le_refl, ite_true, show ¬ topN + 1 ≤ topN by omega, ite_false,
       show topN + 1 - topN = 1 by omega, pow_one]
     exact le_mul_of_one_le_right hw rr_ge
-  · simp only [wq, show ¬ n ≤ topN by omega, show ¬ n + 1 ≤ topN by omega, if_false,
+  · simp only [wq, show ¬ n ≤ topN by omega, show ¬ n + 1 ≤ topN by omega, ite_false,
       show n+1-topN = (n-topN)+1 by omega, pow_succ]
     exact mul_le_mul_of_nonneg_left (le_mul_of_one_le_right (pow_nonneg hr _) rr_ge) hw
 
@@ -420,11 +420,11 @@ theorem fee_false_anti {x y : ℚ} (hx : 0 < x) (h : x ≤ y) : fee false y ≤ 
 theorem fee_true_anti {x y : ℚ} (h : x ≤ y) : fee true y ≤ fee true x := by
   simp only [fee]
   by_cases hy : y < 640
-  · rw [if_pos hy, if_pos (lt_of_le_of_lt h hy)]
-  rw [if_neg hy]
+  · rw [ite_eq_left hy, ite_eq_left (lt_of_le_of_lt h hy)]
+  rw [ite_eq_right hy]
   by_cases hx : x < 640
-  · rw [if_pos hx]; exact min_le_left _ _
-  rw [if_neg hx]
+  · rw [ite_eq_left hx]; exact min_le_left _ _
+  rw [ite_eq_right hx]
   exact min_le_min_left _ (ratio_anti true 640 (Or.inr le_rfl) x y (by push_cast; linarith) h
     (by linarith))
 
@@ -579,10 +579,10 @@ theorem cell (neg : Bool) (n : ℕ) (hn : neg = false ∨ 640 ≤ n) :
   by_cases hA : neg = false ∧ n ≤ 960
   · obtain ⟨rfl, h⟩ := hA
     have hf : fee true ((n:ℚ) - lag) = 1 := by
-      simp only [fee]; rw [if_pos (by unfold lag; linarith [show (n:ℚ) ≤ 960 by exact_mod_cast h])]
+      simp only [fee]; rw [ite_eq_left (by unfold lag; linarith [show (n:ℚ) ≤ 960 by exact_mod_cast h])]
     rw [Bool.not_false, hf, mul_one, dw_cast (by omega)]
-    simp only [pq, if_pos (show n ≤ topN by omega),
-      if_pos (show n+1 ≤ topN by omega)]
+    simp only [pq, ite_eq_left (show n ≤ topN by omega),
+      ite_eq_left (show n+1 ≤ topN by omega)]
     have := conv (x0 := knot false n) (x1 := knot false (n+1)) (dw := wnat (n+1) - wnat n)
       (A := scaleS) (B := 1) one_pos (by simpa using walkA_cell h)
     simpa [hS.ne'] using this
@@ -596,7 +596,7 @@ theorem cell (neg : Bool) (n : ℕ) (hn : neg = false ∨ 640 ≤ n) :
     have hwb : 0 < wnat (n-321) + 127*wnat (n-320) := by
       have := wnat_pos (n := n-320) (by omega); omega
     rw [dw_cast hB]
-    simp only [pq, if_pos hB.le, if_pos (show n+1 ≤ topN by omega)]
+    simp only [pq, ite_eq_left hB.le, ite_eq_left (show n+1 ≤ topN by omega)]
     cases neg
     · have h961 : 961 ≤ n := by simp at hA; omega
       rcases h2 with h2 | h2
@@ -606,7 +606,7 @@ theorem cell (neg : Bool) (n : ℕ) (hn : neg = false ∨ 640 ≤ n) :
           ((min (scaleS * (wnat (n-321) + 127*wnat (n-320))) (knot true (n-321) + 127*knot true (n-320)) : ℕ):ℚ)
             / (scaleS * ((wnat (n-321) + 127*wnat (n-320) : ℕ):ℚ)) := by
         simp only [fee]
-        rw [if_neg (by unfold lag; linarith [show (961:ℚ) ≤ n by exact_mod_cast h961]),
+        rw [ite_eq_right (by unfold lag; linarith [show (961:ℚ) ≤ n by exact_mod_cast h961]),
           ratio_lag true (by omega) (by omega), Nat.cast_min, Nat.cast_mul, min_one_div (mul_pos hS (by exact_mod_cast hwb))]
       rw [Bool.not_false, hf]
       exact conv hwb h2
@@ -630,7 +630,7 @@ theorem cell (neg : Bool) (n : ℕ) (hn : neg = false ∨ 640 ≤ n) :
             (knot true (topN+j-321) + 127*knot true (topN+j-320)) : ℕ):ℚ)
             / (scaleS * ((wnat (topN+j-321) + 127*wnat (topN+j-320) : ℕ):ℚ)) := by
         simp only [fee]
-        rw [if_neg (by unfold lag topN; push_cast; linarith [show (0:ℚ) ≤ j by positivity]),
+        rw [ite_eq_right (by unfold lag topN; push_cast; linarith [show (0:ℚ) ≤ j by positivity]),
           ratio_lag true (by omega) (by omega), Nat.cast_min, Nat.cast_mul,
           min_one_div (mul_pos hS (by exact_mod_cast hwb))]
       rw [Bool.not_false, hf]
@@ -657,7 +657,7 @@ theorem cell (neg : Bool) (n : ℕ) (hn : neg = false ∨ 640 ≤ n) :
       cases neg
       · simp only [Bool.not_false, fee, psi, wQ, lin_nat]
         have h3 : (3200:ℚ) < n := by exact_mod_cast (show 3200 < n by omega)
-        rw [if_neg (by rw [Nat.cast_sub (show 321 ≤ n by omega)]; push_cast; linarith)]
+        rw [ite_eq_right (by rw [Nat.cast_sub (show 321 ≤ n by omega)]; push_cast; linarith)]
         exact min_le_right _ _
       · simp [fee, psi, wQ, lin_nat]
     refine hr.trans (le_of_eq ?_)
@@ -803,13 +803,13 @@ theorem step (neg : Bool) {σ σ' ρ : ℚ} (hσ : 0 < σ)
     cases neg
     · rfl
     · obtain ⟨h640, hlt⟩ := hl rfl
-      simp only [fee, if_neg (show ¬ σ < 640 by linarith)] at hlt ⊢
+      simp only [fee, ite_eq_right (show ¬ σ < 640 by linarith)] at hlt ⊢
       exact min_eq_right (le_of_lt (lt_of_not_ge fun h => by
         rw [min_eq_left h] at hlt; exact lt_irrefl _ hlt))
   have hfσ' : fee neg σ' ≤ psi neg σ' / wQ σ' := by
     cases neg
     · exact le_rfl
-    · simp only [fee, if_neg (show ¬ σ' < 640 by linarith [(hl rfl).1])]
+    · simp only [fee, ite_eq_right (show ¬ σ' < 640 by linarith [(hl rfl).1])]
       exact min_le_right _ _
   rw [hfσ]
   have a1 : ρ * fee neg σ' ≤ psi neg σ' / wQ σ := by

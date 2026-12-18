@@ -1,5 +1,5 @@
 import Mathlib.NumberTheory.ArithmeticFunction.Moebius
-import Mathlib.Data.Real.Basic
+import Mathlib.Basic.Real.Basic
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Abel
@@ -69,16 +69,16 @@ private theorem step {B D z : ℕ} (hD : D ≤ z) (hz : z ≤ B) (F : ℕ → �
     · exact (Nat.minFac_le hd0).trans (by omega)
   have hb1 : b ≠ 1 := by
     intro he
-    rw [he,rank,if_pos rfl] at hlt
+    rw [he,rank,ite_eq_left rfl] at hlt
     omega
-  rw [rank,if_neg hb1] at hlt
+  rw [rank,ite_eq_right hb1] at hlt
   let p := b.minFac
   have hp : p.Prime := Nat.minFac_prime hb1
   have hpz : p ≤ z := Nat.le_of_lt_succ (hlt.trans_le htop)
   have hdsplit : d = 1 ∨ p < d.minFac := by
     by_cases h : d = 1
     · exact Or.inl h
-    · rw [rank,if_neg h] at hlt
+    · rw [rank,ite_eq_right h] at hlt
       exact Or.inr hlt
   have hf : (p*d).minFac = p := first hp hd0 (hdsplit.imp_right LT.lt.le)
   have hcop : p.Coprime d := hp.coprime_iff_not_dvd.mpr fun hdiv =>
@@ -99,7 +99,7 @@ private theorem step {B D z : ℕ} (hD : D ≤ z) (hz : z ≤ B) (F : ℕ → �
   change ((p*d,b/p) ∈ _) ∧ pull (p*d,b/p) = (d,b) ∧ fee F (d,b) = -fee F (p*d,b/p)
   refine ⟨mem_filter.mpr ⟨(region_iff (by omega)).mpr ⟨hchild,hq,hpbc.le.trans hprod⟩,?_⟩,?_,?_⟩
   · change rank z (p*d) ≤ rank B (b/p)
-    rw [rank, if_neg hpd.ne',hf,rank]
+    rw [rank, ite_eq_right hpd.ne',hf,rank]
     split
     · omega
     · rename_i hne
@@ -130,7 +130,7 @@ private theorem back {B D z : ℕ}
     apply first hp hc
     by_cases h1 : c = 1
     · exact Or.inl h1
-    · rw [rank,if_neg he1.ne',rank,if_neg h1] at hle
+    · rw [rank,ite_eq_right he1.ne',rank,ite_eq_right h1] at hle
       exact Or.inr hle
   have hpc : 1 < p*c := hp.one_lt.trans_le (Nat.le_mul_of_pos_right _ hc)
   have hpid : d*(p*c) ≤ B := by rw [←mul_assoc,mul_comm d p,heq]; exact hprod
@@ -146,7 +146,7 @@ private theorem back {B D z : ℕ}
   change ((d,p*c) ∈ _) ∧ shift (d,p*c) = (e,c)
   refine ⟨mem_filter.mpr ⟨(region_iff hd).mpr ⟨ht,by omega,hpid⟩,?_⟩,?_⟩
   · change rank B (p*c) < rank z d
-    rwa [rank,if_neg hpc.ne',hf]
+    rwa [rank,ite_eq_right hpc.ne',hf]
   · simp only [shift,hf,heq,Nat.mul_div_cancel_left _ hp.pos]
 
 
@@ -196,11 +196,11 @@ private theorem root {B z : ℕ} (hz : 1 ≤ z) (hB : z ≤ B) (hZ : B ≤ z^2) 
   have he : (Icc 1 B).filter (fun b => rank z 1 ≤ rank B b) =
       insert 1 ((Ioc z B).filter Nat.Prime) := by
     ext p
-    rw [mem_filter,mem_Icc,mem_insert,mem_filter,mem_Ioc,rank,if_pos rfl,rank]
+    rw [mem_filter,mem_Icc,mem_insert,mem_filter,mem_Ioc,rank,ite_eq_left rfl,rank]
     by_cases h : p = 1
     · subst p
       simp [hB,hz.trans hB]
-    rw [if_neg h]
+    rw [ite_eq_right h]
     constructor
     · rintro ⟨⟨hp,hp'⟩,hle⟩
       have hpP : p.Prime := by
@@ -250,7 +250,8 @@ theorem crossing {B D z : ℕ} (h0 : 1 ≤ D) (hD : D ≤ z) (hB : z ≤ B)
       ∑ d ∈ frontier D z, admitted B z F d := by
     refine sum_congr rfl fun d hd => ?_
     have hd' := (mem_Ioc.mp (mem_filter.mp (mem_filter.mp hd).1).1).1
-    simp only [admitted,rank,if_neg hd'.ne']
+    simp only [admitted,rank,ite_eq_right hd'.ne']
+    rfl
   rw [hx,← hh,←root (h0.trans hD) hB hZ]
   have hb := branches h0 hD (admitted B z F)
   linarith only [hb]

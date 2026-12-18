@@ -131,10 +131,10 @@ theorem score (hm : m ∈ A a x k) :
   by_cases h : m.primeFactors.card ≤ 2
   · rw [b.short_pair hm h]
     by_cases hr : Rich n m
-    · rw [if_pos hr]; linarith only [invoice_nonneg k m,ht,hc]
+    · rw [ite_eq_left hr]; linarith only [invoice_nonneg k m,ht,hc]
     · obtain ⟨he,hp⟩ := b.short_pays hm h hr
       have hp' : (1:ℚ) ≤ (paid k m).card := by exact_mod_cast hp
-      rw [if_neg hr]; linarith only [b.two_cost hm he,ht,hp']
+      rw [ite_eq_right hr]; linarith only [b.two_cost hm he,ht,hp']
   · obtain ⟨hh,hs⟩ := b.support hm (by omega)
     have h₀ := local_lower (b.vertex_range hm) hh hs
     rw [total_invoice b.pos]

@@ -81,7 +81,7 @@ private theorem properties {n t k m : ℕ} (ht : 10000000000 ≤ t)
     refine le_trans ?_ (Nat.pow_le_pow_left hmin.le 65)
     rw [← Nat.pow_mul, ← Nat.pow_mul]
     exact Nat.pow_le_pow_right (by decide) (by omega)
-  · have hl := List.pow_card_le_prod m.primeFactorsList (2^k) (fun p h =>
+  · have hl := List.pow_length_le_prod m.primeFactorsList (2^k) (fun p h =>
       (hprime p (Nat.prime_of_mem_primeFactorsList h) (Nat.dvd_of_mem_primeFactorsList h)).le)
     rw [Nat.prod_primeFactorsList (by omega : m ≠ 0)] at hl
     have hu : m < (n+1)^2 := by nlinarith

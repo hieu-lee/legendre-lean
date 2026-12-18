@@ -111,7 +111,7 @@ private theorem factor_block_le {S : Finset ℕ} {t b : ℕ}
     (ht : 0 < 2 * t) (hS : S.card ≤ b) :
     (∏ p ∈ S, p ^ t.centralBinom.factorization p) ≤ (2 * t) ^ b := by
   calc
-    _ ≤ ∏ _p ∈ S, 2 * t := prod_le_prod' fun _ _ => Nat.pow_factorization_choose_le ht
+    _ ≤ ∏ _p ∈ S, 2 * t := prod_le_prod fun _ _ => Nat.pow_factorization_choose_le ht
     _ = (2 * t) ^ S.card := prod_const _
     _ ≤ _ := Nat.pow_le_pow_right ht hS
 
@@ -153,10 +153,10 @@ private theorem central_bound {x t : ℕ} (hx : 2 ≤ x) (ht : t = 2 * x ^ 2) :
       exact mem_filter.mpr ⟨mem_range.mpr (Nat.lt_succ_iff.mpr hle),
         (mem_filter.mp (mem_filter.mp hbp).1).2.1⟩
     calc
-      _ ≤ ∏ p ∈ M, p := prod_le_prod' fun p hp => hB p (mem_filter.mp hp).1
+      _ ≤ ∏ p ∈ M, p := prod_le_prod fun p hp => hB p (mem_filter.mp hp).1
       _ ≤ primorial (x ^ 2) :=
-        prod_le_prod_of_subset_of_one_le' sub fun _ h _ => (mem_filter.mp h).2.pos
-      _ ≤ _ := primorial_le_4_pow _
+        prod_le_prod_of_subset_of_one_le sub fun _ h _ => (mem_filter.mp h).2.pos
+      _ ≤ _ := primorial_le_four_pow _
   · apply factor_block_le htpos
     apply card_le_card
     intro p hp

@@ -80,7 +80,7 @@ theorem cells126 {k n a x e : ℕ} (b : Band k n a x) (cap : e≤9997)
     (by rintro d hd; obtain ⟨F,hF,rfl⟩ := mem_image.mp hd; simpa only [inv F hF] using hw F hF)
   dsimp only at est ⊢
   simp only [sum_image inj] at est
-  simpa only [Finset.sum_congr rfl fun F hF => show v (Cells.product F).primeFactors/Cells.product F = v F/Cells.product F by rw [inv F hF],
+  simpa only [low,high,A,Finset.sum_congr rfl fun F hF => show v (Cells.product F).primeFactors/Cells.product F = v F/Cells.product F by rw [inv F hF],
     Finset.sum_congr rfl fun F hF => show v (Cells.product F).primeFactors*
       ((clipped a x (2^(1801*k))).filter (Cells.product F ∣ ·)).card = v F*
       ((clipped a x (2^(1801*k))).filter (Cells.product F ∣ ·)).card by rw [inv F hF]] using est

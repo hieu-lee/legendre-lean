@@ -53,7 +53,7 @@ private theorem prime_indicator (m : ℕ) (hm : 1 < m) (c : ℤ) :
       one_mul]
   have z : (∑ a ∈ m.divisorsAntidiagonal, moebius a.1) = 0 := by
     rw [Nat.sum_divisorsAntidiagonal (fun d _ => moebius d),
-      ← coe_mul_zeta_apply, moebius_mul_coe_zeta, one_apply, if_neg (by omega)]
+      ← coe_mul_zeta_apply, moebius_mul_coe_zeta, one_apply, ite_eq_right (by omega)]
   simp_rw [mul_sub]
   rw [sum_sub_distrib, inv, ← Finset.sum_mul, z, zero_mul, sub_zero]
   rfl
@@ -91,10 +91,10 @@ private theorem partition {n d k K : ℕ} (hK : 2 * K ≤ n)
   have hd : 0 < d := Nat.pos_of_mul_pos_right (by omega : 0 < d * k)
   have hk : 0 < k := Nat.pos_of_mul_pos_left (by omega : 0 < d * k)
   by_cases h : K = 0
-  · rw [divisorCut, if_pos h]
+  · rw [divisorCut, ite_eq_left h]
     have := Nat.le_mul_of_pos_right d hk
     omega
-  rw [divisorCut, if_neg h, Nat.le_div_iff_mul_le (by omega : 0 < K)]
+  rw [divisorCut, ite_eq_right h, Nat.le_div_iff_mul_le (by omega : 0 < K)]
   constructor
   · intro hdk hle
     exact (Nat.not_lt.mpr ((Nat.mul_le_mul_left d hle).trans hdk)) lo

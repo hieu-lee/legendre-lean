@@ -67,7 +67,7 @@ theorem avoiding_quarter_P2 (n a x : ℕ) (hn : effective ≤ Nat.log 2 n)
   obtain ⟨h₁,h₂⟩ := weighted_quarter k n a x 0 hk seg
   have hmass : (99465/100000:ℚ)*M ≤ T.card := by
     have hg : 630*((A.card:ℚ)-T.card) ≤ M := by
-      simpa only [Nat.cast_ofNat] using Strip.clean_loss (l:=2501) (b:=630) (by decide)
+      exact Strip.clean_loss (l:=2501) (b:=630) (by decide)
         (by decide) k n a x hk hl hu ha hb hx
     change (99625/100000:ℚ)*M ≤ A.card at h₁
     linarith only [hg,h₁,show 0 ≤ M from mul_nonneg (by positivity)

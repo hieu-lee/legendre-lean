@@ -37,9 +37,9 @@ private theorem fixed {u L s a x : ℕ} (hL : 40 ≤ L) (hs : 2 ≤ s)
   rw [he,read_debt]
   simp only [shiftX,shiftB,div_div,Nat.cast_mul] at hp ⊢
   cases neg
-  · simp only [Bool.false_eq_true,if_false]
+  · simp only [Bool.false_eq_true,ite_false]
     exact sub_le_iff_le_add'.mpr hp.2
-  · simp only [if_true]
+  · simp only [ite_true]
     exact sub_le_comm.mp hp.1
 
 theorem finish {k n a x r U V u v L s : ℕ} (hm : 1000000000 ≤ k) (seg : Segment k n a x r)
@@ -93,7 +93,7 @@ theorem start_room {k l s e : ℕ} (hk : 1000000000 ≤ k) (hl : l ≤ 10000) (h
   have hr := room_log hk hl
   rw [add_mul,mul_assoc 320 e] at hh
   change 16*k+1000000+32*Nat.log 2 (l*k)+(l*k)*(if s≤5120 then s else if s≤7680 then 2*s-5120 else 4*s-20480)/320 ≤ _
-  rw [if_pos hs,mul_right_comm l k s]
+  rw [ite_eq_left hs,mul_right_comm l k s]
   omega
 
 

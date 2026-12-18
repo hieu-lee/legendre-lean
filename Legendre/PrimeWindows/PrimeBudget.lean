@@ -123,7 +123,7 @@ theorem prime_local (hm : m ∈ A a x k) :
       invoice k m + 11/10*(paid k m).card + (78/100)*triple (wt k) (vertices k m)/10000 +
       (if m.Prime then 12999/10000 else 0) + (if Split n m then shortfall k m else 0) := by
   by_cases hs : Split n m
-  · rw [if_pos hs]
+  · rw [ite_eq_left hs]
     obtain ⟨p,q,hp,hq,he,_,h1,h2⟩ := hs
     have h₀ : m.primeFactors.card ≤ 2 := by
       rw [he,Nat.primeFactors_mul hp.ne_zero hq.ne_zero,hp.primeFactors,hq.primeFactors]
@@ -134,7 +134,7 @@ theorem prime_local (hm : m ∈ A a x k) :
     split <;> linarith only [hh,triple_nonneg (wt k) (vertices k m)]
   · have hh := b.score hm
     have hr : Rich n m ↔ m.Prime := by change (m.Prime ∨ Split n m) ↔ _; tauto
-    simpa only [if_neg hs,add_zero,hr] using hh
+    simpa only [ite_eq_right hs,add_zero,hr] using hh
 
 theorem prime_count :
     let S := A a x k;

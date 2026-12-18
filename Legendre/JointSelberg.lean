@@ -130,7 +130,7 @@ theorem majorant_bias {u : ℕ} (hu : 4 ≤ u) (h : ℕ) :
       one_mul,sq]
     exact mul_le_mul (abs_weight_le _ _) (abs_weight_le _ _) (abs_nonneg _) hm.le
   rw [abs_mul]
-  exact mul_le_one₀ hw (abs_nonneg _) hb₀
+  exact ((mul_le_of_le_one_left (abs_nonneg _) hw).trans hb₀)
 
 private lemma prime_at {u n : ℕ} (hu : 4 ≤ u) (hn : 2^u ≤ n^2)
     {p : ℕ} (hp : p ∈ windowPrimes n) : majorant u p = 1 := by

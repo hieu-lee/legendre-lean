@@ -29,7 +29,7 @@ theorem cell_bounds (b : Band k n a x) (hw : 0<w) (cap : ceilGrade w r j≤9997)
   have H := cells126 b cap (cell k w r j) (fun _ => 1)
     (fun F hF => ⟨(cell_profile b.pos hw hF).1,(cell_profile b.pos hw hF).2.1⟩)
     (by intro _ _; norm_num)
-  simpa only [one_mul] using H
+  simpa only [measure,indicators,one_mul] using H
 
 theorem two_income (b : Band k n a x) :
     let M := (x:ℚ)*density (through (2^(1801*k)))

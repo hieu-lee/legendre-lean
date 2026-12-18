@@ -39,10 +39,10 @@ def upperCost (t d e : ℕ) :=
 private theorem lower_price {t a b : ℕ} (h : b ≤ 3*a) (hs : 9*a ≤ 4*b) (hb : 0 < b) :
     30*b*lowerCost t a b + 50*b*t ≤ 150*a*t + b*(if b = 3*a then 0 else 540) := by
   by_cases he : b = 3*a
-  · simp only [lowerCost,if_pos he]
+  · simp only [lowerCost,ite_eq_left he]
     rw [he]
     linarith
-  simp only [lowerCost,if_neg he]
+  simp only [lowerCost,ite_eq_right he]
   have hu : b*low t a b ≤ a*(t+1)+b := by
     unfold low
     rw [mul_add,mul_one]
@@ -61,7 +61,7 @@ theorem upper_price (t d e : ℕ) :
       160*(10000*d-e)*t + e*10000*(if d = 0 then 0 else 704) := by
   by_cases hd : d = 0
   · simp [hd,upperCost]
-  simp only [upperCost,if_neg hd]
+  simp only [upperCost,ite_eq_right hd]
   by_cases h : top t d e ≤ cap t
   · have hh : cap t-top t d e + t/10000 ≤ t*d/e+2 := by unfold top cap at *;omega
     linarith only [Nat.mul_le_mul_left (e*10000) hh,

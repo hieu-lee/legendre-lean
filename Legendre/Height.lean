@@ -58,7 +58,7 @@ theorem normalized_lower (n : ℕ) : n ^ (2 * n) ≤ normalized n := by
     ← prod_mul_distrib, ← prod_mul_distrib]
   rw [show n ^ (n + n) = ∏ _i ∈ range n, n ^ 2 by
     rw [prod_const, card_range, ← pow_mul, two_mul], ← prod_mul_distrib]
-  refine prod_le_prod' fun i hi => ?_
+  refine prod_le_prod fun i hi => ?_
   have hi' := mem_range.mp hi
   simpa only [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using
     pair_bound (n := n) (a := i + 1) (b := n + (n - 1 - i) + 1) (by omega) (by omega)
@@ -110,7 +110,7 @@ private lemma prime_product {S : Finset ℕ} {a : ℕ}
     intro p hp
     obtain ⟨hpr,hpa⟩ := h p hp
     exact mem_filter.mpr ⟨mem_range.mpr (by omega), hpr⟩
-  exact prod_le_prod_of_subset_of_one_le' hsub (fun _ hp _ => (mem_filter.mp hp).2.pos)
+  exact prod_le_prod_of_subset_of_one_le hsub (fun _ hp _ => (mem_filter.mp hp).2.pos)
 
 private lemma local_compare {n L p : ℕ} (hn : 36 ≤ n) (hL : n ≤ L) (hp : Nat.Prime p) :
     p ^ (normalized n).factorization p ≤
@@ -121,19 +121,19 @@ private lemma local_compare {n L p : ℕ} (hn : 36 ≤ n) (hL : n ≤ L) (hp : N
   by_cases hs : p ≤ n.sqrt
   · have hsmall : p ≤ n := hs.trans (Nat.sqrt_le_self n)
     have hpl := hsmall.trans hL
-    rw [if_pos hs, if_pos hsmall, if_pos hpl, if_neg (not_lt.mpr hpl), mul_one]
+    rw [ite_eq_left hs, ite_eq_left hsmall, ite_eq_left hpl, ite_eq_right (not_lt.mpr hpl), mul_one]
     exact ((height_cap (by omega : 0 < n) p).trans
       (Nat.le_mul_of_pos_right _ (pow_pos hp.pos 2))).trans (Nat.le_mul_of_pos_right _ hp.pos)
-  rw [if_neg hs, one_mul]
+  rw [ite_eq_right hs, one_mul]
   by_cases hm : p ≤ n
   · have hpl := hm.trans hL
-    rw [if_pos hm, if_pos hpl, if_neg (not_lt.mpr hpl), mul_one, ← Nat.pow_succ]
+    rw [ite_eq_left hm, ite_eq_left hpl, ite_eq_right (not_lt.mpr hpl), mul_one, ← Nat.pow_succ]
     exact medium_cap hp (by omega)
-  rw [if_neg hm, one_mul]
+  rw [ite_eq_right hm, one_mul]
   by_cases ho : p ≤ L
-  · rw [if_pos ho, if_neg (not_lt.mpr ho), mul_one]
+  · rw [ite_eq_left ho, ite_eq_right (not_lt.mpr ho), mul_one]
     exact outer_cap hp (by omega)
-  rw [if_neg ho, if_pos (by omega : L < p), one_mul]
+  rw [ite_eq_right ho, ite_eq_left (by omega : L < p), one_mul]
   exact outer_cap hp (by omega)
 
 /-- All finite-place losses are compared to a single global height.
@@ -145,7 +145,7 @@ theorem normalized_upper_with_primorial {n L : ℕ} (hn : 36 ≤ n) (hL : n ≤ 
   have hpr : ∀ p ∈ S, Nat.Prime p := fun _ h => (Nat.mem_primeFactors.mp h).1
   have hz : normalized n ≠ 0 := Nat.choose_ne_zero (Nat.le_add_left _ _)
   have he : normalized n = ∏ p ∈ S, p ^ (normalized n).factorization p :=
-    (Nat.factorization_prod_pow_eq_self hz).symm
+    (Nat.prod_factorization_pow_eq_self hz).symm
   have hs : (S.filter fun p => p ≤ n.sqrt).card ≤ n.sqrt := by
     refine le_trans (card_le_card (t := Ioc 0 n.sqrt) ?_) (by simp)
     intro p hp
@@ -163,7 +163,7 @@ theorem normalized_upper_with_primorial {n L : ℕ} (hn : 36 ≤ n) (hL : n ≤ 
         (if p ≤ L then p else 1) *
         (if L < p then p else 1) := by
       conv_lhs => rw [he]
-      exact prod_le_prod' fun p h => local_compare hn hL (hpr _ h)
+      exact prod_le_prod fun p h => local_compare hn hL (hpr _ h)
     _ ≤ _ := by
       rw [prod_mul_distrib, prod_mul_distrib, prod_mul_distrib,
         ← prod_filter, ← prod_filter, ← prod_filter, ← prod_filter, prod_const, prod_pow]
@@ -178,7 +178,7 @@ theorem normalized_large_product {n L : ℕ} (hn : 36 ≤ n) (hL : n ≤ L) :
     normalized n ≤ 4 ^ (3 * n + L) * ∏ p ∈ largePlaces n L, p := by
   refine (normalized_upper_with_primorial hn hL).trans (Nat.mul_le_mul_right _ ?_)
   refine (Nat.mul_le_mul (Nat.mul_le_mul_left _
-    (Nat.pow_le_pow_left (primorial_le_4_pow n) 2)) (primorial_le_4_pow L)).trans ?_
+    (Nat.pow_le_pow_left (primorial_le_four_pow n) 2)) (primorial_le_four_pow L)).trans ?_
   rw [← Nat.pow_mul, ← Nat.pow_add, ← Nat.pow_add]
   exact Nat.pow_le_pow_right (by decide) (by omega)
 
@@ -188,7 +188,7 @@ theorem normalized_upper {n L : ℕ} (hn : 36 ≤ n) (hL : n ≤ L) :
   rw [Nat.pow_add 4 (3 * n + L), Nat.pow_mul 4 (Nat.log 2 n + 1)]
   refine Nat.mul_le_mul_left _ ?_
   rw [← prod_const]
-  refine prod_le_prod' fun p hp => ?_
+  refine prod_le_prod fun p hp => ?_
   have h := (mem_filter.mp hp).1
   obtain ⟨hpr, hd, hnz⟩ := Nat.mem_primeFactors.mp h
   have he := hpr.factorization_pos_of_dvd hnz hd
@@ -213,7 +213,7 @@ theorem place_has_label {n L p : ℕ} (h : p ∈ largePlaces n L) :
   obtain ⟨hp, hd, _⟩ := Nat.mem_primeFactors.mp hp
   have hu : p ∣ ∏ i ∈ range (2 * n), (n ^ 2 + 1 + i) :=
     (normalized_identity n) ▸ dvd_mul_of_dvd_right hd (2 * n)!
-  obtain ⟨i, hi, hpi⟩ := (hp.prime.dvd_finset_prod_iff _).mp hu
+  obtain ⟨i, hi, hpi⟩ := (hp.prime.dvd_finsetProd_iff _).mp hu
   have hi' := mem_range.mp hi
   refine ⟨n ^ 2 + 1 + i, mem_filter.mpr ⟨mem_Ioo.mpr ?_,
     p, Nat.mem_primeFactors.mpr ⟨hp, hpi, by omega⟩, hL⟩, hpi⟩

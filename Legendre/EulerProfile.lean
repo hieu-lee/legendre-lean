@@ -73,7 +73,7 @@ private theorem domWalk_spec : ∀ f s, domWalk f s (wnat s) (plusKnots.drop s) 
       drop_cons (show s < minusKnots.length by rw [minus_length]; omega)] at h
     simp only [domWalk, Bool.and_eq_true] at h
     rcases j with _ | j
-    · simpa only [Nat.add_zero, knot_eq, Bool.false_eq_true, if_false, if_true] using h.1
+    · simpa only [Nat.add_zero, knot_eq, Bool.false_eq_true, ite_false, ite_true] using h.1
     · have hrec : domWalk f (s+1) (wnat (s+1)) (plusKnots.drop (s+1)) (minusKnots.drop (s+1)) = true := by
         rw [wnat_succ]; exact h.2
       have := ih (s+1) hrec j (by omega) (by omega)
@@ -92,7 +92,7 @@ private theorem domTail_spec : ∀ f s a b, domTail f s (wnat s) a b (plusKnots.
       drop_cons (show s < minusKnots.length by rw [minus_length]; omega)] at h
     simp only [domTail, Bool.and_eq_true, decide_eq_true_eq] at h
     rcases j with _ | j
-    · simp only [Nat.add_zero, knot_eq, Bool.false_eq_true, if_false, if_true, pow_zero, mul_one]
+    · simp only [Nat.add_zero, knot_eq, Bool.false_eq_true, ite_false, ite_true, pow_zero, mul_one]
       exact ⟨h.1.1, h.1.2⟩
     · have hrec : domTail f (s+1) (wnat (s+1)) (a*319) (b*320) (plusKnots.drop (s+1))
           (minusKnots.drop (s+1)) = true := by
@@ -130,7 +130,7 @@ private theorem fee_table (neg : Bool) {s : ℕ} (hs : 2 ≤ s) (ht : s ≤ topN
   have hf (neg : Bool) : psi neg s / wQ s = (knot neg s : ℚ) / ((scaleS * wnat s : ℕ) : ℚ) := by
     rw [psi, wQ, lin_nat, lin_nat, pq_nat _ ht, wq_nat ht]; push_cast; field_simp
   have hlow (h : ¬ ((s:ℕ):ℚ) < 640) : fee true s = min 1 (psi true s / wQ s) := by
-    simp only [fee, if_neg h]
+    simp only [fee, ite_eq_right h]
   by_cases hl : s < 2560
   · have hc := domWalk_spec 2558 2 domWalk_ok (s-2) (by omega) (by omega)
     rw [show 2 + (s-2) = s by omega] at hc
@@ -199,7 +199,7 @@ theorem fee_margin (neg : Bool) {s : ℕ} (hs : 2 ≤ s) (hn : neg = false ∨ 6
   · have hT6' : ¬ ((topN:ℕ):ℚ) < 640 := by push Not; exact_mod_cast hT6
     have hT6'' : ¬ (((topN + j : ℕ)):ℚ) < 640 := by
       push Not; push_cast; linarith [show (0:ℚ) ≤ j by positivity, (by exact_mod_cast hT6 : (640:ℚ) ≤ topN)]
-    simp only [fee, if_neg hT6', if_neg hT6''] at h0 ⊢
+    simp only [fee, ite_eq_right hT6', ite_eq_right hT6''] at h0 ⊢
     rw [hratio]
     have hr0 : 0 ≤ psi true topN / wQ topN :=
       div_nonneg (psi_nonneg true (Or.inr (by unfold topN; norm_num))) (wQ_pos (by unfold topN; norm_num)).le
@@ -227,7 +227,7 @@ theorem fee_le_fine (neg : Bool) {s : ℕ} (hs : 2 ≤ s) : fee neg s ≤ fine_f
   have h1 : neg = true := by simpa using h1
   subst h1
   rw [fine_fee_small h2]
-  simp only [fee, if_pos (show ((s:ℕ):ℚ) < 640 by exact_mod_cast h2), le_refl]
+  simp only [fee, ite_eq_left (show ((s:ℕ):ℚ) < 640 by exact_mod_cast h2), le_refl]
 
 /-- The fine fee is at least 10^-5 (319/320)^(s−2560), except for the lower fee
 below 640, where it is one. -/
@@ -448,7 +448,8 @@ private theorem theta_pow (s : ℕ) : 1 ≤ (319/320:ℚ)^s * 2^(3*(s/320)+2) :=
   have h3 : ((1:ℚ)/4)^q ≤ ((319/320)^320)^q := pow_le_pow_left₀ (by norm_num) h1 q
   have h4 : (1:ℚ) ≤ ((1:ℚ)/4)^q * (2^3)^q := by
     rw [← mul_pow]; exact one_le_pow₀ (by norm_num)
-  calc (1:ℚ) ≤ ((1:ℚ)/4)^q * (2^3)^q * ((1/4) * 2^2) := by norm_num; simpa using h4
+  calc (1:ℚ) ≤ ((1:ℚ)/4)^q * (2^3)^q * ((1/4) * 2^2) := by
+        rw [show ((1:ℚ)/4) * 2^2 = 1 by norm_num, mul_one]; exact h4
     _ ≤ ((319/320)^320)^q * (2^3)^q * ((319/320)^r * 2^2) := by gcongr
     _ = _ := by ring
 
@@ -473,10 +474,8 @@ theorem fine_profile : ∀ k : ℕ, 40 ≤ k →
   have hkL : (k:ℚ) ≤ 2^(L+1) := by exact_mod_cast (Nat.lt_pow_succ_log_self (by norm_num) k).le
   have hexp : (k+3)*s/320 + 15*L + (L+1) + (3*(s/320)+2) + 30 ≤ sieveCost k s := by
     unfold sieveCost
-    have h1 := Nat.add_div_le_add_div ((k+3)*s) (3*s) 320
-    have h2 : 3*(s/320) ≤ 3*s/320 := by
-      rw [Nat.le_div_iff_mul_le (by norm_num)]
-      have := Nat.div_mul_le_self s 320; omega
+    have h1 := Nat.div_add_div_le_add_div (x := (k+3)*s) (y := 3*s) (z := 320)
+    have h2 : 3*(s/320) ≤ 3*s/320 := by omega
     rw [show (k+3)*s + 3*s = (k+6)*s by ring] at h1
     omega
   have hθ := theta_pow s

@@ -60,7 +60,7 @@ private theorem wave_gram (Z : ℝ) {U V H : ℕ} (α β : ℕ → ℂ) (hα : �
       unfold pairKernel; rw [sum_comm]; exact sum_congr rfl fun _ _ => sum_comm
     rw [he]
     apply mul_le_of_le_one_left (norm_nonneg _)
-    exact mul_le_one₀ (hβ v hv) (norm_nonneg _) (hβ w hw)
+    exact ((mul_le_of_le_one_left (norm_nonneg _) (hβ v hv)).trans (hβ w hw))
   have he := gram (s:=S) (t:=B) α b hα
   have hc : S.card=U := by dsimp [S]; rw [Nat.card_Ioc]; omega
   rw [hc] at he

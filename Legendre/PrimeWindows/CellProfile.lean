@@ -40,7 +40,7 @@ theorem cell_profile {k w r j : ℕ} {F : Finset ℕ} (hk : 0<k) (hw : 0<w) (hf 
   rw [← Nat.cast_sum,C] at wh
   refine ⟨fun p hp => side_prime (sub hp),?_,wl,wh⟩
   change (∏ p ∈ F, p) ≤ _
-  refine le_trans (Finset.prod_le_prod' (fun p hp => (mem_Ioc.mp (mem_filter.mp (lim p hp)).1).2)) ?_
+  refine le_trans (Finset.prod_le_prod (fun p hp => (mem_Ioc.mp (mem_filter.mp (lim p hp)).1).2)) ?_
   rw [prod_pow_eq_pow_sum,←sum_mul,C]
 
 theorem two_orders (J : Finset ℕ) (f : Finset ℕ → ℚ) :

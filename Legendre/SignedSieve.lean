@@ -140,7 +140,7 @@ private theorem initial_segments {k : ℕ} (hk : 7 ≤ k)
       unfold through
       rw [he,filter_insert]
     by_cases h : Nat.Prime (z+1)
-    · rw [if_pos h] at hstep
+    · rw [ite_eq_left h] at hstep
       let i := Nat.log 2 (z+1)
       have hji : 7 ≤ i := Nat.le_log_of_pow_le (by decide : 1 < 2) (by omega : 2^7 ≤ z+1)
       have hi : 2^i ≤ z+1 := Nat.pow_log_le_self _ (by omega)
@@ -162,7 +162,7 @@ private theorem initial_segments {k : ℕ} (hk : 7 ≤ k)
         (Nat.lt_pow_succ_log_self (by decide : 1 < 2) (z+1)).le hlocal
       rw [Nat.cast_add_one,hsc]
       exact ih
-    · rw [if_neg h] at hstep
+    · rw [ite_eq_right h] at hstep
       rw [scale,hstep]
       exact ih
 

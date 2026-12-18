@@ -3,11 +3,12 @@ import Lake
 open Lake DSL
 
 package legendre where
+  allowNonModules := true
   version := v!"0.1.0"
   moreLeanArgs := #["-DwarningAsError=true"]
 
 require mathlib from git
-  "https://github.com/leanprover-community/mathlib4.git" @ "8f9d9cff6bd728b17a24e163c9402775d9e6a365"
+  "https://github.com/leanprover-community/mathlib4.git" @ "56a005855ea17e0b0958f73ec801ae140b0a1679"
 
 lean_lib Legendre where
   globs := #[.one `Legendre, .submodules `Legendre, .one `Audit]

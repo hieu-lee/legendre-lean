@@ -42,7 +42,7 @@ private theorem product_charge {D E t : ℕ} {P : Finset ℕ}
         (fun _ h => (mem_filter.mp h).2)
     refine le_trans ?_ (Nat.le_of_dvd hl hdiv)
     rw [← prod_const]
-    exact prod_le_prod' fun p h => (hp p (mem_filter.mp h).1).1.two_le
+    exact prod_le_prod fun p h => (hp p (mem_filter.mp h).1).1.two_le
   have hcard : T.card ≤ t :=
     (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp (hlo.trans (hu.trans he))
   rw [← sum_filter,sum_const,nsmul_eq_mul]

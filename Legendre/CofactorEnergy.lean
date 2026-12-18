@@ -216,9 +216,9 @@ private lemma half_triangle (w : ℕ → ℚ) (P : Finset ℕ) (u T g : ℕ) :
       refine hl.trans ?_
       unfold F
       rcases le_total p r with h|h
-      · rw [if_pos h]
+      · rw [ite_eq_left h]
         exact le_add_of_nonneg_right (by split_ifs <;> positivity)
-      · rw [if_pos h,kernel_symm u T g w p r,div_right_comm _ (r:ℚ) (p:ℚ)]
+      · rw [ite_eq_left h,kernel_symm u T g w p r,div_right_comm _ (r:ℚ) (p:ℚ)]
         exact le_add_of_nonneg_left (by split_ifs <;> positivity)
     _ = _ := by
       simp only [sum_add_distrib]

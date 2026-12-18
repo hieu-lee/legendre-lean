@@ -229,7 +229,7 @@ private lemma piece_mass {r j A : ℕ} (hA : 2 ≤ A) (hj : j < 2*A*2^r) (h : �
   · let l := 2*j-(6*(2^(h+3))+6*r)
     have hs (p : ℕ) (hp : p ∈ piece r j h) :
         p.Prime ∧ 2^k < p ∧ 2^l < p ∧ p ≤ 2^(l+6*u) := by
-      rw [piece,if_neg he] at hp
+      rw [piece,ite_eq_right he] at hp
       obtain ⟨hh,hno⟩ := mem_sdiff.mp hp
       obtain ⟨hl,hu⟩ := mem_filter.mp hh
       obtain ⟨ha,hb⟩ := mem_Ioc.mp hl
@@ -253,7 +253,7 @@ private lemma piece_sum (w : ℕ → ℚ) (g : ℕ) {r : ℕ} (hr : 2 ≤ r) (j 
   have hdiff (h : ℕ) (hh : h ∈ range (r-2)) :
       front w g (piece r j h) q = F h - F (h+1) := by
     have hl := mem_range.mp hh
-    rw [piece,if_neg (by omega)]
+    rw [piece,ite_eq_right (by omega)]
     have hs : stage r j (2^(h+3)) ⊆ stage r j (2^(h+2)) := by
       intro p hp
       obtain ⟨ha,hb⟩ := mem_filter.mp hp
@@ -271,7 +271,7 @@ private lemma piece_sum (w : ℕ → ℚ) (g : ℕ) {r : ℕ} (hr : 2 ≤ r) (j 
     rw [he]
     exact sum_sdiff_eq_sub (filter_subset_filter _ hs)
   rw [sum_range_succ,sum_congr rfl hdiff,sum_range_sub' F,
-    piece,if_pos (Nat.sub_add_cancel hr)]
+    piece,ite_eq_left (Nat.sub_add_cancel hr)]
   have he : F (r-2) = front w g (stage r j (2^r)) q := by unfold F; rw [Nat.sub_add_cancel hr]
   rw [he,sub_add_cancel]
   rfl

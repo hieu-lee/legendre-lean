@@ -17,7 +17,9 @@ private lemma diff_deriv {kernel : ℕ → ℝ → ℝ} (hker : ∀ j : ℕ, ∀
   | cons h hs ih =>
     have h1 := ih (x:=x+h) (by positivity)
     have h2 := h1.comp x ((hasDerivAt_id' x).add_const (h:ℝ))
-    simpa only [iterDiff,Function.comp_def,mul_one,neg_sub_neg,neg_sub] using (ih hx).sub h2
+    refine ((ih hx).sub h2).congr_deriv ?_
+    simp only [iterDiff]
+    ring
 
 private lemma diff_point {kernel : ℕ → ℝ → ℝ} (hker : ∀ j : ℕ, ∀ {x : ℝ}, 0 < x → HasDerivAt (kernel j) (-kernel (j+1) x) x) (j : ℕ) (hs : List ℕ) {x : ℝ} (hx : 0 < x) :
     ∃ c ∈ Set.Icc x (x+hs.sum), iterDiff hs (kernel j) x = hs.prod * kernel (j+hs.length) c := by

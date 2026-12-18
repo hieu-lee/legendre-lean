@@ -177,11 +177,14 @@ theorem choose_scale {n x s b u v : ℕ} (hs : 0 < s) (hcap : s ≤ 500) (hv : 0
     have : 0 < (1000000+20020000*s)*v := by positivity
     omega
   have hl : 2^B ≤ x := by
+    -- work with E = ⌊log₂ n⌋ itself: the kernel will not evaluate 2^(10^10)
+    obtain ⟨E, hE, hEn⟩ : ∃ E, 10^10 ≤ E ∧ 2^E ≤ n :=
+      ⟨Nat.log 2 n, hn, Nat.pow_log_le_self 2 hn0⟩
     apply (Nat.pow_le_pow_iff_left hv.ne').mp
     rw [← pow_mul]
-    apply le_trans _ ((Nat.pow_le_pow_left (Nat.pow_le_of_le_log hn0 hn) u).trans hx)
+    apply le_trans _ ((Nat.pow_le_pow_left hEn u).trans hx)
     rw [← pow_mul]
-    exact Nat.pow_le_pow_right (by decide) hw
+    exact Nat.pow_le_pow_right (by decide) (hw.trans (Nat.mul_le_mul_right u hE))
   -- keep k/10^6 bits of the logarithm for the logarithmic reserve of the profile
   let k := (Nat.log 2 x - 1000000)*1000000/(1000000*s+1)
   have hB : B ≤ Nat.log 2 x := Nat.le_log_of_pow_le (by decide) hl

@@ -177,7 +177,7 @@ private theorem scaled_weights {U : ℕ} (hU : 0 < U)
   have hh : (U:ℝ) < u := by exact_mod_cast (mem_Ioc.mp hu).1
   have hp := lt_trans (show (0:ℝ) < U by exact_mod_cast hU) hh
   rw [abs_mul,abs_of_nonneg (by positivity : 0 ≤ ((U:ℝ)/u))]
-  exact mul_le_one₀ (ha u hu) (by positivity) ((div_le_one hp).mpr hh.le)
+  exact ((mul_le_of_le_one_left (by positivity) (ha u hu)).trans ((div_le_one hp).mpr hh.le))
 
 private noncomputable def slope (U V H : ℕ) (α β : ℕ → ℝ) (Z : ℝ) :=
   ∑ z ∈ box U V, α z.1 * β z.2 *

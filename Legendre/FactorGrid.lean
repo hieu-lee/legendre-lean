@@ -120,7 +120,7 @@ private theorem with_unit {u v n k r a x : ℕ} (hm : 1000000000 ≤ k) (seg : S
       rw [he]
       refine (abs_add_le _ _).trans (add_le_add_right ?_ _)
       rw [abs_mul]
-      exact mul_le_one₀ (hw 1 h₁) (abs_nonneg _) hh
+      exact ((mul_le_of_le_one_left (abs_nonneg _) (hw 1 h₁)).trans hh)
     refine (sum_le_sum hb).trans ?_
     rw [sum_add_distrib,sum_const,Nat.card_Icc,nsmul_eq_mul,mul_one]
     simp only [Nat.add_sub_cancel,Nat.cast_pow,Nat.cast_ofNat]

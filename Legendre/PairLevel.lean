@@ -64,8 +64,8 @@ private theorem products126 {k n a x r l s e : ℕ} (hk : 1000000000 ≤ k)
     rw [hScale,hCount]
   have h₁ := hh true
   have h₂ := hh false
-  rw [read,if_pos rfl] at h₁
-  rw [read,if_neg (by decide)] at h₂
+  rw [read,ite_eq_left rfl] at h₁
+  rw [read,ite_eq_right (by decide)] at h₂
   exact ⟨sub_le_comm.mp h₁,sub_le_iff_le_add'.mp h₂⟩
 
 theorem clipped126 {k n a x r l s e : ℕ} (hk : 1000000000 ≤ k)

@@ -31,7 +31,7 @@ theorem read_debt (P : Packet) (neg : Bool) (z : ℚ) (a x : ℕ) (S : Finset �
   have hc : P.read (fun m => ((sift S (a/m) ((a+x)/m)).card:ℚ)) = B a x P.labels P.w 1 S := by
     simp only [Packet.read,B,mul_one]
   unfold debt
-  cases neg <;> simp only [Bool.false_eq_true,if_false,if_true,
+  cases neg <;> simp only [Bool.false_eq_true,ite_false,ite_true,
     Packet.read_sub,Packet.read_scale,hm,hc]
 
 private theorem shiftB (P : Packet) (p d a x : ℕ) (S : Finset ℕ) :
@@ -65,9 +65,9 @@ private theorem fixed {u L s a x : ℕ} (hL : 40 ≤ L) (hs : 2 ≤ s)
   rw [he,read_debt]
   simp only [shiftX,shiftB,div_div,Nat.cast_mul] at hp ⊢
   cases neg
-  · simp only [Bool.false_eq_true,if_false]
+  · simp only [Bool.false_eq_true,ite_false]
     exact sub_le_iff_le_add'.mpr hp.2
-  · simp only [if_true]
+  · simp only [ite_true]
     exact sub_le_comm.mp hp.1
 
 theorem finish {k n a x r U V u v L s : ℕ} (hm : 1000000000 ≤ k) (seg : Segment k n a x r)
@@ -87,7 +87,7 @@ theorem free (P Q : Packet) (a x : ℕ) (S : Finset ℕ) (hS : primes S)
     {z : ℚ} (hz : 1 ≤ z) : P.pair Q (debt true z a x S) ≤ 0 := by
   have h : ∀ m, debt true z a x S m ≤ 0 := by
     intro m
-    simp only [debt,if_true]
+    simp only [debt,ite_true]
     refine sub_nonpos.mpr ((mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr hz)
       (mul_nonneg (by positivity) (density_pos hS).le)).trans (Nat.cast_nonneg _))
   exact (P.pair_mono Q h).trans_eq (by simp [Packet.pair,Packet.read])

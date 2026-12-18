@@ -147,21 +147,21 @@ theorem upper_step {p s d : ℚ} (hp : 125 ≤ p) (hs : 0 < s) (hd : d ≤ 1)
   have hr0 : 0 < rat p := by linarith
   by_cases ht : s/rat p ≤ 4
   · have hs4 : s ≤ 4 := by linarith only [hr1,(div_le_iff₀ hr0).mp ht]
-    rw [upper, if_pos ht, upper, if_pos hs4, div_div_eq_mul_div]
+    rw [upper, ite_eq_left ht, upper, ite_eq_left hs4, div_div_eq_mul_div]
     have h : p * (5 * rat p / s) = (p-1) * (5/s) := by
       rw [← mul_div_assoc,mul_left_comm,he]
       ring
     linarith only [hd,h]
-  rw [upper,if_neg ht]
+  rw [upper,ite_eq_right ht]
   by_cases hs4 : s ≤ 4
-  · rw [upper, if_pos hs4]
+  · rw [upper, ite_eq_left hs4]
     have hs0 : 2968/1000 ≤ s-1 := by linarith only [hr,(lt_div_iff₀ hr0).mp (not_le.mp ht)]
     have hh : d ≤ 98/100 := by
       refine (hl (by linarith)).trans ((min_le_right _ _).trans ?_)
       exact (div_le_iff₀ (pow_pos (by linarith : 0 < s-1) 5)).mpr
         (by linarith only [pow_le_pow_left₀ (by norm_num : (0:ℚ) ≤ 2968/1000) hs0 5])
     exact (add_le_add_right hh _).trans (cross hp hs hs4 (not_le.mp ht))
-  rw [upper,if_neg hs4]
+  rw [upper,ite_eq_right hs4]
   have h := (hl (by linarith)).trans (tail_to_lower (not_le.mp hs4))
   exact (add_le_add_right h _).trans (power_gain hp (by norm_num) hs)
 

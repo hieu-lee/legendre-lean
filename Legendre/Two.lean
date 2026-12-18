@@ -93,7 +93,7 @@ theorem cover {k n a x l d : ℕ} (seg : LinearSieve.Segment k n a x 0) (hu : n 
           rw [← pow_mul,mul_right_comm l k d]
           exact Nat.pow_le_pow_right (by decide) (Nat.mul_le_mul_right _ hld)
         have hg := qualify m hI hs (by omega) hmin' hsep hfree
-        rw [if_pos hg]
+        rw [ite_eq_left hg]
         omega
       push Not at hfree
       obtain ⟨p,hp',hd⟩ := hfree
@@ -262,7 +262,7 @@ theorem avoiding_segment_P2 (n a x : ℕ) (hn : effective ≤ Nat.log 2 n)
   obtain ⟨h₁,h₂⟩ := weighted_labels k n a x 0 hk seg
   have hmass : (94835/100000:ℚ)*M ≤ T.card := by
     have hg : 425*((A.card:ℚ)-T.card) ≤ M := by
-      simpa only [Nat.cast_ofNat] using Strip.clean_loss (l:=3334) (b:=425) (by decide)
+      exact Strip.clean_loss (l:=3334) (b:=425) (by decide)
         (by decide) k n a x (by omega) hl hu ha hb hx
     change (95071/100000:ℚ)*M ≤ A.card at h₁
     linarith only [hg,h₁]

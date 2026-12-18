@@ -177,7 +177,7 @@ private lemma price_covers {n t L p : ℕ} (ht : t ≤ Nat.log 2 n + 1)
     by_cases h : 4 ^ (Nat.log 2 n + 1 - (t + 1)) < p
     · have he : layerPrice n (t + 1) p = layerPrice n t p := by
         unfold layerPrice
-        rw [sum_Ioc_succ_top (Nat.zero_le _), if_pos h]
+        rw [sum_Ioc_succ_top (Nat.zero_le _), ite_eq_left h]
         omega
       rw [he]
       exact ih (by omega)
@@ -208,7 +208,7 @@ theorem layered_height {n L t : ℕ} (hn : 36 ≤ n) (hL : n ≤ L) (ht : t ≤ 
     _ ≤ 4 ^ (3 * n + L) * ∏ p ∈ largePlaces n L, p :=
       (normalized_lower n).trans (normalized_large_product hn hL)
     _ ≤ 4 ^ (3 * n + L) * ∏ p ∈ largePlaces n L, 4 ^ layerPrice n t p :=
-      Nat.mul_le_mul_left _ (prod_le_prod' fun _ hp => price_covers ht hp)
+      Nat.mul_le_mul_left _ (prod_le_prod fun _ hp => price_covers ht hp)
     _ = _ := by
       rw [prod_pow_eq_pow_sum, price_sum, ← Nat.pow_add]
       simp only [Nat.add_assoc]

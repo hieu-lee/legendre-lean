@@ -24,11 +24,11 @@ theorem double_shift (f : ℕ → ℝ) {a b H K : ℕ}
     have hhB : 0 ≤ ∑ s ∈ range K, B r s := sum_nonneg fun s _ => hB r s
     by_cases hz : r = 0
     · unfold C
-      rw [if_pos hz,zero_pow (by decide : 2 ≠ 0),mul_zero]
+      rw [ite_eq_left hz,zero_pow (by decide : 2 ≠ 0),mul_zero]
       positivity
     · have h := mean_shift (diffNat r f) (b:=b-r) hK hKa (B r) (hB r)
           (fun s hs hs' => hoff _ (Nat.pos_of_ne_zero hz) (mem_range.mp hr) _ hs hs')
-      dsimp [C]; rw [if_neg hz]
+      dsimp [C]; rw [ite_eq_right hz]
       refine h.trans (mul_le_mul (Nat.cast_le.mpr (Nat.sub_le _ _)) ?_
           (by positivity) (Nat.cast_nonneg _))
       gcongr

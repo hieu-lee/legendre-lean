@@ -160,11 +160,11 @@ private theorem qualify {w : Plan} (hw : w.valid) {n x k m : ℕ}
       _ ≤ (∏ p ∈ S, p) * ∏ p ∈ T, p := by
         rw [← prod_const,← prod_const]
         apply Nat.mul_le_mul
-        · apply prod_le_prod (fun p _ => Nat.zero_le _)
+        · apply prod_le_prod₀ (fun p _ => Nat.zero_le _)
           intro p hp
           obtain ⟨hp,hd,_⟩ := Nat.mem_primeFactors.mp (mem_filter.mp hp).1
           exact (hlo p hp hd).le
-        · exact prod_le_prod (fun p _ => Nat.zero_le _)
+        · exact prod_le_prod₀ (fun p _ => Nat.zero_le _)
             (fun p hp => (lt_of_not_ge (mem_filter.mp hp).2).le)
       _ = m := prod
   have hmax : m < 2^(2*w.b*k) := by
@@ -197,7 +197,7 @@ private theorem qualify {w : Plan} (hw : w.valid) {n x k m : ℕ}
       have hle : m ≤ n^2 := by
         calc
           _ = ∏ p ∈ S, p := prod.symm
-          _ ≤ ∏ _p ∈ S, n := prod_le_prod (fun _ _ => Nat.zero_le _)
+          _ ≤ ∏ _p ∈ S, n := prod_le_prod₀ (fun _ _ => Nat.zero_le _)
             (fun _ hp => (mem_filter.mp hp).2.trans hcut)
           _ ≤ n^2 := by
             rw [prod_const]

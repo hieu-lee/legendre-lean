@@ -24,7 +24,7 @@ private lemma target_bounds (g : ℕ) {D : ℕ} (hD : 0 < D) (n : ℕ) :
       ∀ i < D, cellMass g (target g D n) ≤ cellMass g (n+i) := by
   let h := exists_min_image (range D) (fun i => cellMass g (n+i)) (nonempty_range_iff.mpr hD.ne')
   obtain ⟨hl,hu⟩ := Classical.choose_spec h
-  rw [target,dif_pos hD]
+  rw [target,dite_eq_left hD]
   exact ⟨Nat.le_add_right _ _,Nat.add_lt_add_left (mem_range.mp hl) n,
     fun i hi => hu i (mem_range.mpr hi)⟩
 
@@ -115,7 +115,7 @@ private lemma flow_supported (g : ℕ) {X Y D : ℕ} (hd : 0 < D) :
   intro a ha
   obtain ⟨hl,hu⟩ := mem_Ico.mp ha
   obtain ⟨ha',hb',_⟩ := target_bounds g hd a
-  rw [atom,atom,if_neg (by omega),if_neg (by omega),sub_zero]
+  rw [atom,atom,ite_eq_right (by omega),ite_eq_right (by omega),sub_zero]
 
 private lemma flow_drop (g : ℕ) {X Y D : ℕ} (hd : 0 < D) :
     (∑ n ∈ Ico X Y, flow g D (Ico X (Y-D)) n * cellMass g n) =

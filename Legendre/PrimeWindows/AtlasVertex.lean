@@ -75,7 +75,7 @@ theorem heights (hm : m ∈ A a x k) :
     apply (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp
     rw [←prod_pow_eq_pow_sum]
     refine le_trans ?_ (hprod.trans_le hu)
-    exact prod_le_prod' fun p hp => Nat.pow_log_le_self _ (Nat.mem_primeFactors.mp hp).1.ne_zero
+    exact prod_le_prod fun p hp => Nat.pow_log_le_self _ (Nat.mem_primeFactors.mp hp).1.ne_zero
   have hc : m.primeFactors.card ≤ 11 := by
     have h₀ := sum_le_sum (s:=m.primeFactors) fun p hp =>
       Nat.le_log_of_pow_le (by decide : 1 < 2) (ha p hp).le
@@ -89,7 +89,7 @@ theorem heights (hm : m ∈ A a x k) :
         ∑ p ∈ m.primeFactors, (Nat.log 2 p + 1) := by simp [sum_add_distrib]
     rw [he,←prod_pow_eq_pow_sum]
     refine hprod.ge.trans ?_
-    exact prod_le_prod' fun p _ => (Nat.lt_pow_succ_log_self (by decide : 1 < 2) p).le
+    exact prod_le_prod fun p _ => (Nat.lt_pow_succ_log_self (by decide : 1 < 2) p).le
   have hk : (0:ℚ) < k := by exact_mod_cast b.pos
   unfold height wt
   rw [←sum_div,le_div_iff₀ hk,div_le_iff₀ hk]

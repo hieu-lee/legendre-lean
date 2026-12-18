@@ -30,7 +30,7 @@ private theorem lifted_phase {q b c : ℕ} (hq : 0 < q) (hbc : c ≤ q*b) :
   have hi : ∃ w, m%q*w ≡ J [MOD q] := ⟨z,by simp only [Nat.ModEq,Nat.mod_mul_mod,he]⟩
   have hf : f (m%q)%q = z%q := by
     apply Nat.ModEq.cancel_left_of_coprime hc.symm
-    rw [show f (m%q) = hi.choose by unfold f; rw [dif_pos hi]]
+    rw [show f (m%q) = hi.choose by unfold f; rw [dite_eq_left hi]]
     simpa only [Nat.ModEq,Nat.mod_mul_mod,he] using hi.choose_spec
   have h₁ : (q:ℝ)*b=c+(m:ℝ)*z := by
     exact_mod_cast (show q*b=c+m*z by omega)
