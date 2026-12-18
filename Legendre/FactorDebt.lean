@@ -1,6 +1,6 @@
 import Legendre.FactorGrid
 import Legendre.FactorPacket
-import Legendre.DivisorSieve
+import Legendre.EulerProfile
 
 /-!
 # Signed packet debt
@@ -51,11 +51,11 @@ private theorem shiftX (P : Packet) (p x : ℕ) :
   exact sum_congr rfl fun m _ => by dsimp only; rw [Nat.cast_mul]; ring
 
 private theorem fixed {u L s a x : ℕ} (hL : 40 ≤ L) (hs : 2 ≤ s)
-    (hu : 1000000+L*s/320 ≤ u) {S : Finset ℕ}
+    (hu : sieveCost L s ≤ u) {S : Finset ℕ}
     (hS : ∀ p ∈ S, p.Prime ∧ p ≤ 2^L) (Q : Packet) (p : ℕ) (neg : Bool) :
     Q.read (fun q => debt neg (fine_fee neg s) a x S (p*q)) ≤
       ∑ d ∈ Icc 1 (2^u), |B a x Q.labels Q.w (p*d) ∅ - X x Q.labels Q.w / (p*d:ℕ)| := by
-  have hp := aggregate_profile 1000000 le_rfl L s a x (2^u) hL hs
+  have hp := aggregate_profile L s a x (2^u) hL hs
     (Nat.pow_le_pow_right (by decide) hu) (Q.push {p}).labels (Q.push {p}).w
     (Q.push {p}).nonneg S hS
   have he : Q.read (fun q => debt neg (fine_fee neg s) a x S (p*q)) =
@@ -73,7 +73,7 @@ private theorem fixed {u L s a x : ℕ} (hL : 40 ≤ L) (hs : 2 ≤ s)
 theorem finish {k n a x r U V u v L s : ℕ} (hm : 1000000000 ≤ k) (seg : Segment k n a x r)
     (h : admissible (Nat.log 2 n) (k+r) V U) (hU : U ≤ 9997*k)
     {P Q : Packet} {T W : ℚ} (hP : P.Fits U u T) (hQ : Q.Fits V v W)
-    (hL : 40 ≤ L) (hs : 2 ≤ s) (hu : 1000000+L*s/320 ≤ u)
+    (hL : 40 ≤ L) (hs : 2 ≤ s) (hu : sieveCost L s ≤ u)
     {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime ∧ p ≤ 2^L) (neg : Bool) :
     P.pair Q (debt neg (fine_fee neg s) a x S) ≤
       T*W * (2 * (x / (Nat.log 2 n:ℚ)^40005)) := by

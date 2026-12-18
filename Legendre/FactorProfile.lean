@@ -38,7 +38,7 @@ private theorem step {k n a x r L s : ℕ} (hk : 1000000000 ≤ k)
   have ht : 20482 ≤ t := by unfold t; have := seg.deep; omega
   have hw : 0 ≤ T*W := mul_nonneg hP.toll.le hQ.toll.le
   by_cases hend : L ≤ k ∨ s = 10240
-  · have hh := hr.finish hend
+  · have hh := hr.finish hend hs'
     rw [max_eq_left hv] at hh
     exact (finish (by omega) seg h hU hP hQ hL hs hh
       (S:=S) (fun p hx => ⟨hp p hx,hS p hx⟩) neg).trans

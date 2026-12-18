@@ -41,13 +41,31 @@ private theorem clock_step (s : ℕ) :
 
 def cut (L s : ℕ) := L * min s 2560 / (min s 2560 + 1)
 
-def Room (k b L s : ℕ) : Prop := 16*k+2000000+L*clock s/320 ≤ b
+/-- The remaining level b pays the clock of the mask, 16 bits per unit of k,
+and the logarithmic reserve of the profile that finishes the sieve. -/
+def Room (k b L s : ℕ) : Prop := 16*k+1000000+32*Nat.log 2 L+L*clock s/320 ≤ b
 
-theorem Room.initial {k l s e : ℕ} (hk : 2000000 ≤ k) (hs : s ≤ 5120)
+/-- A mask of at most 10^4·k bits costs at most k bits of logarithmic reserve. -/
+theorem room_log {k l : ℕ} (hk : 1000000000 ≤ k) (hl : l ≤ 10000) :
+    1000000+32*Nat.log 2 (l*k) ≤ k := by
+  have h1 := log_small (by omega : 1000000 ≤ k)
+  have h2 : Nat.log 2 (l*k) ≤ Nat.log 2 k + 15 := by
+    rcases Nat.eq_zero_or_pos (l*k) with h | h
+    · simp [h]
+    have hlt : l*k < 2^(Nat.log 2 k + 15) := by
+      have := Nat.lt_pow_succ_log_self (by norm_num : 1 < 2) k
+      calc l*k ≤ 2^14 * k := Nat.mul_le_mul_right k (by omega)
+        _ < 2^14 * 2^(Nat.log 2 k + 1) := by gcongr
+        _ = 2^(Nat.log 2 k + 15) := by rw [← pow_add]; ring_nf
+    exact (Nat.log_lt_of_lt_pow h.ne' hlt).le
+  omega
+
+theorem Room.initial {k l s e : ℕ} (hk : 1000000000 ≤ k) (hl : l ≤ 10000) (hs : s ≤ 5120)
     (he : e ≤ 9997) (h : l*s+320*e ≤ 320*12480) :
     Room k ((9997*k-e*k)+2500*k) (l*k) s := by
   have hh := Nat.mul_le_mul_right k h
   have hu := Nat.mul_le_mul_right k he
+  have hr := room_log hk hl
   rw [add_mul,mul_assoc 320 e] at hh
   unfold Room clock
   rw [if_pos hs,mul_right_comm l k s]
@@ -63,7 +81,12 @@ theorem Room.trunk {k b L s : ℕ} (h : Room k b L s) :
     refine (Nat.mul_le_mul_right _ hc).trans ?_
     rw [mul_assoc,mul_assoc,Nat.mul_comm m]
     exact Nat.mul_le_mul_left _ (clock_step _)
-  exact (Nat.add_le_add_left (Nat.div_le_div_right hh) _).trans h
+  have hcut : cut L s ≤ L :=
+    Nat.div_le_of_le_mul (by rw [Nat.mul_comm _ L]; exact Nat.mul_le_mul_left L (Nat.le_succ _))
+  have hl := Nat.log_mono_right (b := 2) hcut
+  unfold Room at h ⊢
+  have := Nat.div_le_div_right (c := 320) hh
+  omega
 
 theorem Room.next {k b L s : ℕ} (h : Room k b L s) (hs : 320 ≤ s) :
     Room k (b-L) L (s-320) := by
@@ -79,8 +102,10 @@ theorem Room.fits {k u v L s : ℕ} (h : Room k (u+v) L s) (hs : 640 ≤ s) :
   omega
 
 theorem Room.finish {k u v L s : ℕ} (h : Room k (u+v) L s)
-    (he : L ≤ k ∨ s = 10240) : 1000000 + L*s/320 ≤ max u v := by
+    (he : L ≤ k ∨ s = 10240) (hs : s ≤ 10240) : sieveCost L s ≤ max u v := by
   unfold Room at h
+  unfold sieveCost
+  rw [add_mul]
   rcases he with he | rfl
   · have hh := Nat.mul_le_mul_left L (clock_tail s)
     rw [mul_add,←mul_assoc,mul_comm L 2,mul_assoc] at hh

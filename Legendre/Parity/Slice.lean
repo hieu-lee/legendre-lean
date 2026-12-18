@@ -1,6 +1,6 @@
 import Legendre.Parity.Price
 import Legendre.AggregateError
-import Legendre.DivisorSieve
+import Legendre.EulerProfile
 import Legendre.LogRatio
 
 /-!

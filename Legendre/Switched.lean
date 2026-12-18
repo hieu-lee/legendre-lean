@@ -82,11 +82,15 @@ theorem switched_lower {k n a x r u v j s : ℕ} (hk : 1000000 ≤ k)
   let E := 2^(9997*k)
   let U := fun _ : ℕ => (1:ℚ)
   let f := fun d : ℕ => |B a x Q U d ∅ - X x Q U / d|
-  have hD : 2^(1000000 + j*k*s/320) ≤ D := by
+  have hD : 2^(sieveCost (j*k) s) ≤ D := by
     have hu := Nat.mul_le_mul_right k hstep
     rw [add_mul,mul_assoc 320] at hu
+    have h2 := Nat.mul_le_mul_left j hs
+    have h3 := Nat.mul_le_mul_right s hj
+    have hc := sieveCost_le (k := k) (L := j*k) (s := s) hk
+      (Nat.mul_le_mul_right k (by omega : j ≤ 2^22)) (by omega)
     apply Nat.pow_le_pow_right (by decide)
-    rw [mul_right_comm j k s]
+    rw [mul_right_comm j k s] at hc
     omega
   have hc : ∀ p ∈ P,
       (1-fine_fee true s)*(X x Q U / p * density S) ≤
@@ -96,7 +100,7 @@ theorem switched_lower {k n a x r u v j s : ℕ} (hk : 1000000 ≤ k)
     let T := Q.image (p * ·)
     have hS : ∀ l ∈ S, l.Prime ∧ l ≤ 2^(j*k) :=
       fun l hl => ⟨(mem_filter.mp hl).2, (mem_Ioc.mp (mem_filter.mp hl).1).2⟩
-    have h₁ := (aggregate_profile 1000000 le_rfl (j*k) s a x D
+    have h₁ := (aggregate_profile (j*k) s a x D
       (by have := Nat.le_mul_of_pos_left k (by omega : 0 < j); omega)
       hs hD T U (by simp [U]) S hS).1
     dsimp only [T,U] at h₁
@@ -315,15 +319,24 @@ private theorem direct {k n a x r u v y : ℕ} (hk : 1000000 ≤ k)
     B a x P w 1 (mask k y) ≤ (1+fine_fee false (steps v y)) *
       (X x P w*density (mask k y)) + x/(Nat.log 2 n:ℚ)^5 := by
   have hl := Nat.le_mul_of_pos_left k (by omega : 0 < y)
-  have hD : 2^(1000000 + y*k*steps v y/320) ≤ (2:ℕ)^(v*k) := by
+  have hv : v ≤ 15000 := by
+    have ht := seg.top
+    have hvk : v*k ≤ 15000*k := by rcases hadm with h | h <;> omega
+    exact Nat.le_of_mul_le_mul_right hvk (by omega)
+  have hD : 2^(sieveCost (y*k) (steps v y)) ≤ (2:ℕ)^(v*k) := by
     have hu := Nat.mul_le_mul_right k (scale_step hs)
     rw [add_mul,mul_assoc 320] at hu
+    have h0 := scale_step hs
+    have h2 := Nat.mul_le_mul_left y hs
+    have h3 := Nat.mul_le_mul_right (steps v y) hy
+    have hc := sieveCost_le (k := k) (L := y*k) (s := steps v y) hk
+      (Nat.mul_le_mul_right k (by omega : y ≤ 2^22)) (by omega)
     apply Nat.pow_le_pow_right (by decide)
-    rw [mul_right_comm y k (steps v y)]
+    rw [mul_right_comm y k (steps v y)] at hc
     omega
   have hS : ∀ p ∈ mask k y, p.Prime ∧ p ≤ 2^(y*k) :=
     fun p h => ⟨(mem_filter.mp h).2,(mem_Ioc.mp (mem_filter.mp h).1).2⟩
-  have h := (aggregate_profile 1000000 le_rfl _ _ a x _ (by omega : 40 ≤ y*k)
+  have h := (aggregate_profile _ _ a x _ (by omega : 40 ≤ y*k)
     hs hD P w (fun p h => (hw p h).1) _ hS).2
   exact h.trans (add_le_add_right
     (divisor_remainder (by omega) seg hadm (fun p h => ⟨(hp p h).1.one_lt,(hp p h).2⟩)

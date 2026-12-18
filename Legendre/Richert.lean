@@ -142,7 +142,7 @@ theorem short_squarefree_P3_mod :
     ∀ n : ℕ, 10^10 ≤ Nat.log 2 n → ∀ a x q r : ℕ, 0 < q → Nat.Coprime r q →
       n^2 ≤ a → a+x*q ≤ n^2+2*n → n^5 ≤ x^7 →
       x ≤ 16 * Nat.log 2 x * (goodResidue n a (x*q) q r).card := by
-  have h := adaptive_class_cost 1000000 (by decide)
+  have h := adaptive_class_cost
   intro n hn a x q r hq hcop ha hx hw
   obtain ⟨k,T,hk,hl,hlog,hwide,_,hxT,hT⟩ := choose_scale (s := 197) (b := 276) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) hn hw
@@ -151,7 +151,7 @@ theorem short_squarefree_P3_mod :
     apply (hw.trans_lt (Nat.pow_lt_pow_left hxT (by decide : 7 ≠ 0))).trans_le
     rw [← pow_mul, ← pow_mul]
     exact Nat.pow_le_pow_right (by decide) (by omega)
-  obtain ⟨A,hA,hroot,hchild⟩ := h k 197 n a x q r hk (by decide) hl ha hx hwide hq hcop
+  obtain ⟨A,hA,hroot,hchild⟩ := h k 197 n a x q r hk (by decide) (by decide) hl ha hx hwide hq hcop
   have hpos : 0 < x := lt_of_lt_of_le (by positivity) hl
   have hn1 : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr (by rintro rfl; simp at hn)
   have hrate : (99765/100000:ℚ) ≤ 1 - LinearSieve.coarseFee true 197 - 1/10000 := by decide +kernel

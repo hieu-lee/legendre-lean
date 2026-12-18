@@ -49,7 +49,11 @@ theorem segment_data {k n a x r : ℕ} (hk : 1000000 ≤ k) (seg : Segment k n a
   obtain ⟨ha,hc⟩ := calibrated k n a x r hk seg l hl hu
   refine ⟨ha,?_⟩
   intro s v u hs hv hadm P w hp
-  refine hc s v hs hv P w (fun p h => ⟨(hp p h).1.pos,(hp p h).2.2.2.1⟩) ?_
+  have hv' : v ≤ 15000 := by
+    have ht := seg.top
+    have hvk : v*k ≤ 15000*k := by rcases hadm with h | h <;> omega
+    exact Nat.le_of_mul_le_mul_right hvk (by omega)
+  refine hc s v hs hv hv' P w (fun p h => ⟨(hp p h).1.pos,(hp p h).2.2.2.1⟩) ?_
   exact divisor_remainder (by omega) seg hadm
     (fun p h => ⟨(hp p h).1.one_lt,(hp p h).2.2.1⟩) (fun p h => (hp p h).2.2.2.2)
 

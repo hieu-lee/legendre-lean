@@ -144,8 +144,6 @@ private def rounding (e : ℕ) : ℚ := 12*(2150-(e:ℚ))/(5*2150*e)
 
 private def toll (j : ℕ) := quote j - 1 + ((edge (j+1):ℚ)+1)/2150 + rounding (edge (j+1))
 
--- Only the precision actually used on a slice enters its reserve.
-private def reserve (k s : ℕ) := 178*k/2150 + (3*s+399)/400
 private def margin (j t : ℕ) := hm j + (t-2250)/75
 /-- The reserve of the Euler-scale aggregate sieve on a slice. -/
 private def euler (k s : ℕ) := 78*k/2150 + (3*s+399)/400
@@ -179,30 +177,6 @@ private theorem boxes : ∀ j : Fin 300,
 set_option maxHeartbeats 20000000 in
 private theorem prices : AffordableAt toll rate slack (88466/100000) 299 := by
   decide +kernel
-
-private theorem ready {k s : ℕ} (hk : 2150 ≤ k) :
-    Ready (reserve k s) (cut k 300) s .rankin := by
-  refine Or.inr ⟨7184+(k-2150),?_,by
-    simp only [reserve,Seed.bits]
-    omega⟩
-  have h₀ : (42:ℚ) ≤ (1921/1920:ℚ)^7184 := by
-    rw [show (7184:ℕ) = 898*8 by decide,pow_mul]
-    exact le_trans (by norm_num : (42:ℚ) ≤ (1596/1000)^8)
-      (pow_le_pow_left₀ (by norm_num) (by decide +kernel) _)
-  have h₁ (r : ℕ) : 1 + (r:ℚ)/1920 ≤ (1921/1920:ℚ)^r := by
-    induction r with
-    | zero => norm_num
-    | succ r ih =>
-      rw [pow_succ,Nat.cast_succ]
-      linarith only [ih,Nat.cast_nonneg (α:=ℚ) r]
-  rw [pow_add]
-  have hh := mul_le_mul h₀ (h₁ (k-2150)) (by
-    exact add_nonneg zero_le_one (div_nonneg (Nat.cast_nonneg _) (by norm_num)))
-    (le_trans (by norm_num) h₀)
-  refine le_trans ?_ (mul_le_mul_of_nonneg_left hh (by norm_num))
-  push_cast [Nat.cast_sub hk]
-  linarith only [show (2150:ℚ) ≤ k by exact_mod_cast hk,
-    show 2150*(cut k 300:ℚ) ≤ 506*k by exact_mod_cast (ends hk).2]
 
 /-- The Euler-scale budget of a slice fits in its level: the logarithmic
 reserve (17/5)(1923/320)log((l−1)/(68/5)) is below 78k/2150 − 2. -/
@@ -529,16 +503,52 @@ private theorem lower {k n a x : ℕ} (hk : 2150 ≤ k) (ht : k = 2150*Nat.log 2
   let t := Nat.log 2 n
   let z := 2^(cut k 300)
   let M := (x:ℚ)*density S
-  have hwidth : 2^(reserve k 1304 + cut k 300*1304/320) ≤ (x:ℚ) := by
-    exact_mod_cast (Nat.pow_le_of_le_log hn.ne' (by unfold reserve; omega :
-      reserve k 1304 + cut k 300*1304/320 ≤ Nat.log 2 n)).trans hx
-  have hs := (fine_profile_at (ready hk (s:=1304)) (by omega)
-    a (a+x) x (by decide) (aligned_add a x) hwidth S (fun _ h =>
-      ⟨(mem_filter.mp h).2,(mem_Ioc.mp (mem_filter.mp h).1).2⟩)).1
+  have grow (i : ℕ) (hi : 32 ≤ i) : 10000000*i ≤ 2^i := by
+    induction i, hi using Nat.le_induction with
+    | base => decide
+    | succ i _ ih => rw [pow_succ]; omega
+  have hP : ∀ p ∈ S, p.Prime ∧ p ≤ 2^(cut k 300) :=
+    fun _ h => ⟨(mem_filter.mp h).2,(mem_Ioc.mp (mem_filter.mp h).1).2⟩
   have hM : 0 ≤ M := mul_nonneg (Nat.cast_nonneg _) (density_pos (fun _ h => (mem_filter.mp h).2)).le
-  have h₁ : (981491/1000000:ℚ)*M ≤ (sift S a (a+x)).card :=
-    (mul_le_mul_of_nonneg_right (by decide +kernel : (981491/1000000:ℚ) ≤ 1-fine_fee true 1304)
-      hM).trans hs
+  -- the interval sieve at level 2^level; k/40 further bits put the floor errors below M/200000
+  have hs := (EulerSieve.sift_profile_euler (by omega) (by norm_num : 2 ≤ 1304) (Nat.cast_nonneg x)
+    (aligned_add a x) (euler_ready hk) hP).1
+  have hlev : level k 1304 + k/40 ≤ t := by unfold level euler t; omega
+  have hD : 2^(level k 1304) * (800000*cut k 300) ≤ x := by
+    have h1 : 800000*cut k 300 ≤ 2^(k/40) :=
+      le_trans (by omega) (grow (k/40) (by omega))
+    refine le_trans (Nat.mul_le_mul_left _ h1) ?_
+    rw [← pow_add]
+    exact (Nat.pow_le_pow_right (by norm_num) hlev).trans
+      ((Nat.pow_le_of_le_log hn.ne' le_rfl).trans hx)
+  have hdens := EulerSieve.density_floor (by omega : 16 ≤ cut k 300) hP
+  have hc0 : (0:ℚ) < cut k 300 := by exact_mod_cast (show 0 < cut k 300 by omega)
+  have hDM : ((2^(level k 1304) : ℕ) : ℚ) ≤ M/200000 := by
+    have hq : ((2^(level k 1304) : ℕ) : ℚ) * (800000*cut k 300) ≤ x := by exact_mod_cast hD
+    have hm : (x:ℚ) ≤ M * (4*cut k 300) := by
+      have h := mul_le_mul_of_nonneg_left hdens (Nat.cast_nonneg (α := ℚ) x)
+      have e : (x:ℚ) * (1/(4*(cut k 300:ℚ))) * (4*cut k 300) = x := by field_simp
+      have h' := mul_le_mul_of_nonneg_right h (by positivity : (0:ℚ) ≤ 4*cut k 300)
+      unfold M; linarith
+    have h2 : ((2^(level k 1304) : ℕ) : ℚ) * (200000 * (4*cut k 300)) ≤ M * (4*cut k 300) := by
+      nlinarith
+    have h3 := le_of_mul_le_mul_right (a := (4*(cut k 300:ℚ)))
+      (by linarith : ((2^(level k 1304) : ℕ) : ℚ) * 200000 * (4*cut k 300) ≤ M * (4*cut k 300))
+      (by positivity)
+    linarith
+  -- the Euler fee keeps 1/2048 of the fine fee in hand
+  have hfee := EulerSieve.fee_margin true (show 2 ≤ 1304 by norm_num) (Or.inr (by norm_num))
+  have h₁ : (981491/1000000:ℚ)*M ≤ (sift S a (a+x)).card := by
+    have hr : (981491/1000000:ℚ) + 1/200000 ≤ 1 - 2047/2048*fine_fee true 1304 := by
+      decide +kernel
+    change (1 - EulerSieve.fee true ((1304:ℕ):ℚ)) * M - ((2^(level k 1304) : ℕ) : ℚ) ≤ _ at hs
+    have k1 := mul_le_mul_of_nonneg_right hfee hM
+    have k2 := mul_le_mul_of_nonneg_right hr hM
+    generalize EulerSieve.fee true ((1304:ℕ):ℚ) = f at hs k1
+    generalize fine_fee true 1304 = g at k1 k2
+    generalize ((2^(level k 1304) : ℕ) : ℚ) = D at hs hDM
+    generalize ((sift S a (a+x)).card : ℚ) = c at hs ⊢
+    nlinarith
   have hsub : sift S a (a+x) ⊆ A ∪ (Repeated.hits n z n).image Repeated.reconstruct := by
     intro m hm
     obtain ⟨hi,hfree⟩ := mem_filter.mp hm
@@ -557,10 +567,6 @@ private theorem lower {k n a x : ℕ} (hk : 2150 ≤ k) (ht : k = 2150*Nat.log 2
       exact Nat.pow_le_of_le_log hn.ne' (by omega)
     have hh := Repeated.joint_bound n z (by unfold z; positivity)
     omega
-  have grow (i : ℕ) (hi : 32 ≤ i) : 10000000*i ≤ 2^i := by
-    induction i, hi using Nat.le_induction with
-    | base => decide
-    | succ i _ ih => rw [pow_succ]; omega
   have hz : 1000000*t ≤ z := by
     exact le_trans (by unfold t; omega) (grow (cut k 300) (by omega))
   have h₄ : 1000000*(t:ℚ)*(Repeated.hits n z n).card ≤ 4*x := by

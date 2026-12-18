@@ -28,7 +28,7 @@ private theorem scale {j : ℕ} (hj : 24 ≤ j) : 4000*(8*j+7) ≤ 2^j := by
 private theorem width {n x t : ℕ} (ht : 10000000000 ≤ t)
     (hlo : 2^t ≤ n) (hhi : n < 2^(t+1)) (hx : n^99 ≤ x^100) :
     let k := (31*(t+1)+64)/65
-    2 ^ (1000000 + k*166/80) ≤ x ∧ n ≤ x * 2^(t/8) := by
+    2 ^ (1000000 + k*166/80 + k/1000000) ≤ x ∧ n ≤ x * 2^(t/8) := by
   intro k
   have hh : (2^t)^99 ≤ x^100 := (Nat.pow_le_pow_left hlo _).trans hx
   rw [← Nat.pow_mul] at hh
@@ -111,7 +111,7 @@ x / (6 floor(log₂ n)). The estimate is uniform in the step and residue. -/
 theorem many_squarefree_four (n a x q r : ℕ) (ht : 10000000000 ≤ Nat.log 2 n) :
     n^2 ≤ a → a+x*q ≤ n^2+2*n → n^99 ≤ x^100 → 0 < q → Nat.Coprime r q →
     x ≤ 6 * Nat.log 2 n * (four n a x q r).card := by
-  have h := profile 1000000 le_rfl
+  have h := fine_profile
   intro hlo hhi hx hq hr
   let t := Nat.log 2 n
   let k := (31*(t+1)+64)/65
@@ -121,10 +121,14 @@ theorem many_squarefree_four (n a x q r : ℕ) (ht : 10000000000 ≤ Nat.log 2 n
   have hl : 2^t ≤ n := Nat.pow_log_le_self _ (by omega)
   have hu : n < 2^(t+1) := Nat.lt_pow_succ_log_self (by decide : 1 < 2) n
   obtain ⟨hclock,hrel⟩ := width ht hl hu hx
-  have hy : 2^(1000000 + k*166/80) ≤ x := hclock
+  have hy : 2^(1000000 + k*166/80 + k/1000000) ≤ x := hclock
+  have hcost : sieveCost k (4*166) ≤ 1000000 + k*166/80 + k/1000000 := by
+    have := log_tiny k
+    unfold sieveCost
+    omega
   have hqa : q ≤ a := by
     have hxl : 2 ≤ x := (one_lt_pow₀ (by decide : 1 < (2:ℕ))
-      (show 1000000+k*166/80 ≠ 0 by omega)).trans_le hy
+      (show 1000000+k*166/80+k/1000000 ≠ 0 by omega)).trans_le hy
     have := Nat.mul_le_mul_right q hxl
     have := Nat.le_self_pow (by decide : 2 ≠ 0) n
     omega
@@ -136,7 +140,8 @@ theorem many_squarefree_four (n a x q r : ℕ) (ht : 10000000000 ≤ Nat.log 2 n
     have hS : ∀ p ∈ S, p.Prime ∧ p ≤ 2^k := fun p hp =>
       ⟨(mem_filter.mp hp).2,(mem_Ioc.mp (mem_filter.mp hp).1).2⟩
     exact main_term hk (by unfold k; omega)
-      (h k (by omega) 166 _ _ _ (by decide) he (by exact_mod_cast hy) S hS).1
+      (h k (by omega) (4*166) _ _ _ (by decide) he
+        (by exact_mod_cast (Nat.pow_le_pow_right (by decide) hcost).trans hy) S hS).1
   have hcard : (A.image f).card = A.card := by
     refine card_image_of_injOn ?_
     intro u hu v hv

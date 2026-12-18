@@ -100,8 +100,8 @@ theorem progression_lift {a q : ℕ} (x r z : ℕ) (hq : 0 < q)
 
 /-- Simultaneous adaptive prices on every reduced arithmetic progression
 in a square window. The lower bound charges the complete squarefree loss. -/
-theorem adaptive_class_cost (H : ℕ) (hH : 1000000 ≤ H) : ∀ k s n a x q r : ℕ, 20000000 ≤ k → 176 ≤ s →
-    2^(H+s*k) ≤ x → n^2 ≤ a → a+x*q ≤ n^2+2*n → n ≤ x*2^(79*k) →
+theorem adaptive_class_cost : ∀ k s n a x q r : ℕ, 20000000 ≤ k → 176 ≤ s → s ≤ 500 →
+    2^(1000000+s*k+k/1000000) ≤ x → n^2 ≤ a → a+x*q ≤ n^2+2*n → n ≤ x*2^(79*k) →
     0 < q → Nat.Coprime r q → ∃ A : Finset ℕ,
     let S := through (2^(40*k))
     let M := (x:ℚ)*density S
@@ -109,8 +109,8 @@ theorem adaptive_class_cost (H : ℕ) (hH : 1000000 ≤ H) : ∀ k s n a x q r :
     (1 - coarseFee true s - 1/10000)*M ≤ A.card ∧ ∀ t p : ℕ, t+2 ≤ s → p.Prime →
       p ≤ 2^(t*k) →
       ((A.filter (p ∣ ·)).card : ℚ) ≤ (1+coarseFee false (s-t)) * M / p := by
-  have h := adaptive_slice_cost H hH
-  intro k s n a x q r hk hs0 hx hlo hhi hn hq hr
+  have h := adaptive_slice_cost
+  intro k s n a x q r hk hs0 hs1 hx hlo hhi hn hq hr
   have hs2 := Nat.mul_le_mul_right k hs0
   have hx' : 2^(176*k) ≤ x :=
     (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega)).trans hx
@@ -122,7 +122,7 @@ theorem adaptive_class_cost (H : ℕ) (hH : 1000000 ≤ H) : ∀ k s n a x q r :
     omega
   have hz : (2:ℕ)^(40*k) ≤ 2^(s*k) := Nat.pow_le_pow_right (by decide) (by omega)
   obtain ⟨b,f,hf,hs⟩ := progression_lift x r (2^(s*k)) hq hqa hr
-  obtain ⟨hroot,hchild⟩ := h k s b x (by omega) (by omega) hx
+  obtain ⟨hroot,hchild⟩ := h k s b x (by omega) (by omega) hs1 hx
   let S := through (2^(40*k))
   let L := sift S b (b+x)
   let B := L.image f
@@ -164,17 +164,17 @@ theorem adaptive_class_cost (H : ℕ) (hH : 1000000 ≤ H) : ∀ k s n a x q r :
 
 /-- Choose one scale for the main sieve, its quotient estimates, and the
 squarefree correction. The available number of positions has logarithm in
-the range [s k, (s + 1/20) k]; the window index has logarithm below b k. -/
+the range [s k + k/10^6, (s + 1/20) k]; the window index has logarithm below b k. -/
 theorem choose_scale {n x s b u v : ℕ} (hs : 0 < s) (hcap : s ≤ 500) (hv : 0 < v)
-    (hw : (1000000+20010000*s)*v ≤ 10000000000*u)
+    (hw : (1000000+20020000*s)*v ≤ 10000000000*u)
     (hmax : (20*s+1)*v ≤ 20*b*u) (hb : b ≤ s+79)
     (hn : 10^10 ≤ Nat.log 2 n) (hx : n^u ≤ x^v) :
-    ∃ k T : ℕ, 20000000 ≤ k ∧ 2^(1000000+s*k) ≤ x ∧ s*k ≤ Nat.log 2 x ∧
+    ∃ k T : ℕ, 20000000 ≤ k ∧ 2^(1000000+s*k+k/1000000) ≤ x ∧ s*k ≤ Nat.log 2 x ∧
       n ≤ x * 2^(79*k) ∧ n < 2^(b*k) ∧ x < 2^T ∧ 20*T ≤ (20*s+1)*k := by
-  let B := 1000000+20010000*s
+  let B := 1000000+20020000*s
   have hn0 : n ≠ 0 := by rintro rfl; simp at hn
   have hu : u ≠ 0 := by
-    have : 0 < (1000000+20010000*s)*v := by positivity
+    have : 0 < (1000000+20020000*s)*v := by positivity
     omega
   have hl : 2^B ≤ x := by
     apply (Nat.pow_le_pow_iff_left hv.ne').mp
@@ -182,29 +182,36 @@ theorem choose_scale {n x s b u v : ℕ} (hs : 0 < s) (hcap : s ≤ 500) (hv : 0
     apply le_trans _ ((Nat.pow_le_pow_left (Nat.pow_le_of_le_log hn0 hn) u).trans hx)
     rw [← pow_mul]
     exact Nat.pow_le_pow_right (by decide) hw
-  let k := (Nat.log 2 x - 1000000)/s
+  -- keep k/10^6 bits of the logarithm for the logarithmic reserve of the profile
+  let k := (Nat.log 2 x - 1000000)*1000000/(1000000*s+1)
   have hB : B ≤ Nat.log 2 x := Nat.le_log_of_pow_le (by decide) hl
-  have hk : 20010000 ≤ k := by
-    apply (Nat.le_div_iff_mul_le hs).mpr
+  have hd : 0 < 1000000*s+1 := by omega
+  have hk : 20019979 ≤ k := by
+    apply (Nat.le_div_iff_mul_le hd).mpr
     unfold B at hB
     omega
   have hp : 0 < x := lt_of_lt_of_le (by positivity) hl
-  have hkl : 1000000+s*k ≤ Nat.log 2 x := by
-    have hm : k*s ≤ Nat.log 2 x-1000000 := Nat.div_mul_le_self _ _
-    rw [mul_comm] at hm
+  have hm1 : k*(1000000*s+1) ≤ (Nat.log 2 x - 1000000)*1000000 := Nat.div_mul_le_self _ _
+  have hm2 : (Nat.log 2 x - 1000000)*1000000 < (k+1)*(1000000*s+1) := by
+    rw [Nat.add_mul, one_mul]
+    exact Nat.lt_div_mul_add hd
+  have e1 : k*(1000000*s+1) = 1000000*(s*k) + k := by ring
+  have e2 : (k+1)*(1000000*s+1) = 1000000*(s*k) + 1000000*s + k + 1 := by ring
+  rw [e1] at hm1
+  rw [e2] at hm2
+  have hkl : 1000000+s*k+k/1000000 ≤ Nat.log 2 x := by
     unfold B at hB
     omega
-  let T := 1000000+s*k+s
+  let T := 1000000+s*k+s+k/1000000+1
   have hku : Nat.log 2 x + 1 ≤ T := by
-    have hm : Nat.log 2 x-1000000 < k*s+s := Nat.lt_div_mul_add hs
-    rw [mul_comm] at hm
     dsimp [T]
+    unfold B at hB
     omega
   have ht : 20*T ≤ (20*s+1)*k := by
     dsimp only [T]
     rw [add_mul,one_mul,mul_assoc]
     omega
-  have hlo : 2^(1000000+s*k) ≤ x := Nat.pow_le_of_le_log hp.ne' hkl
+  have hlo : 2^(1000000+s*k+k/1000000) ≤ x := Nat.pow_le_of_le_log hp.ne' hkl
   have hhi : x < 2^T := (Nat.lt_pow_succ_log_self (by decide : 1 < 2) x).trans_le
     (Nat.pow_le_pow_right (by decide) hku)
   have hr : n < 2^(b*k) := by

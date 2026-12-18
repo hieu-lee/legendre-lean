@@ -22,7 +22,7 @@ private theorem transfer {k n a x r l s e : ℕ} (hk : 1000000000 ≤ k)
   have ha : Legendre.SquareShift.Cap k (2620*k) (9997*k) := Or.inr ⟨le_rfl,le_rfl⟩
   have hl' : 40 ≤ l*k := by have := Nat.mul_le_mul_right k hl; omega
   have hlt : l*k ≤ Nat.log 2 n := by have := Nat.mul_le_mul_right k hu;omega
-  have hr := start_room (by omega : 2000000 ≤ k) hs' he h
+  have hr := start_room hk hu hs' he h
   have hh := Max126.profile hk seg width hl' hlt hs (by omega) ha le_rfl (by omega) (by omega)
     hP (unit_ok (2620*k)) (by simpa using hw) hr (S:=through (2^(l*k)))
     (fun _ hx => (mem_filter.mp hx).2) (fun _ hx => (mem_Ioc.mp (mem_filter.mp hx).1).2) neg

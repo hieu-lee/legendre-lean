@@ -143,7 +143,11 @@ theorem incidence_cost : ∀ k n a x l : ℕ, 1000000 ≤ k → 1000 ≤ l → l
     unfold w
     rw [abs_of_nonneg (by positivity),div_le_iff₀ (by positivity),one_mul]
     exact_mod_cast hl
-  have hh := (h k n _ _ _ (by omega) seg l hl₀ hl₁).2 s v hs hv P w
+  have hv' : v ≤ 15000 := by
+    have ht := seg.top
+    have hvk : v*k ≤ 15000*k := by rcases had with h | h <;> omega
+    exact Nat.le_of_mul_le_mul_right hvk (by omega)
+  have hh := (h k n _ _ _ (by omega) seg l hl₀ hl₁).2 s v hs hv hv' P w
     (fun p h => ⟨(hp p h).1.pos,by unfold w; positivity⟩)
     (LinearSieve.divisor_remainder (by omega) seg had (fun p h => ⟨(hp p h).1.one_lt,(hp p h).2⟩) hw)
   have he : ((∑ p ∈ P, Nat.log 2 p * (A.filter (p ∣ ·)).card : ℕ) : ℚ) =

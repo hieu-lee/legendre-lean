@@ -43,7 +43,7 @@ private theorem products126 {k n a x r l s e : ℕ} (hk : 1000000000 ≤ k)
   have ha : Legendre.SquareShift.Cap k (2620*k) (9997*k) := Or.inr ⟨le_rfl,le_rfl⟩
   have hl' : 40 ≤ l*k := by have := Nat.mul_le_mul_right k hl; omega
   have hlt : l*k ≤ Nat.log 2 n := by have := Nat.mul_le_mul_right k hu;omega
-  have hr := Max126.start_room (by omega : 2000000 ≤ k) hs' he h
+  have hr := Max126.start_room hk hu hs' he h
   have hw' : (1024:ℚ)*1 ≤ (Nat.log 2 n:ℚ)^2 := by
     have hh : (1024:ℚ) ≤ Nat.log 2 n := by exact_mod_cast (show 1024 ≤ Nat.log 2 n by omega)
     rw [mul_one,pow_two]

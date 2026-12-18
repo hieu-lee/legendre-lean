@@ -1,6 +1,6 @@
 import Legendre.EulerWeight
 import Legendre.EulerSmall
-import Legendre.LinearSieve
+import Legendre.LogRatio
 
 /-!
 # The Euler-scale linear sieve
@@ -22,7 +22,37 @@ There is no Rankin seed, no batch truncation and no crossing loss.
 -/
 
 namespace Legendre.EulerSieve
-open Finset Legendre.Rough Legendre.LinearSieve
+open Finset Legendre.Rough
+
+/-! ## Families and Euler scales -/
+
+/-- Counts of surviving labels, with a distribution budget and a
+remainder whose two children use disjoint parts of the parent budget. -/
+structure Family where
+  mass : ℚ
+  budget : ℚ
+  count : ℕ → Finset ℕ → ℚ
+  loss : ℕ → Finset ℕ → ℚ
+  mass_nonneg : 0 ≤ mass
+  count_nonneg : ∀ d P, 0 ≤ count d P
+  loss_nonneg : ∀ d P, 0 ≤ loss d P
+  split : ∀ d {P : Finset ℕ}, primes P → ∀ {p : ℕ}, p.Prime → p ∉ P →
+    count d (insert p P) + count (d*p) P = count d P
+  separate : ∀ d {P : Finset ℕ}, primes P → ∀ {p : ℕ}, p.Prime → p ∉ P →
+    loss d P + loss (d*p) P ≤ loss d (insert p P)
+
+/-- Every prime of the mask has log₂ p at most its Euler scale plus 12/5. -/
+def Fits (P : Finset ℕ) (c : ℚ) : Prop :=
+  ∀ p ∈ P, (Nat.log 2 p : ℚ) - 12/5 ≤ c * density (P.filter (p < ·))
+
+theorem fits_initial {P : Finset ℕ} {k : ℕ} (hP : primes P)
+    (hb : ∀ p ∈ P, p ≤ 2^k) : Fits P ((k:ℚ)-1) := by
+  intro p hp
+  have hi := (Nat.log_mono_right (b:=2) (hb p hp)).trans_eq (Nat.log_pow (by decide) _)
+  refine Level.shell_ratio hi ?_
+  intro q hq
+  obtain ⟨hq,hpq⟩ := mem_filter.mp hq
+  exact ⟨hP q hq,(Nat.pow_log_le_self 2 (hP p hp).ne_zero).trans_lt hpq,hb q hq⟩
 
 /-! ## Signed errors -/
 
