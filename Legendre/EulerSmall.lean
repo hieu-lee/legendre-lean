@@ -15,11 +15,12 @@ child no more than its scale after the prime is removed.
 namespace Legendre.EulerSieve
 open Finset Legendre.Rough
 
-private def ptest (n : ℕ) : Bool :=
+/-- Primality test for `n ≤ 2^16`: above 257, coprimality with `257!`. -/
+def ptest (n : ℕ) : Bool :=
   if n ≤ 257 then decide (Nat.Prime n)
   else decide (Nat.gcd n (Nat.factorial 257) = 1)
 
-private theorem ptest_iff {n : ℕ} (hn : n ≤ 65536) : ptest n = true ↔ Nat.Prime n := by
+theorem ptest_iff {n : ℕ} (hn : n ≤ 65536) : ptest n = true ↔ Nat.Prime n := by
   unfold ptest
   split_ifs with h
   · exact decide_eq_true_iff
@@ -74,11 +75,11 @@ private theorem filter_succ (N n : ℕ) (hn : n + 1 ≤ N) :
     · rintro ⟨⟨⟨h0, h1⟩, h2⟩, h3⟩
       exact ⟨⟨⟨h0, h1⟩, h2⟩, by omega⟩
 
-private theorem above_succ {n : ℕ} (hn : n + 1 ≤ 65536) :
+theorem above_succ {n : ℕ} (hn : n + 1 ≤ 65536) :
     above n = if Nat.Prime (n+1) then insert (n+1) (above (n+1)) else above (n+1) :=
   filter_succ 65536 n hn
 
-private theorem above_primes (n : ℕ) : primes (above n) :=
+theorem above_primes (n : ℕ) : primes (above n) :=
   fun _ h => (mem_filter.mp (mem_filter.mp h).1).2
 
 private theorem good_of_chk {p v : ℕ} (hp : 2 ≤ p) (hv : (v:ℚ) ≤ scaleS * density (above (p-1)))
