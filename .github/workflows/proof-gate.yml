@@ -107,7 +107,7 @@ jobs:
             mv "$RUNNER_TEMP/rh-deps/$dir" ".lake/packages/$dir"
           done
       - name: Fetch the full Mathlib cache
-        run: lake exe cache get
+        run: bash scripts/fetch-mathlib-cache.sh
       - name: Build grh-lean and schoenfeld-rh-lean
         id: build
         timeout-minutes: 320
@@ -159,6 +159,6 @@ jobs:
           key: rh-deps-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
           fail-on-cache-miss: true
       - name: Fetch the full Mathlib cache
-        run: lake exe cache get
+        run: bash scripts/fetch-mathlib-cache.sh
       - name: Build every proof module and enforce the axiom allowlist
         run: bash scripts/proof-gate.sh
