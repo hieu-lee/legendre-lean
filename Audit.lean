@@ -1,5 +1,7 @@
 import Legendre
 import Legendre.Million
+import Legendre.MertensAnchor
+import Legendre.P2.Greaves.Window
 
 #print axioms Legendre.holdsWithin_up_to_10000
 #print axioms Legendre.sharp_offset_up_to_10000
@@ -151,6 +153,10 @@ import Legendre.Million
 #print axioms Legendre.Two.Early.segment_P2
 #print axioms Legendre.Two.Early.squarefree_P2
 #print axioms Legendre.ExplicitMertens.density_lower
+#print axioms Legendre.ExplicitMertens.density_upper
+#print axioms Legendre.ExplicitMertens.density_anchor
+#print axioms Legendre.ExplicitMertens.mertens_third
+#print axioms Legendre.P2.Greaves.exists_in_window
 #print axioms Legendre.EulerSieve.family_euler
 #print axioms Legendre.EulerSieve.aggregate_profile_euler
 #print axioms Legendre.EulerSieve.fee_le_fine

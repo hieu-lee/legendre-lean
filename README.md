@@ -185,6 +185,24 @@ This cutoff remains far beyond an exhaustive check. The proof uses
 The larger counts, higher factor thresholds and divisor exclusions
 below retain their own hypotheses.
 
+### Groundwork for P₂ in every window
+
+These modules are inputs for a P₂ count in every square window, not
+results about windows yet.
+
+- [MertensAnchor](Legendre/MertensAnchor.lean) certifies in the kernel that
+  `0.05061325 ≤ ∏_{p ≤ 2^16}(1 − 1/p) ≤ 0.05061326`. Assuming Schoenfeld's
+  bound for ψ (the hypothesis `SchoenfeldPsi`, which `ExplicitMertens.schoenfeld`
+  proves from the pinned RH proof), it carries the anchor to
+  `0.5578 ≤ log z · ∏_{p ≤ z}(1 − 1/p) ≤ 0.5747` for every integer `z ≥ 2^16`
+  (`Legendre.ExplicitMertens.mertens_third`). The upper half comes from Abel
+  summation against `θ` (`ExplicitMertens.density_upper`).
+- [P2](Legendre/P2) holds the Greaves weights, the Selberg Λ² sieve, Vaaler's
+  approximation and interval arithmetic, ported from
+  [legendre-almost-primes](third_party/legendre-almost-primes/README.md)
+  (Apache-2.0). `Legendre.P2.Greaves.exists_in_window` turns a positive
+  weighted sum over a window into an integer with at most two prime factors.
+
 ### Stronger counts and exclusions at larger indices
 
 Put `t = ⌊log₂ n⌋`. Unless a higher threshold is specified, the results in
