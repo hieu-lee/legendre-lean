@@ -44,9 +44,14 @@ unproved inputs out of reported milestones.
 ## Build and publish
 
 - Put all mathematical Lean declarations under `Legendre/`. The default
-  `lake build` target builds and audits that entire tree, including
-  modules not imported by the public entry point. `scripts/proof-gate.sh`
-  runs it and fails on any warning outside the pinned RH dependencies.
+  `lake build` targets build and audit that entire tree, including
+  modules not imported by the public entry point: `proofGate` for modules
+  that do not import the pinned RH dependencies, `rhGate` (via
+  `AuditRH.lean`, which must import every module that does) for the rest.
+  `scripts/proof-gate.sh` runs both and fails on any warning outside the
+  pinned RH dependencies. The pre-push hook runs it with `--fast`, which
+  skips `rhGate` when it is not already built locally; the CI gate and
+  `sh verify.sh` always run both.
 - Install the pre-push hook with `git config core.hooksPath .githooks`.
   Publish via a pull request and wait for the **Kernel proof gate** pass.
   Never bypass the hook, workflow or branch protection.

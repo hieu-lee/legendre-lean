@@ -14,10 +14,10 @@ import re
 import sys
 
 # Base index, top weight exponent, sieving exponent and number of slices.
-T0, K0, B0, N = (int(v) for v in sys.argv[1:5]) if len(sys.argv) > 4 else (2250, 2150, 505, 300)
+T0, K0, B0, N = (int(v) for v in sys.argv[1:5]) if len(sys.argv) > 4 else (1413, 1317, 336, 300)
 TQ = T0 // 31 + 3  # length of each block of indices between margin increments
 SLOW = 1304  # precision of the interval sieve in `lower`
-EULER = 78  # reserve of the Euler-scale aggregate sieve at k = K0, see `euler`, `level` and `euler_ready` in EarlyTwo.lean
+EULER = 7  # reserve of the Euler-scale aggregate sieve at k = K0, see `euler`, `level` and `euler_ready` in EarlyTwo.lean
 PREC = 5  # digits of the rational quotes and of the price
 
 
@@ -77,10 +77,10 @@ def upper(j):
     return min(K0, edge(j) + 1)
 
 
-COST = 10 * (B0 + 1) + 24
-# The lower bound and the slices use the Euler-scale sieve, whose reserve EULER
-# covers (17/5)(1923/320)log((l-1)/(68/5)).
-assert 17 / 5 * 1923 / 320 * log(B0 / 13.6) + 2 <= EULER
+COST = 10 * (B0 + 1) + 2
+# The lower bound and the slices use the Euler-scale sieve with Schoenfeld's
+# Mertens product (slack 1/8), whose reserve EULER covers (1/8)(1923/320)log(2l).
+assert 1 / 8 * 1923 / 320 * log(2 * (B0 + 1)) + 2 <= EULER
 W0 = 429 // isqrt(T0 + 1) + 1
 BASE = T0 + TQ
 ACC = 7 * W0 * (BASE + 2049) * (BASE + 1) ** 2 * BASE
@@ -159,6 +159,9 @@ def schedule():
         steps.append(best[2])
     for j in range(1, N):  # the rates must decrease along the slices
         steps[j] = max(steps[j], steps[j - 1])
+        if not box(j, margins[j], steps[j]):  # re-pick the margin for the raised precision
+            fits = [h for h in range(40, 120) if sigma(h) and box(j, h, steps[j])]
+            margins[j] = min(fits, key=lambda h: slack(j, h))
     return margins, steps
 
 
@@ -177,7 +180,14 @@ def main():
     # `lower` runs the interval sieve at level 2^level(k, SLOW) and keeps k/40 bits
     # to bring the floor errors below M/200000, inside the 1/2048 fee margin.
     slow = SLOW
-    assert EULER + (3 * slow + 399) // 400 + (B0 + 1) * slow // 320 + K0 // 40 <= T0
+    assert EULER + (slow + 2559) // 2560 + (B0 + 1) * slow // 320 + K0 // 40 <= T0
+    # The level must fit at every t >= T0, not only at k = K0: check the slope and
+    # the indices where the floors are tight (EarlyTwo.lower checks t < 1900 in the kernel).
+    assert B0 * slow / 320 + EULER + K0 / 40 < T0
+    for t in range(T0, 20 * T0):
+        k = K0 * t // T0
+        l = (B0 * k + K0 - 1) // K0
+        assert EULER * k // K0 + (slow + 2559) // 2560 + l * slow // 320 + k // 40 <= t, t
     # `lower` certifies LQ0/10^6 <= 1 - fine_fee true slow and loses M/500000 to repeated factors.
     lq0 = int((1 - fine_fee(True, slow)) * 10**6)
     assert Fr(lq0, 10**6) + Fr(1, 200000) <= 1 - Fr(2047, 2048) * fine_fee(True, slow)

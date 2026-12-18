@@ -29,8 +29,9 @@ authors, not theorems imported or independently checked in this repository.
   give a number with at most two prime factors in every interval
   $(X-X^{9/20}, X]$ for sufficiently large $X$. This is an external result
   on shorter intervals. The [local theorems](short-interval-sieve.md)
-  give at least $n/(43\lfloor\log_2 n\rfloor)$ squarefree P₂s in every
-  full square window for $n\ge 2^{2250}$, with least prime factor above
+  give at least $n/(1053\lfloor\log_2 n\rfloor)$ squarefree P₂s in every
+  full square window for $n\ge 2^{1413}$ (using Schoenfeld's bound from the
+  pinned Lean proof of RH, see below), with least prime factor above
   $n^{2/9}$. For $\lfloor\log_2 n\rfloor\ge 10^{10}$ a stronger count
   also excludes a central divisor band and raises the floor to $n^{1/3}$.
   The separate P₃ and P₄ results handle
@@ -71,7 +72,12 @@ treating every **real** base. The latter allows continuously moving intervals.
   the statement with Mathlib's and checking the exported proof with several
   kernels. The [Clay Mathematics Institute update (4 December)](https://www.claymath.org/news/millennium-prize-problems-update/)
   discusses the separate question of mathematical review. These are external
-  reports. **This repository does not assume RH or import that proof.**
+  reports. This repository imports the compact edition of
+  [grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact)
+  and [schoenfeld-rh-lean](https://github.com/AndrewVSutherland/schoenfeld-rh-lean/tree/0e52d7b1a83fb548f6395546828a923a2e3d9627)
+  as pinned Lean dependencies. Only Schoenfeld's bound for ψ is used, in
+  [Schoenfeld](../Legendre/Schoenfeld.lean), and the axiom audit checks the
+  imported proofs with the rest of the project.
 
 For checking what the local Lean files prove, inspect their theorem statements
 and the axiom audit rather than treating a literature citation or a separate

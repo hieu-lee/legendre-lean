@@ -12,4 +12,4 @@ if [ -n "$(git status --porcelain --untracked-files=normal)" ]; then
   printf '%s\n' "Proof gate needs a clean checkout so it tests the exact commit being pushed." >&2
   exit 1
 fi
-exec scripts/proof-gate.sh
+exec scripts/proof-gate.sh --fast

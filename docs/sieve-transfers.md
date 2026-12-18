@@ -2,16 +2,17 @@
 
 Source review, 17 December 2026. I checked the published statements,
 selected proof files and the mechanisms below for a possible transfer
-to [EarlyTwo](../Legendre/EarlyTwo.lean). No external proof was imported
-or independently rebuilt. The cutoff depends only on the local Lean proof.
+to [EarlyTwo](../Legendre/EarlyTwo.lean). The review itself imported no
+external proof. The cutoff now also uses Schoenfeld's bound for ψ, imported
+from pinned Lean proofs in [Schoenfeld](../Legendre/Schoenfeld.lean).
 
 ## The estimate a transfer would have to improve
 
-Fix an index with **`t = ⌊log₂ n⌋ ≥ 2250`** and a single segment
-`(a,a+x]` in `(n²,(n+1)²)` with `x ≥ n`. Write `k = ⌊2150t/2250⌋`,
-`l = ⌈505k/2150⌉` and `M = x ∏_{p ≤ 2^l} (1−1/p)` over primes. The local proof gives
+Fix an index with **`t = ⌊log₂ n⌋ ≥ 1413`** and a single segment
+`(a,a+x]` in `(n²,(n+1)²)` with `x ≥ n`. Write `k = ⌊1317t/1413⌋`,
+`l = ⌈336k/1317⌉` and `M = x ∏_{p ≤ 2^l} (1−1/p)` over primes. The local proof gives
 a lower count `0.981489 M` after sieving and removing repeated factors.
-It bounds the total Richert charge by `0.88466 · k M`. A surviving
+It bounds the total Richert charge by `0.83516 · k M`. A surviving
 squarefree label with three or more factors costs at least `3k − 2(t+1)`.
 
 A useful comparison at any new scale is to bound the lower proportion

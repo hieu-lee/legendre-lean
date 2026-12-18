@@ -5,10 +5,10 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 /-!
 # Exact Euler scales below 2^16
 
-For every prime 3 ≤ p ≤ 2^16, the Euler scale 17·∏_{p ≤ q ≤ 2^16} (1 − 1/q)
+For every prime 3 ≤ p ≤ 2^16, the Euler scale 16.01·∏_{p ≤ q ≤ 2^16} (1 − 1/q)
 is at least log₂ p, and for p = 2 it is at least 1/3. The kernel walks down
-from 2^16, rounding the running product down, and checks p^64 ≤ 2^a with
-a ≤ 1088 times the scale. This lets the small-prime recursion charge each
+from 2^16, rounding the running product down, and checks p^256 ≤ 2^a with
+a ≤ 256 times the scale. This lets the small-prime recursion charge each
 child no more than its scale after the prime is removed.
 -/
 
@@ -36,7 +36,7 @@ private theorem ptest_iff {n : ℕ} (hn : n ≤ 65536) : ptest n = true ↔ Nat.
 def above (n : ℕ) : Finset ℕ := (through 65536).filter (n < ·)
 
 private def chk (p v : ℕ) : Bool :=
-  if p = 2 then decide (scaleS ≤ 51 * v) else decide (p^64 ≤ 2^(1088 * v / scaleS))
+  if p = 2 then decide (100 * scaleS ≤ 4803 * v) else decide (p^256 ≤ 2^(409856 * v / (100 * scaleS)))
 
 private def mwalk : ℕ → ℕ → Bool
   | 0, _ => true
@@ -47,8 +47,8 @@ private theorem mwalk_ok : mwalk 65536 scaleS = true := by decide +kernel
 
 /-- The property certified at each small prime. -/
 def SmallGood (p : ℕ) : Prop :=
-  (p = 2 → (1:ℚ)/3 ≤ 17 * density (above (p-1))) ∧
-  (3 ≤ p → (p:ℝ) ≤ (2:ℝ)^(((17 * density (above (p-1)) : ℚ)) : ℝ))
+  (p = 2 → (1:ℚ)/3 ≤ 1601/100 * density (above (p-1))) ∧
+  (3 ≤ p → (p:ℝ) ≤ (2:ℝ)^(((1601/100 * density (above (p-1)) : ℚ)) : ℝ))
 
 private theorem filter_succ (N n : ℕ) (hn : n + 1 ≤ N) :
     (through N).filter (n < ·) = if Nat.Prime (n+1) then insert (n+1) ((through N).filter (n+1 < ·))
@@ -88,22 +88,23 @@ private theorem good_of_chk {p v : ℕ} (hp : 2 ≤ p) (hv : (v:ℚ) ≤ scaleS 
   constructor
   · intro h2
     simp only [chk, h2, ite_true, decide_eq_true_eq] at h
-    have : (scaleS:ℚ) ≤ 51 * v := by exact_mod_cast h
+    have : 100 * (scaleS:ℚ) ≤ 4803 * v := by exact_mod_cast h
     nlinarith
   · intro h3
     simp only [chk, show p ≠ 2 by omega, ite_false, decide_eq_true_eq] at h
-    set a := 1088 * v / scaleS
-    have ha : (a:ℚ) ≤ 1088 * D := by
-      have h1 : (a:ℚ) * scaleS ≤ 1088 * v := by exact_mod_cast Nat.div_mul_le_self _ _
+    set a := 409856 * v / (100 * scaleS)
+    have ha : (a:ℚ) ≤ 256 * (1601/100 * D) := by
+      have h1 : (a:ℚ) * (100 * scaleS) ≤ 409856 * v := by
+        exact_mod_cast Nat.div_mul_le_self _ _
       nlinarith
-    have hpr : ((p:ℝ))^(64:ℕ) ≤ (2:ℝ)^(a:ℕ) := by exact_mod_cast h
-    have hD : (0:ℝ) ≤ (2:ℝ)^(((17 * D : ℚ)) : ℝ) := by positivity
-    refine (pow_le_pow_iff_left₀ (by positivity) hD (by norm_num : (64:ℕ) ≠ 0)).mp ?_
-    rw [← Real.rpow_natCast ((2:ℝ)^(((17 * D : ℚ)) : ℝ)), ← Real.rpow_mul (by norm_num)]
+    have hpr : ((p:ℝ))^(256:ℕ) ≤ (2:ℝ)^(a:ℕ) := by exact_mod_cast h
+    have hD : (0:ℝ) ≤ (2:ℝ)^(((1601/100 * D : ℚ)) : ℝ) := by positivity
+    refine (pow_le_pow_iff_left₀ (by positivity) hD (by norm_num : (256:ℕ) ≠ 0)).mp ?_
+    rw [← Real.rpow_natCast ((2:ℝ)^(((1601/100 * D : ℚ)) : ℝ)), ← Real.rpow_mul (by norm_num)]
     refine hpr.trans ?_
     rw [← Real.rpow_natCast]
     apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
-    have : ((a:ℚ):ℝ) ≤ ((1088 * D : ℚ) : ℝ) := by exact_mod_cast ha
+    have : ((a:ℚ):ℝ) ≤ ((256 * (1601/100 * D) : ℚ) : ℝ) := by exact_mod_cast ha
     push_cast at this ⊢
     linarith
 
