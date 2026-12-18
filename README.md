@@ -73,8 +73,13 @@ change. `AuditRH.lean` may contain only its imports, one comment block,
 `#audit_legendre` and `#print axioms` lines, since declarations in the
 auditing file itself would escape the audit. The workflow builds both
 dependencies once per manifest, caches them, and publishes the build as the
-`rh-deps` artifact; a twice-weekly run keeps both from expiring. To reuse
-it locally, unpack the artifact of the latest successful `master` run into
+`rh-deps` artifact; a twice-weekly run keeps both from expiring. Caches are
+scoped to their branch, so a run that misses the cache, such as the first
+`master` run after a pull request changes the manifest, downloads the newest
+artifact with the same toolchain and manifest instead of rebuilding. It only
+accepts artifacts built in this repository, not in a fork, at a commit in
+its own history. To reuse the build locally, unpack the artifact of the
+latest successful `master` run into
 `.lake/packages`:
 
 ```sh
