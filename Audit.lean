@@ -6,6 +6,7 @@ import Legendre.P2.Greaves.Ledger
 import Legendre.P2.Selberg.Shifts
 import Legendre.P2.Selberg.Outer
 import Legendre.P2.Selberg.Moment
+import Legendre.P2.Selberg.Gram
 import Legendre.P2.Shifts
 
 #print axioms Legendre.holdsWithin_up_to_10000
@@ -174,6 +175,7 @@ import Legendre.P2.Shifts
 #print axioms Legendre.P2.Selberg.pairSum_le
 #print axioms Legendre.P2.Selberg.moment
 #print axioms Legendre.P2.Selberg.outer_square_moment
+#print axioms Legendre.P2.Selberg.gram_restricted
 #print axioms Legendre.P2.Greaves.outer_charge
 #print axioms Legendre.EulerSieve.family_euler
 #print axioms Legendre.EulerSieve.aggregate_profile_euler
