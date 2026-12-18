@@ -39,7 +39,7 @@ theorem density_pos {S : Finset ℕ} (hS : primes S) : 0 < density S := by
   exact ((div_lt_iff₀ (zero_lt_one.trans h)).mpr (by simpa using h))
 
 private theorem density_le_one {S : Finset ℕ} (hS : primes S) : density S ≤ 1 := by
-  apply prod_le_one
+  apply prod_le_one₀
   · intro p hp
     have h : (1 : ℚ) < p := by exact_mod_cast (hS p hp).one_lt
     exact (sub_pos.mpr ((div_lt_iff₀ (zero_lt_one.trans h)).mpr (by simpa using h))).le

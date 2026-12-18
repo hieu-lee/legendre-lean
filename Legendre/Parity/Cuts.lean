@@ -75,7 +75,7 @@ theorem triangle (h : Box P D E F) (u : A → ℕ) (v : B → ℕ) {l : ℕ}
     simp only [Nat.cast_zero,zero_add,one_mul]
     refine Eq.trans_le (congrArg abs ?_) (h a b ha hb)
     refine sum_congr rfl fun i hi => sum_congr rfl fun j _ => ?_
-    rw [if_pos (show u i ≤ v j from (Nat.eq_zero_of_le_zero
+    rw [ite_eq_left (show u i ≤ v j from (Nat.eq_zero_of_le_zero
       (Nat.le_of_lt_succ (by simpa using hu i hi))) ▸ Nat.zero_le _)]
   | succ l ih =>
     intro a b ha hb

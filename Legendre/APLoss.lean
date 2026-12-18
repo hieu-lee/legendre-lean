@@ -59,7 +59,6 @@ private theorem small_squares {a x q r z U : ℕ} (hq : 0 < q) (hr : Nat.Coprime
   induction U,hu using Nat.le_induction with
   | base => simp
   | succ u hu ih =>
-    dsimp only at ih
     rw [sum_Ioc_succ_top hu]
     have h1 : x/(u+1)^2*(u+1) ≤ x/(u+1) := by
       apply (Nat.le_div_iff_mul_le (by omega : 0 < u+1)).mpr

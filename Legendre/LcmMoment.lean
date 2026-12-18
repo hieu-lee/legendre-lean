@@ -104,9 +104,8 @@ private lemma lcm_step (D k : ℕ) {b : ℕ} (hb : 0 < b) :
       have hh : 0 ≤ price k b := price_nonneg _ _
       refine le_trans ?_ (single_le_sum (f := fun d =>
         if d ∣ a then price k b * price k (a/d) else 0)
-        (fun d _ => by dsimp; split <;> [exact mul_nonneg hh (price_nonneg _ _);exact le_rfl]) hm)
-      dsimp
-      rw [if_pos hg,Nat.lcm_eq_mul_div,Nat.mul_div_assoc b hg]
+        (fun d _ => by split <;> [exact mul_nonneg hh (price_nonneg _ _);exact le_rfl]) hm)
+      rw [ite_eq_left hg,Nat.lcm_eq_mul_div,Nat.mul_div_assoc b hg]
       exact price_product _ hb hga
     _ ≤ ∑ _d ∈ b.divisors, price k b * moment D k := by
       rw [sum_comm]

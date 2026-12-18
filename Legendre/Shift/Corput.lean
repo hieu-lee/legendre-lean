@@ -53,7 +53,7 @@ private lemma shift_corr (f : ℕ → ℝ) {a b h k : ℕ} (ha : h ≤ a) (hh : 
     rw [supported,supported,if_congr hc rfl rfl]
     by_cases hn : n+h ∈ Ioc a b
     · by_cases hn' : n+k ∈ Ioc a b
-      · rw [if_pos hn,if_pos hn',if_pos ⟨hn,hn'⟩,show n+h+(k-h) = n+k by omega,
+      · rw [ite_eq_left hn,ite_eq_left hn',ite_eq_left ⟨hn,hn'⟩,show n+h+(k-h) = n+k by omega,
           sub_eq_add_neg,e_add,e_neg]
       · simp [hn']
     · simp [hn]
@@ -108,17 +108,17 @@ theorem mean_shift (f : ℕ → ℝ) {a b H : ℕ} (hH : 0 < H) (ha : H ≤ a)
         correlation s g i j ≤ (if i = j then ((b-a:ℕ):ℝ) else 0) +
          (if j < i then B (i-j) else 0) + (if i < j then B (j-i) else 0) := by
       rcases lt_trichotomy i j with hij | rfl | hij
-      · simp only [if_neg hij.ne, if_neg (not_lt.mpr hij.le), if_pos hij, add_zero, zero_add]
+      · simp only [ite_eq_right hij.ne, ite_eq_right (not_lt.mpr hij.le), ite_eq_left hij, add_zero, zero_add]
         unfold correlation s g
         rw [shift_corr f ((mem_range.mp hi).le.trans ha) hij.le]
         exact hoff _ (by omega) ((Nat.sub_le _ _).trans_lt (mem_range.mp hj))
-      · simp only [lt_irrefl, if_false, add_zero]
+      · simp only [lt_irrefl, ite_false, add_zero]
         unfold correlation s g
         rw [shift_corr f ((mem_range.mp hi).le.trans ha) le_rfl]
         simp only [Nat.sub_self, Nat.sub_zero, Nat.add_zero, sub_self]
         refine (norm_sum_le _ _).trans ?_
         simp [norm_e, Nat.card_Ioc]
-      · simp only [if_neg hij.ne', if_pos hij, if_neg (not_lt.mpr hij.le), add_zero, zero_add]
+      · simp only [ite_eq_right hij.ne', ite_eq_left hij, ite_eq_right (not_lt.mpr hij.le), add_zero, zero_add]
         rw [correlation_swap]
         unfold correlation s g
         rw [shift_corr f ((mem_range.mp hj).le.trans ha) hij.le]
@@ -154,7 +154,7 @@ theorem mean_shift (f : ℕ → ℝ) {a b H : ℕ} (hH : 0 < H) (ha : H ≤ a)
       obtain ⟨j,hj,rfl⟩ := mem_image.mp hh
       exact mem_range.mpr ((Nat.sub_le _ _).trans_lt (mem_range.mp (mem_filter.mp hj).1))
     refine (sum_le_sum le').trans ?_
-    simp only [sum_add_distrib, sum_ite_eq, if_pos hi]
+    simp only [sum_add_distrib, sum_ite_eq, ite_eq_left hi]
     linarith
   have hh := gram s t g
   rw [hs, norm_mul, Complex.norm_natCast] at hh

@@ -239,7 +239,7 @@ private theorem lifted_charge {n a x k u i b : ℕ} (seg : Segment k n a x 0)
           rw [←pow_mul,←pow_mul]
           exact Nat.pow_le_pow_right (by decide) hpow
         have hg : m ∈ G := mem_filter.mpr ⟨hI,hs,by omega,hmin⟩
-        rw [if_pos hg]
+        rw [ite_eq_left hg]
         omega
     _ ≤ _ := by
       rw [sum_add_distrib,sum_add_distrib,←mul_sum,←mul_sum,he,

@@ -33,7 +33,7 @@ private theorem clock_step (s : ℕ) :
     clock (s+1) * min s 2560 ≤ clock s * (min s 2560 + 1) := by
   rcases le_or_gt s 2560 with h|h
   · rw [min_eq_left h]
-    simp only [clock, if_pos (show s ≤ 5120 by omega), if_pos (show s+1 ≤ 5120 by omega)]
+    simp only [clock, ite_eq_left (show s ≤ 5120 by omega), ite_eq_left (show s+1 ≤ 5120 by omega)]
     exact le_of_eq (Nat.mul_comm _ _)
   rw [min_eq_right h.le]
   unfold clock
@@ -68,7 +68,7 @@ theorem Room.initial {k l s e : ℕ} (hk : 1000000000 ≤ k) (hl : l ≤ 10000) 
   have hr := room_log hk hl
   rw [add_mul,mul_assoc 320 e] at hh
   unfold Room clock
-  rw [if_pos hs,mul_right_comm l k s]
+  rw [ite_eq_left hs,mul_right_comm l k s]
   omega
 
 theorem Room.trunk {k b L s : ℕ} (h : Room k b L s) :

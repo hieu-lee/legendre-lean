@@ -88,7 +88,7 @@ private theorem small_product (hp : p ∈ smalls k) (hq : q ∈ cofactors a x p)
     rcases dp.dvd_or_dvd dd with h | h
     · exact z.not_ge (((Nat.prime_dvd_prime_iff_eq dp hP).mp h) ▸ dz)
     · exact (z.trans less).not_ge (((Nat.prime_dvd_prime_iff_eq dp hQ).mp h) ▸ dz)
-  exact ⟨hA,⟨p,q,hP,hQ,rfl,lo,up,loq⟩,by rw [b.split_cutoff hA hP hQ rfl up loq,if_neg cap.not_gt]; rfl⟩
+  exact ⟨hA,⟨p,q,hP,hQ,rfl,lo,up,loq⟩,by rw [b.split_cutoff hA hP hQ rfl up loq,ite_eq_right cap.not_gt]; rfl⟩
 
 private theorem switched_debt_sigma :
     (∑ pq ∈ (smalls k).sigma (cofactors a x), price k pq.1) =
@@ -128,7 +128,7 @@ private theorem switched_debt_sigma :
     have hcut := b.split_cutoff ha P Q he hhi hqlo
     have c : p ≤ 2^(9000*k) := by
       by_contra! ho
-      rw [hcut,if_pos ho] at hcost
+      rw [hcut,ite_eq_left ho] at hcost
       exact lt_irrefl _ hcost
     have hpd : p ∣ m := he ▸ dvd_mul_right p q
     have pf := Nat.mem_primeFactors.mpr ⟨P,hpd,(b.chart ha).2.2.2.2.1.ne_zero⟩

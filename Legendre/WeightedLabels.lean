@@ -36,7 +36,7 @@ theorem bad_cost {m l b r R : ℕ} (hs : Squarefree m)
     apply (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp
     rw [← prod_pow_eq_pow_sum]
     refine le_trans ?_ ((Nat.prod_primeFactors_of_squarefree hs).trans_le hm)
-    exact prod_le_prod (fun p _ => Nat.zero_le _)
+    exact prod_le_prod₀ (fun p _ => Nat.zero_le _)
       (fun p hp => Nat.pow_log_le_self _ (Nat.mem_primeFactors.mp hp).1.ne_zero)
   have he : loss l b m = ∑ p ∈ m.primeFactors, fee b p := by
     refine sum_subset ?_ ?_

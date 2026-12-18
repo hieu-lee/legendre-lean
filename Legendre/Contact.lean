@@ -40,11 +40,11 @@ private theorem radical_split {n : ℕ} (hn : 0 < n) (L : ℕ) :
       _ = _ := by rw [← pow_mul, Nat.mul_comm _ 2]
   change (∏ p ∈ S, p) ≤ _
   rw [← prod_filter_mul_prod_filter_not S (· ≤ L)]
-  apply Nat.mul_le_mul (prod_le_prod_of_subset_of_one_le' sub fun _ h _ => (mem_filter.mp h).2.pos)
+  apply Nat.mul_le_mul (prod_le_prod_of_subset_of_one_le sub fun _ h _ => (mem_filter.mp h).2.pos)
   simp only [not_le]
   calc
     _ ≤ ∏ _p ∈ largePlaces n L, 2 ^ (2 * (Nat.log 2 n + 1)) :=
-      prod_le_prod' fun p h => hhi p (mem_filter.mp h).1
+      prod_le_prod fun p h => hhi p (mem_filter.mp h).1
     _ = _ := prod_const _
 
 /-- All repeated prime powers of the normalized window cost at most

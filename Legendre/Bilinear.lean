@@ -170,10 +170,10 @@ private theorem offdiag (θ : ℕ → ℕ → ℝ) {U V F q : ℕ} (hq : 0 < q) 
     have hpw := hV.trans (mem_Ioc.mp hw).1
     by_cases h₁ : u ∈ Ioc (A z) (B z)
     · by_cases h₂ : u ∈ Ioc (A w) (B w)
-      · rw [if_pos (mem_inter.mpr ⟨h₁,h₂⟩)]
+      · rw [ite_eq_left (mem_inter.mpr ⟨h₁,h₂⟩)]
         dsimp [f,joint]
         unfold W
-        rw [if_pos h₁,if_pos h₂,map_mul,map_mul,mul_mul_mul_comm,
+        rw [ite_eq_left h₁,ite_eq_left h₂,map_mul,map_mul,mul_mul_mul_comm,
           mul_mul_mul_comm (modulation θ z _),← e_neg,← e_add]
         congr 3
         unfold L
@@ -188,7 +188,7 @@ private theorem offdiag (θ : ℕ → ℕ → ℝ) {U V F q : ℕ} (hq : 0 < q) 
     (fun i => by simp [W,modulation])
   unfold corr
   rw [hc,norm_mul,norm_mul,Complex.norm_conj]
-  have hβ : ‖β z‖ * ‖β w‖ ≤ 1 := mul_le_one₀ hz (norm_nonneg _) hw'
+  have hβ : ‖β z‖ * ‖β w‖ ≤ 1 := (mul_le_of_le_one_left (norm_nonneg _) hz).trans hw'
   exact (mul_le_of_le_one_left (norm_nonneg _) hβ).trans h₁
 
 private theorem total (θ : ℕ → ℕ → ℝ) {U V F j q : ℕ} (hq : 0 < q) (hU : 0 < U) (hV : 0 < V) (hF : 0 < F)
@@ -218,7 +218,7 @@ private theorem total (θ : ℕ → ℕ → ℝ) {U V F j q : ℕ} (hq : 0 < q) 
       · refine (norm_sum_le _ _).trans ?_
         refine (sum_le_sum (g:=fun _ => (1:ℝ)) fun u _ => ?_).trans_eq ?_
         · rw [norm_mul,Complex.norm_conj]
-          exact mul_le_one₀ (hdiag z hz u) (norm_nonneg _) (hdiag w (mem_filter.mp hw).1 u)
+          exact (mul_le_of_le_one_left (norm_nonneg _) (hdiag z hz u)).trans (hdiag w (mem_filter.mp hw).1 u)
         · rw [sum_const,Nat.card_Ioc,show 2*U-U=U by omega,nsmul_eq_mul,mul_one]
       · rw [sum_const,nsmul_eq_mul]
         exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr
@@ -353,7 +353,7 @@ theorem mean_wave_norm (θ : ℕ → ℕ → ℝ) {U V F H q : ℕ} (hq : 0 < q)
     intro z hz
     unfold b
     rw [norm_mul]
-    exact mul_le_one₀ (hg z.1).1 (norm_nonneg _) (hb _ (mem_product.mp hz).2)
+    exact (mul_le_of_le_one_left (norm_nonneg _) (hg z.1).1).trans (hb _ (mem_product.mp hz).2)
   have hw : (∑ h ∈ Icc 1 H, ‖W h‖) = ‖∑ h ∈ Icc 1 H, γ h * W h‖ := by
     simp only [(hg _).2,←Complex.ofReal_sum,Complex.norm_real,Real.norm_eq_abs,
       abs_of_nonneg (show 0 ≤ ∑ h ∈ Icc 1 H, ‖W h‖ by positivity)]
@@ -365,7 +365,7 @@ theorem mean_wave_norm (θ : ℕ → ℕ → ℝ) {U V F H q : ℕ} (hq : 0 < q)
   simp only [W,sum_product,mul_sum]
   rw [sum_comm]
   refine sum_congr rfl fun u hu => sum_congr rfl fun h _ => sum_congr rfl fun v _ => ?_
-  rw [if_pos hu,mul_add,e_add]
+  rw [ite_eq_left hu,mul_add,e_add]
   dsimp only [b]
   ring
 

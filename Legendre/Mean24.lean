@@ -33,9 +33,9 @@ private theorem slot24 {n k m : ℕ} (hm : m ≡ mark n [MOD 24]) (h : Fits 24 k
   unfold phase
   unfold mark at he
   split <;> rename_i hh'
-  · rw [if_pos hh'] at he
+  · rw [ite_eq_left hh'] at he
     exact hh.1 he
-  · rw [if_neg hh'] at he
+  · rw [ite_eq_right hh'] at he
     exact hh.2 he
 
 def means24 (n s : ℕ) : Finset ℕ :=

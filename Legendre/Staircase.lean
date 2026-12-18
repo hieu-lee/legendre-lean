@@ -28,7 +28,7 @@ private theorem cut_mono (r : ℕ) : Monotone (cut r) := by
   by_cases hj : j = 0
   · rw [show i = j by omega]
   exact (cut_le _ _).trans ((Nat.pow_le_pow_right (by decide)
-    (Nat.mul_le_mul_right r h)).trans_eq (if_neg hj).symm)
+    (Nat.mul_le_mul_right r h)).trans_eq (ite_eq_right hj).symm)
 
 private theorem m_mono (r : ℕ) : Monotone (m r) :=
   mass_mono.comp (cut_mono r)
@@ -61,7 +61,7 @@ private theorem area_lower {r : ℕ} (hr : 4 ≤ r) (k : ℕ) :
   have hm (i : ℕ) (hi : 0 < i) : i*c ≤ m r i := by
     have hh := mass_lower (show 4 ≤ i*r from hr.trans (Nat.le_mul_of_pos_left _ hi))
     unfold m cut c
-    rw [if_neg hi.ne']
+    rw [ite_eq_right hi.ne']
     rw [Nat.cast_mul] at hh
     linarith only [hh]
   have hsum (d : ℕ) : ∑ i ∈ range d, ((i:ℚ)+1) = (d:ℚ)*(d+1)/2 := by
@@ -174,12 +174,12 @@ private theorem cell_bound {k r i j : ℕ} (hi : i < k) (hj : j < k)
       (if i = j then X * (gain r i * m r (k-i)) else 0) := by
     unfold D
     rcases lt_trichotomy i j with hij|rfl|hji
-    · rw [if_neg hij.ne, min_eq_left (by omega : i+1 ≤ j+1),min_eq_left (by omega : i ≤ j+1),
+    · rw [ite_eq_right hij.ne, min_eq_left (by omega : i+1 ≤ j+1),min_eq_left (by omega : i ≤ j+1),
         min_eq_left (by omega : i+1 ≤ j),min_eq_left hij.le]
       ring
     · simp [gain]
       ring
-    · rw [if_neg hji.ne',min_eq_right (by omega : j+1 ≤ i+1),min_eq_right (by omega : j+1 ≤ i),
+    · rw [ite_eq_right hji.ne',min_eq_right (by omega : j+1 ≤ i+1),min_eq_right (by omega : j+1 ≤ i),
         min_eq_right (by omega : j ≤ i+1),min_eq_right hji.le]
       ring
   rw [hv,←hd]
@@ -193,7 +193,7 @@ private theorem rough_score {r k a u : ℕ} (ha : a ≤ k)
     (hu : ∀ p ∈ through (2^(k*r)), ¬p ∣ u) : score (cut r a) u = m r a := by
   by_cases h : a = 0
   · simp [m,cut,h,score]
-  refine score_rough (by rw [cut,if_neg h]; exact Nat.one_le_pow _ _ (by decide)) ?_
+  refine score_rough (by rw [cut,ite_eq_right h]; exact Nat.one_le_pow _ _ (by decide)) ?_
   intro p hp
   obtain ⟨hl,hh⟩ := mem_filter.mp hp
   exact hu p (mem_filter.mpr ⟨Ioc_subset_Ioc_right (depth r ha) hl,hh⟩)

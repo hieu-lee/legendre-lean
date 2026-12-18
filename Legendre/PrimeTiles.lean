@@ -64,10 +64,10 @@ private lemma haar_sum {b : ℕ} (hb : 0 < b) (S : Finset ℕ) (i : ℕ) (f : �
   congr 1
   · refine sum_congr rfl fun n hn => ?_
     have : (2*i)/2 = i := by omega
-    rw [haar,tile_index hb hn,pulse,if_pos (by omega),this]
+    rw [haar,tile_index hb hn,pulse,ite_eq_left (by omega),this]
   · refine sum_congr rfl fun n hn => ?_
     have : (2*i+1)/2 = i := by omega
-    rw [haar,tile_index hb hn,pulse,if_neg (by omega),this,neg_mul]
+    rw [haar,tile_index hb hn,pulse,ite_eq_right (by omega),this,neg_mul]
 
 private lemma haar_balanced {b : ℕ} (hb : 0 < b) (S : Finset ℕ) :
     Balanced (haar b S) (2*b) := by
@@ -154,7 +154,7 @@ private lemma parent_error {b : ℕ} (hb : 0 < b) (S : Finset ℕ) {i : ℕ} (hi
       |blockMass b (2*i) - blockMass b (2*i+1)| := by
     rw [haar_sum hb]
     change flip b S i*(blockMass b (2*i) - blockMass b (2*i+1)) = _
-    rw [flip,if_pos hi]
+    rw [flip,ite_eq_left hi]
     split
     · rw [one_mul,abs_of_nonneg (by linarith)]
     · rw [neg_one_mul,abs_of_nonpos (by linarith)]

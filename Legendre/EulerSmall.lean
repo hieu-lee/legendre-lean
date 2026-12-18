@@ -87,11 +87,11 @@ private theorem good_of_chk {p v : ℕ} (hp : 2 ≤ p) (hv : (v:ℚ) ≤ scaleS 
   set D := density (above (p-1))
   constructor
   · intro h2
-    simp only [chk, h2, if_true, decide_eq_true_eq] at h
+    simp only [chk, h2, ite_true, decide_eq_true_eq] at h
     have : (scaleS:ℚ) ≤ 51 * v := by exact_mod_cast h
     nlinarith
   · intro h3
-    simp only [chk, show p ≠ 2 by omega, if_false, decide_eq_true_eq] at h
+    simp only [chk, show p ≠ 2 by omega, ite_false, decide_eq_true_eq] at h
     set a := 1088 * v / scaleS
     have ha : (a:ℚ) ≤ 1088 * D := by
       have h1 : (a:ℚ) * scaleS ≤ 1088 * v := by exact_mod_cast Nat.div_mul_le_self _ _
@@ -117,13 +117,13 @@ private theorem mwalk_spec : ∀ n v, n ≤ 65536 → mwalk n v = true →
     have hS : (0:ℚ) < scaleS := by exact_mod_cast scaleS_pos
     by_cases hpr : Nat.Prime (n+1)
     · have ht : ptest (n+1) = true := (ptest_iff hn).mpr hpr
-      simp only [mwalk, ht, if_true, Bool.and_eq_true] at h
+      simp only [mwalk, ht, ite_true, Bool.and_eq_true] at h
       have hnot : n+1 ∉ above (n+1) := by
         unfold above; rw [mem_filter]; exact fun h => lt_irrefl _ h.2
       have hd := density_insert hnot
       set v' := v*n/(n+1)
       have hv' : (v':ℚ) ≤ scaleS * density (above n) := by
-        rw [above_succ hn, if_pos hpr, hd]
+        rw [above_succ hn, ite_eq_left hpr, hd]
         have h1 : (v':ℚ) * (n+1) ≤ v * n := by exact_mod_cast Nat.div_mul_le_self (v*n) (n+1)
         have hn1 : (0:ℚ) < n + 1 := by positivity
         have e : (1 - 1/((n+1:ℕ):ℚ)) = n/(n+1) := by push_cast; field_simp; ring
@@ -142,8 +142,8 @@ private theorem mwalk_spec : ∀ n v, n ≤ 65536 → mwalk n v = true →
         cases h' : ptest (n+1)
         · rfl
         · exact absurd ((ptest_iff hn).mp h') hpr
-      simp only [mwalk, ht, Bool.false_eq_true, if_false] at h
-      have hv0 : (v:ℚ) ≤ scaleS * density (above n) := by rw [above_succ hn, if_neg hpr]; exact hv
+      simp only [mwalk, ht, Bool.false_eq_true, ite_false] at h
+      have hv0 : (v:ℚ) ≤ scaleS * density (above n) := by rw [above_succ hn, ite_eq_right hpr]; exact hv
       rcases (show p = n+1 ∨ p ≤ n by omega) with rfl | hpn'
       · exact absurd hp hpr
       · exact ih v (by omega) h hv0 p hp hpn'

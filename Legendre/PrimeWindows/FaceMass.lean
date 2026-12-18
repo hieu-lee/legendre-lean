@@ -11,7 +11,7 @@ private theorem exp_pad (s : ℕ) (hs : 29 ≤ s) :
     (9*(s+15)+16)*1000000 ≤ 2^s := by
   induction s,hs using Nat.le_induction with
   | base => decide
-  | succ s hs ih => rw [pow_succ]; omega
+  | succ s hs ih => rw [pow_succ]; linarith
 
 private theorem log_pad (hk : 1000000000 ≤ k) (h : e ≤ 9997) :
     (9*Nat.log 2 (e*k)+16)*1000000 ≤ k := by
@@ -26,7 +26,7 @@ private theorem log_pad (hk : 1000000000 ≤ k) (h : e ≤ 9997) :
     have H := Nat.log_mono_right (b:=2) ecap.le
     rwa [Nat.log_pow (by decide)] at H
   have H := (exp_pad _ h₀).trans (Nat.pow_log_le_self 2 pos.ne')
-  omega
+  linarith
 
 theorem lower_shell (hk : 1000000000 ≤ k) (hl : 1 ≤ l) (le : l ≤ e) (cap : e ≤ 9997) :
     down l e ≤ ∑ p ∈ shell (l*k) (e*k), 1/(p:ℚ) := by

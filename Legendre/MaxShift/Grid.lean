@@ -25,7 +25,7 @@ def delta (X Y : ℝ) (a b : ℕ→ℝ) (u v : ℕ) :=
 
 private lemma one_delta {X Y : ℝ} {a b : ℕ→ℝ} {u v : ℕ} (ha : |a u| ≤ 1) (hb : |b v| ≤ 1) : |delta X Y a b u v| ≤ 1 := by
   have hh (t s : ℝ) : |Int.fract t-Int.fract s| ≤ 1 := by rw [abs_le]; constructor <;> linarith only [Int.fract_nonneg t,Int.fract_nonneg s,Int.fract_lt_one t,Int.fract_lt_one s]
-  unfold delta; rw [abs_mul,abs_mul]; exact mul_le_one₀ (mul_le_one₀ ha (abs_nonneg _) hb) (abs_nonneg _) (hh _ _)
+  unfold delta; rw [abs_mul,abs_mul]; exact ((mul_le_of_le_one_left (abs_nonneg _) (((mul_le_of_le_one_left (abs_nonneg _) ha).trans hb))).trans (hh _ _))
 
 private lemma boxes (f : ℕ→ℝ) (n : ℕ) :
     ∑ p ∈ Ioc 1 (2^n), f p = ∑ i ∈ range n, ∑ p ∈ Ioc (2^i) (2*2^i), f p := by

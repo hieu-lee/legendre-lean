@@ -43,7 +43,7 @@ private theorem abs_term (θ : ℕ → ℝ) (q : ℕ) (X Y : ℝ) {α β : ℕ �
     rw [abs_le]
     constructor <;> linarith only [Int.fract_nonneg x, Int.fract_lt_one x, Int.fract_nonneg y,
       Int.fract_lt_one y]
-  exact mul_le_one₀ (mul_le_one₀ ha (abs_nonneg _) hb) (abs_nonneg _) (h _ _)
+  exact ((mul_le_of_le_one_left (abs_nonneg _) (((mul_le_of_le_one_left (abs_nonneg _) ha).trans hb))).trans (h _ _))
 
 private theorem small_side {u t m r : ℕ} {X Y : ℝ} (hw : 2^(t-r) ≤ Y-X)
     (hu : u+m+r ≤ t) : (2:ℝ)^u ≤ (Y-X)/2^m := by
@@ -341,11 +341,11 @@ theorem dyadic_sum_bound (θ : ℕ → ℝ) {u v t m r q : ℕ}
   let b := fun d => if d ∈ D then β d else 0
   have ha' (p : ℕ) : |a p| ≤ 1 := by
     by_cases h : p ∈ P
-    · simpa only [a,if_pos h] using ha p h
+    · simpa only [a,ite_eq_left h] using ha p h
     · simp [a,h]
   have hb' (d : ℕ) : |b d| ≤ 1 := by
     by_cases h : d ∈ D
-    · simpa only [b,if_pos h] using hb d
+    · simpa only [b,ite_eq_left h] using hb d
     · simp [b,h]
   have he : (∑ p ∈ P, ∑ d ∈ D, term θ q X Y α β p d) =
       ∑ p ∈ Ioc 1 (2^u), ∑ d ∈ Icc 1 (2^v), term θ q X Y a b p d := by

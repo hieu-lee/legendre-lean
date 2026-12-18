@@ -72,13 +72,13 @@ private lemma shift_count {d e : ℕ} (hd : 0 < d) (he : 0 < e) (n : ℕ) :
         omega]
       exact Nat.modEq_zero_iff_dvd.mpr (dvd_mul_left _ _)
     rw [sum_eq_single_of_mem u (mem_range.mpr hub)]
-    · exact if_pos (Nat.modEq_zero_iff_dvd.mp hus)
+    · exact ite_eq_left (Nat.modEq_zero_iff_dvd.mp hus)
     · intro v hv hne
-      refine if_neg fun hv' => hne ?_
+      refine ite_eq_right fun hv' => hne ?_
       have hvu := (Nat.modEq_zero_iff_dvd.mpr hv').trans hus.symm
       exact (Nat.ModEq.cancel_left_div_gcd he (hvu.add_left_cancel' n)).eq_of_lt_of_lt
         (mem_range.mp hv) hub
-  · refine sum_eq_zero fun u _ => if_neg fun hu => h ?_
+  · refine sum_eq_zero fun u _ => ite_eq_right fun hu => h ?_
     exact (Nat.dvd_add_iff_left (dvd_mul_of_dvd_left (Nat.gcd_dvd_right e d) u)).mpr
       ((Nat.gcd_dvd_left e d).trans hu)
 
@@ -219,8 +219,7 @@ theorem shifted_mean_square {ι : Type*} (S : Finset ι)
       rw [← mul_sum, ← mul_div_assoc, mul_one]
       refine (le_abs_self _).trans ?_
       rw [abs_mul, abs_mul]
-      exact (mul_le_of_le_one_left (abs_nonneg _) (mul_le_one₀ (hw i hi) (abs_nonneg _)
-        (hw j hj))).trans (covariance (hd i hi).1 (hd j hj).1
+      exact (mul_le_of_le_one_left (abs_nonneg _) (((mul_le_of_le_one_left (abs_nonneg _) (hw i hi)).trans (hw j hj)))).trans (covariance (hd i hi).1 (hd j hj).1
           ((Nat.dvd_lcm_left _ _).trans hdL) ((Nat.dvd_lcm_right _ _).trans hdL) h)
     refine (mul_le_mul_of_nonneg_left hs (by norm_num : (0:ℚ) ≤ 4)).trans_eq ?_
     unfold L

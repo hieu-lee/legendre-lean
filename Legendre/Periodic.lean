@@ -44,7 +44,7 @@ private theorem orthogonal {q x y : ℕ} (hx : x < q) (hy : y < q) :
   by_cases h : x=y
   · subst y
     simp [z,e]
-  rw [if_neg h]
+  rw [ite_eq_right h]
   have hne : e z ≠ 1 := by
     have hx' : (x:ℝ) < q := by exact_mod_cast hx
     have hy' : (y:ℝ) < q := by exact_mod_cast hy
@@ -81,10 +81,10 @@ private theorem expansion {q : ℕ} (hq : 0 < q) (w : ℕ → ℂ) (hw : ∀ i, 
     rw [sum_comm]
     simp_rw [←mul_sum]
     rw [sum_eq_single_of_mem (u%q) (mem_range.mpr (Nat.mod_lt _ hq))]
-    · rw [orthogonal (Nat.mod_lt _ hq) (Nat.mod_lt _ hq),if_pos rfl,
+    · rw [orthogonal (Nat.mod_lt _ hq) (Nat.mod_lt _ hq),ite_eq_left rfl,
         mul_div_cancel_right₀ _ (by exact_mod_cast hq.ne')]
     · intro i hi h
-      rw [orthogonal (mem_range.mp hi) (Nat.mod_lt _ hq),if_neg h,mul_zero]
+      rw [orthogonal (mem_range.mp hi) (Nat.mod_lt _ hq),ite_eq_right h,mul_zero]
   have hc : (∑ j ∈ range q, ‖c j‖^2) = (∑ i ∈ range q, ‖w i‖^2)/(q:ℝ) := by
     apply Complex.ofReal_injective
     simp only [Complex.ofReal_sum,Complex.ofReal_div,Complex.ofReal_natCast,
@@ -140,7 +140,7 @@ theorem periodic_bound {q : ℕ} (hq : 0 < q) (w : ℕ → ℂ) (hw : ∀ i, ‖
   · rw [norm_mul]
     exact mul_le_mul_of_nonneg_left (h _ hj) (norm_nonneg _)
   simp only [mul_add,mul_ite,mul_zero,sum_add_distrib,←sum_mul,sum_ite_eq',
-    mem_range,hq,if_true]
+    mem_range,hq,ite_true]
   exact add_le_add (mul_le_mul_of_nonneg_right hs hc) (mul_le_of_le_one_left hb hc₀)
 
 end Legendre.Reciprocal

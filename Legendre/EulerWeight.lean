@@ -55,7 +55,7 @@ theorem wq_slope (k : ℕ) : (scaleW : ℚ) ≤ wq (k+1) - wq k ∧
 
 theorem wQ_zero : wQ 0 = 0 := by
   have := lin_nat wq 0
-  simpa [wq, wnat_zero] using this
+  simpa [wQ, wq, wnat_zero] using this
 
 theorem wq_unbounded (k : ℕ) : (k:ℚ) * scaleW ≤ wq k := by
   induction k with

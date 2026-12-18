@@ -57,7 +57,7 @@ private theorem mixed_unit {k n a x r u v : ℕ} (hk : 1000000000 ≤ k) (seg : 
     rw [add_sub_cancel_left]; exact_mod_cast hn.trans hwid
   obtain ⟨β,hβ,hR⟩ := aggregate_discrepancy a x D P w
   have H := mask_switch (fun p => (w p:ℝ)) β hk (by unfold t; omega : 10000*k ≤ t) seg.top hX hY hwidth hcap hP hD
-    (fun p h => by dsimp only; exact_mod_cast hw p h) (fun d _ => hβ d)
+    (fun p h => by exact_mod_cast hw p h) (fun d _ => hβ d)
   simp only [add_sub_cancel_left,delta] at H
   apply (le_div_iff₀ (by positivity : 0 < (t:ℚ)^40005)).mpr
   suffices (↑(∑ d ∈ D, |B a x P w d ∅ - X x P w/d|):ℝ) * (t:ℝ)^40005 ≤ x by exact_mod_cast this

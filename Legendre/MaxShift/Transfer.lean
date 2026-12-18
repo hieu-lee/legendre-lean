@@ -43,7 +43,7 @@ theorem root {k n a x r l s : ℕ} (hk : 1000000000 ≤ k)
     (by simpa using h) hh (one_le_pow₀ (by exact_mod_cast ht))
   have h₁ := hf true
   have h₂ := hf false
-  simp only [unit,Packet.read,sum_singleton,one_mul,debt,if_true,Bool.false_eq_true,if_false,
+  simp only [unit,Packet.read,sum_singleton,one_mul,debt,ite_true,Bool.false_eq_true,ite_false,
     Nat.cast_one,div_one,Nat.div_one] at h₁ h₂
   exact ⟨sub_le_comm.mp h₁,sub_le_iff_le_add'.mp h₂⟩
 
@@ -80,7 +80,7 @@ theorem outer {k n a x r l s e : ℕ} (hk : 1000000000 ≤ k)
     (by rw [pow_two]; exact le_mul_of_one_le_right (Nat.cast_nonneg _) ht')
   have h₁ := hf true
   have h₂ := hf false
-  simp only [read_debt,if_true,Bool.false_eq_true,if_false] at h₁ h₂
+  simp only [read_debt,ite_true,Bool.false_eq_true,ite_false] at h₁ h₂
   exact ⟨sub_le_comm.mp h₁,sub_le_iff_le_add'.mp h₂⟩
 
 

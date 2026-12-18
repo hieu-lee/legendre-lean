@@ -93,7 +93,7 @@ private theorem floor_log_mass {l k : ℕ} (hlk : l ≤ k) {P : Finset ℕ}
     rw [← pow_add, Nat.sub_add_cancel hlk]
   have low : 2 ^ (∑ p ∈ P, Nat.log 2 p * (2 ^ k / p)) ≤ ∏ p ∈ P, p ^ (2 ^ k / p) := by
     rw [← prod_pow_eq_pow_sum]
-    refine prod_le_prod (fun p _ => Nat.zero_le _) ?_
+    refine prod_le_prod₀ (fun p _ => Nat.zero_le _) ?_
     intro p h
     rw [pow_mul]
     exact Nat.pow_le_pow_left (Nat.pow_log_le_self _ (hp p h).1.ne_zero) _
@@ -113,9 +113,9 @@ private theorem round_log_mass {N : ℕ} {P : Finset ℕ}
     prod_dvd_prod_of_subset P _ id hc
   have hlo : (2 : ℕ) ^ (∑ p ∈ P, Nat.log 2 p) ≤ ∏ p ∈ P, p := by
     rw [← prod_pow_eq_pow_sum]
-    exact prod_le_prod (fun p _ => Nat.zero_le _) (fun p h =>
+    exact prod_le_prod₀ (fun p _ => Nat.zero_le _) (fun p h =>
       Nat.pow_log_le_self _ (hp p h).1.ne_zero)
-  have he := hlo.trans ((Nat.le_of_dvd (primorial_pos _) hd).trans (primorial_le_4_pow _))
+  have he := hlo.trans ((Nat.le_of_dvd (primorial_pos _) hd).trans (primorial_le_four_pow _))
   rw [show (4 : ℕ) = 2^2 by decide, ← pow_mul] at he
   exact (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp he
 

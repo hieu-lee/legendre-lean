@@ -38,7 +38,7 @@ private theorem weight_upper {S : Finset ℕ} (hS : primes S)
       have hp := hS _ h
       have h2 : Nat.gcd (b+1) (Nat.factorial (if b+1 ≤ 64 then 8 else 64)) = 1 :=
         (Nat.coprime_factorial_iff hp.ne_one).mpr (by rw [hp.minFac_eq]; split <;> omega)
-      rw [if_pos ⟨h1.1,h2⟩, ← sum_erase_add _ _ h]
+      rw [ite_eq_left ⟨h1.1,h2⟩, ← sum_erase_add _ _ h]
       refine Nat.add_le_add_right (ih (S := S.erase (b+1))
         (fun p hp => hS p (mem_erase.mp hp).2) ?_) _
       intro p hp
@@ -95,7 +95,7 @@ private theorem segment_card {S : Finset ℕ} (hS : primes S) {j b : ℕ}
     j * S.card ≤ 2^j + b := by
   have h1 : (2^j)^S.card ≤ ∏ p ∈ S, p := by
     rw [← prod_const]
-    exact prod_le_prod (fun p _ => Nat.zero_le _) (fun p hp => (hs p hp).1.le)
+    exact prod_le_prod₀ (fun p _ => Nat.zero_le _) (fun p hp => (hs p hp).1.le)
   have h2 : (∏ p ∈ S, p) ∣ (2^j+b).choose (2^j) := by
     apply prod_primes_dvd _ (fun p hp => (hS p hp).prime)
     intro p hp
@@ -392,7 +392,7 @@ private theorem step {j : ℕ} (hj : 5 ≤ j)
       have e : insert p T = S := insert_erase hp
       have es : small j S = small j T := by
         unfold small
-        rw [← e, filter_insert, if_neg (not_le.mpr hbig)]
+        rw [← e, filter_insert, ite_eq_right (not_le.mpr hbig)]
       have ed : density S = (1 - 1 / (p : ℚ)) * density T := e ▸ density_insert hne
       obtain ⟨h0,h1⟩ := sub T (erase_ssubset hp) ht ht'
       have h2 := h1 s a b x h hx hs

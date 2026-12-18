@@ -14,29 +14,29 @@ theorem hist_fill (J : Finset ℕ) (I : ℕ → ℕ) (f v : ℕ → ℚ) (j : �
   apply sum_congr rfl
   intro p _
   by_cases hp : I p≤j
-  · rw [if_pos hp, sum_eq_single (I p)]
+  · rw [ite_eq_left hp, sum_eq_single (I p)]
     · simp
     · intro i _ ne
-      exact if_neg ne.symm
+      exact ite_eq_right ne.symm
     · intro h
       exact False.elim (h (mem_range.mpr (by omega)))
-  · rw [if_neg hp]
-    exact (sum_eq_zero (fun i hi => if_neg (by simp only [mem_range] at hi; omega))).symm
+  · rw [ite_eq_right hp]
+    exact (sum_eq_zero (fun i hi => ite_eq_right (by simp only [mem_range] at hi; omega))).symm
 
 theorem hist_shift (K : Finset ℕ) (I : ℕ → ℕ) (f : ℕ → ℚ) (c : ℚ) (i j : ℕ) :
     (∑ q∈K, if i+I q=j then c*f q else 0) =
       if i≤j then c*hist K I f (j-i) else 0 := by
   by_cases h : i≤j
-  · rw [if_pos h,hist,mul_sum]
+  · rw [ite_eq_left h,hist,mul_sum]
     simp only [sum_filter]
     refine sum_congr rfl (fun q _ => ?_)
     by_cases qh : i+I q=j
-    · rw [if_pos qh,if_pos (show I q=j-i by omega)]
-    · rw [if_neg qh,if_neg (show I q≠j-i by omega)]
-  · rw [if_neg h]
+    · rw [ite_eq_left qh,ite_eq_left (show I q=j-i by omega)]
+    · rw [ite_eq_right qh,ite_eq_right (show I q≠j-i by omega)]
+  · rw [ite_eq_right h]
     apply sum_eq_zero
     intro q _
-    exact if_neg (by omega)
+    exact ite_eq_right (by omega)
 
 theorem hist_two (J : Finset ℕ) (I : ℕ → ℕ) (f : ℕ → ℚ) (j : ℕ) :
     (∑ p∈J, ∑ q∈J, if I p+I q=j then f p*f q else 0) =
@@ -51,7 +51,7 @@ theorem hist_three (J : Finset ℕ) (I : ℕ → ℕ) (f : ℕ → ℚ) (j : ℕ
   have cut (p : ℕ) : (∑ q∈J, ∑ r∈J, if I p+I q+I r=j then f p*f q*f r else 0) =
       if I p≤j then f p*V (j-I p) else 0 := by
     by_cases h : I p≤j
-    · rw [if_pos h]
+    · rw [ite_eq_left h]
       dsimp only [V]
       rw [←hist_two,mul_sum]
       apply sum_congr rfl
@@ -59,10 +59,10 @@ theorem hist_three (J : Finset ℕ) (I : ℕ → ℕ) (f : ℕ → ℚ) (j : ℕ
       rw [mul_sum]
       refine sum_congr rfl (fun r _ => ?_)
       by_cases good : I p+I q+I r=j
-      · rw [if_pos good,if_pos (show I q+I r=j-I p by omega),mul_assoc]
-      · rw [if_neg good,if_neg (show I q+I r≠j-I p by omega),mul_zero]
-    · rw [if_neg h]
-      exact sum_eq_zero fun q _ => sum_eq_zero fun r _ => if_neg (by omega)
+      · rw [ite_eq_left good,ite_eq_left (show I q+I r=j-I p by omega),mul_assoc]
+      · rw [ite_eq_right good,ite_eq_right (show I q+I r≠j-I p by omega),mul_zero]
+    · rw [ite_eq_right h]
+      exact sum_eq_zero fun q _ => sum_eq_zero fun r _ => ite_eq_right (by omega)
   rw [sum_congr rfl (fun p _ => cut p),hist_fill]
   simp only [V,tri,mul_sum,mul_assoc]
 

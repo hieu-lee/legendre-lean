@@ -23,7 +23,7 @@ private theorem insert_debt (neg : Bool) (z : ℚ) (a x m : ℕ) {S : Finset ℕ
     rw [←Nat.div_div_eq_div_mul,←Nat.div_div_eq_div_mul]
     exact_mod_cast sift_insert hs hp hf _ _
   cases neg <;> simp only [debt,Bool.not_true,Bool.not_false,Bool.false_eq_true,
-    if_true,if_false,density_insert hf,Nat.cast_mul,div_eq_mul_inv,mul_inv_rev] <;> linarith only [hc]
+    ite_true,ite_false,density_insert hf,Nat.cast_mul,div_eq_mul_inv,mul_inv_rev] <;> linarith only [hc]
 
 private theorem balance {u v w d M N : ℚ} (hd : 50 < d)
     (hu : 0 ≤ u) (hv : 0 ≤ v) (hm : 0 ≤ M)

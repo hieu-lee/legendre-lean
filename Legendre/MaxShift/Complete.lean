@@ -31,12 +31,12 @@ private lemma character_zero {q j : ℕ} (hj : 0 < j) (hjq : j < q) :
 private lemma select {q x y : ℕ} (hx : x < q) (hy : y < q) :
     (∑ r ∈ range q, e ((((x:ℝ)-y)/q)*r)) = if x=y then (q:ℂ) else 0 := by
   rcases lt_trichotomy x y with h|rfl|h
-  · rw [if_neg h.ne]
+  · rw [ite_eq_right h.ne]
     have he := congrArg (conj : ℂ → ℂ) (character_zero (j:=y-x) (q:=q) (by omega) (by omega))
     simp only [map_sum,map_zero,←e_neg,Nat.cast_sub h.le] at he
     rw [←he]; apply sum_congr rfl; intro r _; congr 1; ring
   · simp [e]
-  · rw [if_neg h.ne']; simpa only [Nat.cast_sub h.le] using character_zero (q:=q) (j:=x-y) (by omega) (by omega)
+  · rw [ite_eq_right h.ne']; simpa only [Nat.cast_sub h.le] using character_zero (q:=q) (j:=x-y) (by omega) (by omega)
 
 /-- Coefficient for one positive numerator difference, prior to completing it. -/
 private def mult (v w H k : ℕ) : ℂ :=
@@ -71,12 +71,12 @@ private theorem coeff_exact {v w H D : ℕ} (hv : 0 < v) (hw : 0 < w)
 private lemma pick (Φ : ℕ → ℂ) {a b D : ℕ} (ha : a ≤ D) :
     (∑ k ∈ Ioc 0 D, (if a=b+k then (1:ℂ) else 0)*Φ k) = if b<a then Φ (a-b) else 0 := by
   by_cases h : b<a
-  · rw [if_pos h,sum_eq_single_of_mem (a-b) (mem_Ioc.mpr ⟨by omega,by omega⟩)]
-    · rw [if_pos (show a=b+(a-b) by omega),one_mul]
-    · intro k hk hne; rw [if_neg (by omega),zero_mul]
-  · rw [if_neg h]; apply sum_eq_zero; intro k hk
+  · rw [ite_eq_left h,sum_eq_single_of_mem (a-b) (mem_Ioc.mpr ⟨by omega,by omega⟩)]
+    · rw [ite_eq_left (show a=b+(a-b) by omega),one_mul]
+    · intro k hk hne; rw [ite_eq_right (by omega),zero_mul]
+  · rw [ite_eq_right h]; apply sum_eq_zero; intro k hk
     have := (mem_Ioc.mp hk).1
-    rw [if_neg (by omega),zero_mul]
+    rw [ite_eq_right (by omega),zero_mul]
 
 /-- Exact finite Fourier completion of positive noncollision directions:
 no coefficient tensor or nongeneric coprimality oracle is assumed. -/

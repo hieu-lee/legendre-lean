@@ -14,8 +14,9 @@ private lemma term_deriv (p : ℝ) (j : ℕ) {x : ℝ} (hx : 0 < x) :
     HasDerivAt (term p j) (-term p (j+1) x) x := by
   have hh := (Real.hasDerivAt_rpow_const (p:=p-j) (Or.inl hx.ne')).const_mul (cf p j)
   convert hh using 1
-  simp only [term,cf,Nat.cast_succ,← sub_sub]
-  ring
+  · rfl
+  · simp only [term,cf,Nat.cast_succ,← sub_sub]
+    ring
 
 def rootKernel (b d θ : ℝ) (j : ℕ) (x : ℝ) :=
   (-b) * term (1/2) j x + (-d) * term (-(1/2)) j x + θ * term 1 j x
@@ -24,8 +25,10 @@ theorem rootKernel_deriv (b d θ : ℝ) (j : ℕ) {x : ℝ} (hx : 0 < x) :
     HasDerivAt (rootKernel b d θ j) (-rootKernel b d θ (j+1) x) x := by
   convert (((term_deriv (1/2) j hx).const_mul (-b)).add
     ((term_deriv (-(1/2)) j hx).const_mul (-d))).add ((term_deriv 1 j hx).const_mul θ) using 1
-  unfold rootKernel
-  ring
+  · funext y
+    simp only [rootKernel, Pi.add_apply]
+  · unfold rootKernel
+    ring
 
 theorem rootKernel_zero (b d θ : ℝ) {x : ℝ} (hx : 0 < x) :
     rootKernel b d θ 0 x = -b * Real.sqrt x - d / Real.sqrt x + θ*x := by

@@ -28,7 +28,7 @@ theorem clear_card {k l m c : ℕ} (hk : 0 < k) (hm : 0 < m)
         (fun _ h => (Nat.mem_primeFactors.mp (mem_filter.mp h).1).2.1)
     refine le_trans ?_ (Nat.le_of_dvd hm hdiv)
     rw [← prod_const]
-    exact prod_le_prod' fun _ h => (mem_filter.mp h).2.le
+    exact prod_le_prod fun _ h => (mem_filter.mp h).2.le
   rw [pow_mul] at hu
   have hc : R.card ≤ c :=
     (Nat.pow_le_pow_iff_right (one_lt_pow₀ (by decide : 1 < (2:ℕ))
@@ -123,8 +123,8 @@ theorem products {k n a x r l s e : ℕ} (hk : 1000000000 ≤ k)
     rw [hScale,hCount]
   have h₁ := hh true
   have h₂ := hh false
-  rw [read,if_pos rfl] at h₁
-  rw [read,if_neg (by decide)] at h₂
+  rw [read,ite_eq_left rfl] at h₁
+  rw [read,ite_eq_right (by decide)] at h₂
   exact ⟨sub_le_comm.mp h₁,sub_le_iff_le_add'.mp h₂⟩
 
 end Legendre.LinearSieve.Factor

@@ -246,9 +246,9 @@ theorem avoiding_shells_cost (n : ℕ) (ht : effective ≤ Nat.log 2 n)
     have hpos : (0:ℚ) ≤ (Nat.log 2 p:ℚ)/p := by positivity
     rcases le_or_gt (p^4) (n^3) with h|h
     · rcases le_or_gt (p^75) (n^31) with h'|h'
-      · simp only [h,h',not_lt.mpr h,not_lt.mpr h',and_self,if_true,if_false,true_and]
+      · simp only [h,h',not_lt.mpr h,not_lt.mpr h',and_self,ite_true,ite_false,true_and]
         linarith only [hpos]
-      · simp only [h,h',not_lt.mpr h,not_le.mpr h',and_self,if_true,if_false,true_and]
+      · simp only [h,h',not_lt.mpr h,not_le.mpr h',and_self,ite_true,ite_false,true_and]
         linarith only [hpos]
     · simp [h,not_le.mpr h]
   have hc : (4:ℚ)*n*t ≤ 7*(t:ℚ)^2*(avoiding n P).card + 32*n*W := by

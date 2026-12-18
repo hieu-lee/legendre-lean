@@ -121,7 +121,7 @@ theorem fee_nonneg (neg : Bool) (s : ℕ) : 0 ≤ fee neg s :=
 
 theorem fine_fee_tail {s : ℕ} (hs : 2560 ≤ s) (neg : Bool) :
     fine_fee neg s = 1/100000 * (319/320:ℚ)^(s-2560) := by
-  rw [fine_fee,top,bottom,if_pos hs,if_pos hs,div_pow]
+  rw [fine_fee,top,bottom,ite_eq_left hs,ite_eq_left hs,div_pow]
   push_cast
   ring
 
@@ -131,13 +131,13 @@ private def paid (neg : Bool) (s : ℕ) : ℚ :=
 private theorem scaled {s : ℕ} (hs : 2 ≤ s) (hu : s < 2560) (neg : Bool) :
     paid neg s = top neg s := by
   have hw : (bottom s : ℚ) = 40000000000 * (50*(s:ℚ)-1) := by
-    rw [bottom,if_neg hu.not_ge,width,max_eq_left (by omega)]
+    rw [bottom,ite_eq_right hu.not_ge,width,max_eq_left (by omega)]
     push_cast [Nat.cast_sub (by omega : 1 ≤ 50*s)]
     ring
   rw [paid,fine_fee,←hw,mul_div_cancel₀ _ (denom _).ne']
 
 theorem fine_fee_small {s : ℕ} (hs : s < 640) : fine_fee true s = 1 := by
-  rw [fine_fee,top,if_neg (by omega : ¬2560 ≤ s),if_pos (by simp [hs])]
+  rw [fine_fee,top,ite_eq_right (by omega : ¬2560 ≤ s),ite_eq_left (by simp [hs])]
   exact div_self (denom _).ne'
 
 private def weight (i m : ℕ) : ℚ := 50*(20*(i:ℚ)+m)-1
@@ -162,8 +162,8 @@ private theorem paid_cell {neg : Bool} {i m : ℕ} (h : active neg i) (hm : m < 
     rcases hh with rfl|hh
     · simp
     · simp [show ¬20*i+m < 640 by omega]
-  rw [scaled (by omega) (by omega),top,if_neg (by omega : ¬2560 ≤ 20*i+m),if_neg hn,
-    if_neg (by omega : ¬20*i+m < 320),show (20*i+m)/20=i by omega,
+  rw [scaled (by omega) (by omega),top,ite_eq_right (by omega : ¬2560 ≤ 20*i+m),ite_eq_right hn,
+    ite_eq_right (by omega : ¬20*i+m < 320),show (20*i+m)/20=i by omega,
     show (20*i+m)%20=m by omega,cell_cast hl hm.le]
 
 private theorem boundary {neg : Bool} {i : ℕ} (h : active neg i) :
@@ -231,7 +231,7 @@ private theorem parent {neg : Bool} {i m : ℕ} (h : active neg i) (hm : m < 20)
       (20-(m:ℚ))*left neg i + (m:ℚ)*right neg i := by
     by_cases hz : flat neg i
     · have h₁ : neg = false ∧ i < 48 := by simpa [flat] using hz
-      rw [left,right,if_pos hz,if_pos hz,h₁.1,Bool.not_false,fine_fee_small (by have := h₁.2;omega)]
+      rw [left,right,ite_eq_left hz,ite_eq_left hz,h₁.1,Bool.not_false,fine_fee_small (by have := h₁.2;omega)]
       push_cast
       linarith
     have hh : active (!neg) (i-16) := by
@@ -239,7 +239,7 @@ private theorem parent {neg : Bool} {i m : ℕ} (h : active neg i) (hm : m < 20)
       obtain ⟨h₁,h₂,h₃⟩ := h
       unfold active
       cases neg <;> simp at hz h₃ ⊢ <;> omega
-    rw [left,right,if_neg hz,if_neg hz,show 20*i+m-320=20*(i-16)+m by have := h.1;omega,
+    rw [left,right,ite_eq_right hz,ite_eq_right hz,show 20*i+m-320=20*(i-16)+m by have := h.1;omega,
       show i-15=i-16+1 by have := h.1;omega]
     exact chord hh hm
   have hn := next_cell h hm
@@ -250,7 +250,7 @@ private theorem parent {neg : Bool} {i m : ℕ} (h : active neg i) (hm : m < 20)
 
 private theorem small_paid {s : ℕ} (hl : 2 ≤ s) (hu : s < 320) :
     paid false s = 40*(15999*(knot false 16:ℚ) + 50*(320-(s:ℚ))*1000000000) := by
-  rw [scaled hl (by omega),top,if_neg (by omega : ¬2560 ≤ s),if_neg (by simp),if_pos hu]
+  rw [scaled hl (by omega),top,ite_eq_right (by omega : ¬2560 ≤ s),ite_eq_right (by simp),ite_eq_left hu]
   push_cast [Nat.cast_sub hu.le]
   rfl
 

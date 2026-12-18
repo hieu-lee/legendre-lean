@@ -96,7 +96,7 @@ private lemma projected {k D : ℕ} (hk : k ∈ Ioc 0 D) :
     _ = _ := by simp [mul_ite, hk]
 
 private lemma weight_one (D : ℕ) : weight D 1 = mass D := by
-  simp only [weight, coeff, mass, Nat.cast_one, one_mul, one_dvd, if_true, Nat.div_one]
+  simp only [weight, coeff, mass, Nat.cast_one, one_mul, one_dvd, ite_true, Nat.div_one]
   apply sum_congr rfl
   intro d hd
   ring
@@ -112,7 +112,7 @@ theorem score_rough {m D : ℕ} (hD : 1 ≤ D)
     obtain ⟨p,hp,hpa⟩ := Nat.exists_prime_and_dvd hne
     have hm := h p (mem_filter.mpr ⟨mem_Ioc.mpr
       ⟨hp.pos, (Nat.le_of_dvd hp0 hpa).trans hD⟩,hp⟩)
-    exact if_neg fun hd => hm (hpa.trans hd)
+    exact ite_eq_right fun hd => hm (hpa.trans hd)
 
 private lemma main_diagonal (D E : ℕ) :
     (∑ a ∈ Ioc 0 D, ∑ b ∈ Ioc 0 E,
@@ -424,12 +424,12 @@ theorem abs_weight_le (D a : ℕ) : |weight D a| ≤ mass D := by
     · have hμ : |(μ d : ℚ)| ≤ 1 := by exact_mod_cast ArithmeticFunction.abs_moebius_le_one (n := d)
       have hμ' : |(μ (d / a) : ℚ)| ≤ 1 := by
         exact_mod_cast ArithmeticFunction.abs_moebius_le_one (n := d / a)
-      rw [if_pos hdv, if_pos ⟨hdv,hs⟩, show
+      rw [ite_eq_left hdv, ite_eq_left ⟨hdv,hs⟩, show
           (a : ℚ) * ((μ d : ℚ) / d.totient * μ (d / a)) =
           (a : ℚ) / d.totient * ((μ d : ℚ) * μ (d / a)) by ring,
         abs_mul, abs_mul, abs_of_nonneg (div_nonneg (Nat.cast_nonneg a) (Nat.cast_nonneg _))]
       exact mul_le_of_le_one_right (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
-        (mul_le_one₀ hμ (abs_nonneg _) hμ')
+        ((mul_le_of_le_one_left (abs_nonneg _) hμ).trans hμ')
     · simp [hdv, hs, ArithmeticFunction.moebius_eq_zero_of_not_squarefree hs]
   · simp [hdv]
 

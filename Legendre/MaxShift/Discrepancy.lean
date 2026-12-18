@@ -20,7 +20,7 @@ private lemma weighted_small {a : ℕ→ℝ} {U : ℕ} (ha : ∀u∈Ioc U (2*U),
   have he : (U:ℝ)<u := by exact_mod_cast (mem_Ioc.mp hu).1
   have hp := (Nat.cast_nonneg (α:=ℝ) U).trans_lt he
   rw [abs_mul,abs_of_nonneg (by positivity : 0 ≤ (U:ℝ)/u)]
-  exact mul_le_one₀ (ha u hu) (by positivity) ((div_le_one hp).mpr he.le)
+  exact ((mul_le_of_le_one_left (by positivity) (ha u hu)).trans ((div_le_one hp).mpr he.le))
 
 /-- Signed-wave cancellation controls the floor-count discrepancy at the two
 endpoints of a *translated* interval. The frequency estimate pays the width
@@ -56,7 +56,7 @@ theorem critical_discrepancy {P N X Y J : ℝ} {U V F g : ℕ} (a b : ℕ → �
   have hcard : S.card=U*V := by dsimp [S,rectangle]; rw [card_product,Nat.card_Ioc,Nat.card_Ioc,show 2*U-U=U by omega,show 2*V-V=V by omega]
   have hend (Z : ℝ) (hZ : Z ∈ Set.Icc X Y) : |C Z+W Z| ≤ 4/F*((U:ℝ)*V+2*M)*harmonic F := by
     have H := residual_from_prefix S (coord Z) w hF (fun s hs => by
-      dsimp [w,weight]; rw [abs_mul]; exact mul_le_one₀ (ha s.1 (mem_product.mp hs).1) (abs_nonneg _) (hb s.2 (mem_product.mp hs).2))
+      dsimp [w,weight]; rw [abs_mul]; exact ((mul_le_of_le_one_left (abs_nonneg _) (ha s.1 (mem_product.mp hs).1)).trans (hb s.2 (mem_product.mp hs).2)))
       (fun H hH => by simpa only [weight,w,abs_mul] using (hs Z hZ (fun u => |a u|) (fun v => |b v|)
         (by simpa only [abs_abs] using ha) (by simpa only [abs_abs] using hb) H hH))
     simpa only [mul_add,sum_add_distrib,hcard,Nat.cast_mul,C,W] using H

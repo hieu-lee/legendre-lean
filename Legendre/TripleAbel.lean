@@ -34,10 +34,10 @@ private theorem telescoping (k b u : ℕ) (hu : u ≤ b-k) :
       refine sum_congr rfl fun p _ => ?_
       unfold rate
       by_cases hp : u+1 ≤ fee b p
-      · rw [if_pos hp, min_eq_left hp, min_eq_left (by omega : u ≤ fee b p)]
+      · rw [ite_eq_left hp, min_eq_left hp, min_eq_left (by omega : u ≤ fee b p)]
         unfold d
         ring
-      rw [if_neg hp, min_eq_right (by omega : fee b p ≤ u+1),
+      rw [ite_eq_right hp, min_eq_right (by omega : fee b p ≤ u+1),
         min_eq_right (by omega : fee b p ≤ u),add_zero]
     have hm : (∑ p ∈ (shell k b).filter (u+1 ≤ fee b ·), Nat.log 2 p / (p:ℚ)) ≤
         ((b-u:ℕ):ℚ)-k+7/5 := by

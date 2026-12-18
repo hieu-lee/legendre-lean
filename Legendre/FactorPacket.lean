@@ -114,7 +114,7 @@ theorem budget {m t : ℕ} {R : Finset ℕ} (hp : primes R)
         (fun _ h => (mem_filter.mp h).2)
     refine le_trans ?_ (Nat.le_of_dvd hm hdiv)
     rw [← prod_const]
-    exact prod_le_prod' fun p h => (hp p (mem_filter.mp h).1).two_le
+    exact prod_le_prod fun p h => (hp p (mem_filter.mp h).1).two_le
   exact (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp (hlo.trans hmt)
 
 theorem push {L t : ℕ} (h : P.Fits U u T) (hut : U ≤ t) (ht : 0 < t)
@@ -142,7 +142,7 @@ theorem push {L t : ℕ} (h : P.Fits U u T) (hut : U ≤ t) (ht : 0 < t)
         unfold f
         split
         · rename_i hq
-          rw [if_pos (dvd_of_mul_right_dvd hq)]
+          rw [ite_eq_left (dvd_of_mul_right_dvd hq)]
         · split <;> norm_num
       · rename_i hq
         have hn (p : ℕ) : ¬ p*q ∣ m := fun hx => hq (dvd_of_mul_left_dvd hx)

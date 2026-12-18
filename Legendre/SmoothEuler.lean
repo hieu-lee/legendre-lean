@@ -50,7 +50,7 @@ theorem split (j N : ℕ) :
     obtain ⟨inA,notG⟩ := mem_sdiff.mp hm
     have h : ¬ ∀p ∈ m.primeFactors, p ∈ through (2^j) := fun h =>
       notG (mem_filter.mpr ⟨inA,h⟩)
-    push_neg at h
+    push Not at h
     obtain ⟨p,hp,hn⟩ := h
     obtain ⟨pr,div,mpos⟩ := Nat.mem_primeFactors.mp hp
     have pm := Nat.le_of_dvd (by omega : 0 < m) div
@@ -60,8 +60,8 @@ theorem split (j N : ℕ) :
       1/(m:ℚ) ≤ ∑ p ∈ R, if p ∣ m then 1/(m:ℚ) else 0 := by
     obtain ⟨p,hp,div⟩ := missing hm
     have hh := single_le_sum (f:=fun d => if d ∣ m then 1/(m:ℚ) else 0)
-      (fun _ (_h : _ ∈ R) => by dsimp only; split <;> positivity) hp
-    simpa only [if_pos div] using hh
+      (fun _ (_h : _ ∈ R) => by split <;> positivity) hp
+    simpa only [ite_eq_left div] using hh
   have upper (p : ℕ) (hp : p ∈ R) :
       (∑ m ∈ A \ G, if p ∣ m then 1/(m:ℚ) else 0) ≤ (1/(p:ℚ))*H (N/p) := by
     rw [← div_weight (mem_filter.mp hp).2.pos, sum_filter]

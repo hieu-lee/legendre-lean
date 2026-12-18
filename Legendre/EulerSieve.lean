@@ -65,7 +65,7 @@ theorem delta_insert (F : Family) {P : Finset ℕ} (hP : primes P) {p : ℕ}
     delta F neg d (insert p P) ≤ delta F neg d P + delta F (!neg) (d*p) P := by
   unfold delta
   rw [← F.split d hP hp hf, density_insert hf, Nat.cast_mul, div_mul_eq_div_div]
-  cases neg <;> simp only [Bool.not_true, Bool.not_false, Bool.false_eq_true, if_false, if_true,
+  cases neg <;> simp only [Bool.not_true, Bool.not_false, Bool.false_eq_true, ite_false, ite_true,
     div_eq_mul_inv] <;> linarith only [F.separate d hP hp hf]
 
 theorem trivial_lower (F : Family) (d : ℕ) (P : Finset ℕ) :
@@ -82,8 +82,8 @@ theorem delta_leaf {F : Family} (hl : Leaf F) (neg : Bool) {d : ℕ} (hd : 0 < d
   unfold delta
   simp only [density, prod_empty, mul_one]
   cases neg
-  · simp only [Bool.false_eq_true, if_false]; linarith [le_abs_self (F.count d ∅ - F.mass/d)]
-  · simp only [if_true]; linarith [neg_abs_le (F.count d ∅ - F.mass/d)]
+  · simp only [Bool.false_eq_true, ite_false]; linarith [le_abs_self (F.count d ∅ - F.mass/d)]
+  · simp only [ite_true]; linarith [neg_abs_le (F.count d ∅ - F.mass/d)]
 
 /-! ## Budgets -/
 
@@ -135,7 +135,7 @@ theorem SmallFits.erase {P : Finset ℕ} {c : ℚ} (h : SmallFits P c) {p : ℕ}
   intro q hq
   have hqp : q < p := lt_of_le_of_ne (hmax q (mem_of_mem_erase hq)) (ne_of_mem_erase hq)
   have he := density_top hp hmax hqp false
-  simp only [Bool.false_eq_true, if_false] at he
+  simp only [Bool.false_eq_true, ite_false] at he
   rw [mul_assoc, ← he]
   exact h q (mem_of_mem_erase hq)
 
@@ -427,7 +427,7 @@ theorem Fits.erase_top {P : Finset ℕ} {c : ℚ} (h : Fits P c) {p : ℕ} (hp :
   intro q hq
   have hqp : q < p := lt_of_le_of_ne (hmax q (mem_of_mem_erase hq)) (ne_of_mem_erase hq)
   have he := density_top hp hmax hqp true
-  simp only [if_true] at he
+  simp only [ite_true] at he
   rw [mul_assoc, ← he]
   exact h q (mem_of_mem_erase hq)
 
@@ -435,7 +435,7 @@ theorem boundary_erase {P : Finset ℕ} {c : ℚ} (h : 68/5 ≤ c * density (P.f
     {p : ℕ} (hp : p ∈ P) (hmax : ∀ r ∈ P, r ≤ p) (hbig : 2^16 < p) :
     68/5 ≤ c * (1 - 1/p) * density ((P.erase p).filter (2^16 < ·)) := by
   have he := density_top hp hmax hbig true
-  simp only [if_true] at he
+  simp only [ite_true] at he
   rwa [mul_assoc, ← he]
 
 /-- Small masks with an Euler scale above 17 are certified by `EulerSmall`. -/
@@ -567,7 +567,7 @@ theorem family_euler (F : Family) (hl : Leaf F) {k : ℕ} (hk : 17 ≤ k)
     simpa using hD
   have hlo := large_claim F hl P hP _ hfit hbd true s 1 hs one_pos hB
   have hhi := large_claim F hl P hP _ hfit hbd false s 1 hs one_pos hB
-  simp only [delta, Bool.false_eq_true, if_false, if_true, Nat.cast_one, div_one] at hlo hhi
+  simp only [delta, Bool.false_eq_true, ite_false, ite_true, Nat.cast_one, div_one] at hlo hhi
   constructor <;> linarith
 
 end Legendre.EulerSieve

@@ -61,8 +61,8 @@ theorem aperture_L1 {q H : ℕ} (hq : 0 < q) (hH : H ≤ q) :
     obtain ⟨hh,h'⟩ := mem_erase.mp hr; exact ⟨Nat.pos_of_ne_zero hh,mem_range.mp h'⟩
   have href : (∑ r ∈ S, (1:ℝ)/(q-r:ℕ)) = ∑ r ∈ S, (1:ℝ)/r := by
     refine sum_bij' (fun r _ => q-r) (fun r _ => q-r) ?_ ?_ ?_ ?_ ?_
-    · intro r hr; obtain ⟨l,u⟩ := hmem hr; change q-r ∈ S; exact mem_erase.mpr ⟨by omega,mem_range.mpr (by omega)⟩
-    · intro r hr; obtain ⟨l,u⟩ := hmem hr; change q-r ∈ S; exact mem_erase.mpr ⟨by omega,mem_range.mpr (by omega)⟩
+    · intro r hr; obtain ⟨l,u⟩ := hmem hr; exact mem_erase.mpr ⟨by omega,mem_range.mpr (by omega)⟩
+    · intro r hr; obtain ⟨l,u⟩ := hmem hr; exact mem_erase.mpr ⟨by omega,mem_range.mpr (by omega)⟩
     · intro r hr; have := (hmem hr).2; change q-(q-r)=r; omega
     · intro r hr; have := (hmem hr).2; change q-(q-r)=r; omega
     · intros; rfl

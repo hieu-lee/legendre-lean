@@ -63,7 +63,7 @@ private theorem compress (s : Scale k t X Y) (hi : i ≤ 570*k)
     unfold f
     ring
   dsimp only
-  rw [hprod,show β v = c v from if_pos hv,mul_comm (c v)]
+  rw [hprod,show β v = c v from ite_eq_left hv,mul_comm (c v)]
 
 private theorem slab (s : Scale k t X Y) (h : Plan k t a r)
     (hi : i ∈ Ico (190*k) (edge k a)) (hB : B ≤ 2^a)
@@ -95,7 +95,7 @@ private theorem slab (s : Scale k t X Y) (h : Plan k t a r)
   have hs := ((compress s hi' h₁ h₂ hP hz).triangle Nat.minFac (fun y => rank B y.2) hd).swap
   have hc := (hs.triangle Prod.snd (fun d => B/d) hy).swap
     (fun d => (μ d:ℝ)) (fun y => w y.1)
-    (fun d _ => by change |(μ d:ℝ)| ≤ 1; exact_mod_cast abs_moebius_le_one (n:=d))
+    (fun d _ => by exact_mod_cast abs_moebius_le_one (n:=d))
     (fun y h => hw y.1 (mem_product.mp h).1)
   have he : ((t:ℝ)+1)*((t+1)*((Y-X)/(t+1)^15)) = (Y-X)/(t+1)^13 := by field_simp
   rw [he] at hc

@@ -31,10 +31,10 @@ private theorem step {l b : ℕ} (hlb : l ≤ b) {P : Finset ℕ}
     apply sum_congr rfl
     intro p _
     by_cases hw : Nat.log 2 p ≤ b
-    · rw [if_pos hw,fee,fee,Nat.cast_sub (hw.trans (Nat.le_succ b)),Nat.cast_sub hw]
+    · rw [ite_eq_left hw,fee,fee,Nat.cast_sub (hw.trans (Nat.le_succ b)),Nat.cast_sub hw]
       push_cast
       ring
-    · rw [if_neg hw, fee, fee, Nat.sub_eq_zero_of_le (by omega : b+1 ≤ Nat.log 2 p),
+    · rw [ite_eq_right hw, fee, fee, Nat.sub_eq_zero_of_le (by omega : b+1 ≤ Nat.log 2 p),
         Nat.sub_eq_zero_of_le (by omega : b ≤ Nat.log 2 p)]
       simp
   rw [h]

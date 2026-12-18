@@ -52,7 +52,7 @@ private theorem unit_box (s : Scale k t X Y) (hi : i ≤ 570*k)
   have he (v : ℕ) (hv : v ∈ Ioc (2^i) (2*2^i)) :
       |α 1 * β v * err X Y (1*v)| ≤ 1 := by
     rw [abs_mul,abs_mul]
-    exact mul_le_one₀ (mul_le_one₀ ha' (abs_nonneg _) (hb v hv)) (abs_nonneg _) (err_unit _ _ _)
+    exact ((mul_le_of_le_one_left (abs_nonneg _) (((mul_le_of_le_one_left (abs_nonneg _) ha').trans (hb v hv)))).trans (err_unit _ _ _))
   refine (abs_sum_le_sum_abs _ _).trans ((sum_le_sum he).trans ?_)
   rw [sum_const,Nat.card_Ioc,show 2*2^i-2^i=2^i by omega,nsmul_eq_mul,mul_one]
   have := s.length

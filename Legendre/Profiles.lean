@@ -44,8 +44,8 @@ private theorem local_bound {k q : ℕ} (h₁ : 7 * q < 8 * (k + 1))
     rw [Nat.add_sub_of_le (by omega : 8 * k / 7 ≤ q)] at h
     exact h h₁
   · unfold gain loss
-    rw [if_pos (by omega : 60 ≤ k), if_pos (by omega : 96 ≤ k),
-      if_pos (by omega : 186 ≤ k), if_pos (by omega : 480 ≤ k)]
+    rw [ite_eq_left (by omega : 60 ≤ k), ite_eq_left (by omega : 96 ≤ k),
+      ite_eq_left (by omega : 186 ≤ k), ite_eq_left (by omega : 480 ≤ k)]
     have hq := (weight_spec q).2
     have h8 := (weight_spec (q / 8)).2
     have h12 := (weight_spec (q / 12)).2
@@ -123,11 +123,11 @@ private theorem radical_profile {S : Finset ℕ} {n x : ℕ}
   rw [← prod_filter_mul_prod_filter_not T (· ≤ 2 * x), profile_eq]
   apply Nat.mul_le_mul
   · apply le_trans (b := primorial (2 * x))
-    · exact prod_le_prod_of_subset_of_one_le' hsmall fun _ h _ => (mem_filter.mp h).2.pos
-    · have h := primorial_le_4_pow (2 * x)
+    · exact prod_le_prod_of_subset_of_one_le hsmall fun _ h _ => (mem_filter.mp h).2.pos
+    · have h := primorial_le_four_pow (2 * x)
       rw [show (4 : ℕ) = 2 ^ 2 by decide, ← pow_mul, ← Nat.mul_assoc] at h
       exact h
-  · refine prod_le_prod_of_subset_of_one_le' hbig ?_
+  · refine prod_le_prod_of_subset_of_one_le hbig ?_
     intro p h _
     have hw' := (mem_filter.mp h).2
     by_contra h0
@@ -178,7 +178,7 @@ private theorem quotient_pair {p : ℕ} (hp : 0 < p) (t : ℕ) :
 private theorem simultaneous {S : Finset ℕ} (hs : ∀ p ∈ S, Nat.Prime p) (t : ℕ) :
     posSide S t ≤ negSide S t * (gap S (1146600 * t) (1310400 * t) * tails S (1146600 * t)) := by
   simp only [posSide, negSide, tails, profile, cut, gap, ← prod_mul_distrib]
-  refine prod_le_prod' fun p hp => ?_
+  refine prod_le_prod fun p hp => ?_
   simp only [← pow_add]
   apply Nat.pow_le_pow_right (hs p hp).pos
   have h := quotient_pair (hs p hp).pos t
@@ -207,7 +207,7 @@ private theorem cut_upper {S : Finset ℕ} (hs : ∀ p ∈ S, Nat.Prime p)
   have hcut : cut S u j ≤ primorial (u / j) := by
     unfold cut
     simp only [pow_ite, pow_one, pow_zero, ← prod_filter]
-    exact prod_le_prod_of_subset_of_one_le' hsub fun _ h _ => (mem_filter.mp h).2.pos
+    exact prod_le_prod_of_subset_of_one_le hsub fun _ h _ => (mem_filter.mp h).2.pos
   have hlog : Nat.log 2 (u / j + 1) ≤ r := by
     have h := Nat.log_mono_right (b := 2)
       ((Nat.succ_le_succ (Nat.div_le_self u j)).trans hr)
@@ -247,7 +247,7 @@ private theorem gap_upper {S : Finset ℕ} (hs : ∀ p ∈ S, Nat.Prime p)
   unfold gap
   simp only [pow_ite, pow_one, pow_zero, ← prod_filter]
   calc
-    _ ≤ ∏ _p ∈ T, 2 ^ r := prod_le_prod' fun p hp => (hmem p hp).2.1.trans hr
+    _ ≤ ∏ _p ∈ T, 2 ^ r := prod_le_prod fun p hp => (hmem p hp).2.1.trans hr
     _ = (2 ^ r) ^ T.card := prod_const _
     _ ≤ _ := Nat.pow_le_pow_right (Nat.pow_pos (by decide)) (card_le_card hsub)
 
@@ -318,6 +318,7 @@ private theorem valuation_margin {x y t r : ℕ} (hx : 4096 ≤ x) (ht : 1 ≤ t
   dsimp [a] at he
   nlinarith only [he]
 
+set_option maxRecDepth 8192 in
 /-- A direct lower bound for the mass of primes between two squares.
 The right endpoint need only satisfy `7y² ≥ 8x² + 9172792`. -/
 theorem square_mass {x y : ℕ} (hx : 65536 ≤ x)

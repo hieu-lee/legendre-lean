@@ -49,11 +49,11 @@ private theorem pair_split (A : ℝ) (v w H U : ℕ) :
   simp only [←sum_add_distrib]
   refine sum_congr rfl fun h _ => sum_congr rfl fun j _ => ?_
   rcases lt_trichotomy (h*w) (j*v) with hlt | he | hgt
-  · simp only [if_neg hlt.not_gt,if_pos hlt,if_neg hlt.ne,mul_zero,zero_add,add_zero,map_sum,←e_neg]
+  · simp only [ite_eq_right hlt.not_gt,ite_eq_left hlt,ite_eq_right hlt.ne,mul_zero,zero_add,add_zero,map_sum,←e_neg]
     refine sum_congr rfl fun u _ => ?_
     rw [Nat.cast_sub hlt.le]; congr 1; ring
   · rw [he]; simp [e,Nat.card_Ioc,show 2*U-U=U by omega]
-  · simp only [if_pos hgt,if_neg hgt.not_gt,if_neg hgt.ne',mul_zero,map_zero,add_zero]
+  · simp only [ite_eq_left hgt,ite_eq_right hgt.not_gt,ite_eq_right hgt.ne',mul_zero,map_zero,add_zero]
     refine sum_congr rfl fun u _ => ?_
     rw [Nat.cast_sub hgt.le]
 

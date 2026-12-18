@@ -76,9 +76,9 @@ theorem periodic_band {U F a b q : ℕ} (hq : 0 < q) (hU : 0 < U) (hF : 0 < F)
     (B:=12*U/(F:ℝ)^2) (C:=32*U/((F:ℝ)^2*√q)) (by positivity) (by positivity) ?_).trans ?_
   · intro j hj
     by_cases hz : j = 0
-    · simp only [hz,Nat.cast_zero,zero_div,zero_mul,sub_zero,if_true]
+    · simp only [hz,Nat.cast_zero,zero_div,zero_mul,sub_zero,ite_true]
       exact h₀.trans (le_add_of_nonneg_left (by positivity))
-    rw [if_neg hz,add_zero]
+    rw [ite_eq_right hz,add_zero]
     exact tilted_price hU hF ha hb (Nat.pos_of_ne_zero hz) (mem_range.mp hj) hL hhi hsize
   · have hq' : 0 < √q := by positivity
     field_simp
