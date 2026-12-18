@@ -46,7 +46,7 @@ build may require network access to fetch Lean and Mathlib.
 - [OpenAI math source review](docs/openai-math.md) identifies the exact
   official Lean files inspected and the connection to the square-window sieve.
 - `sh verify.sh` builds the project and enforces the three-axiom allowlist
-  for the theorems listed in `Audit.lean`.
+  for the theorems listed in `Audit.lean` and `AuditRH.lean`.
 
 For the context on weaker exponents, see [Chamberland and Straub, *Weakening the
 Legendre Conjecture*](https://arxiv.org/abs/2602.22502).
@@ -54,15 +54,24 @@ Legendre Conjecture*](https://arxiv.org/abs/2602.22502).
 ## Proof quality gate
 
 `lake build` compiles every module under `Legendre/` with Lean warnings
-treated as errors. Its default target inspects all declarations in those
-modules, including private and unused ones, and rejects transitive axioms
-other than `propext`, `Classical.choice`, and `Quot.sound`.
+treated as errors. Its two default targets inspect all declarations in those
+modules, including private and unused ones, and reject transitive axioms
+other than `propext`, `Classical.choice`, and `Quot.sound`: `proofGate`
+covers every module that does not import the RH dependencies below, and
+`rhGate` builds `AuditRH.lean`, which audits the ones that do.
 `scripts/proof-gate.sh` runs that build and fails on any warning, except
 those Lake replays from the two pinned Riemann hypothesis dependencies:
 the compact edition of [grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact)
 and [schoenfeld-rh-lean](https://github.com/AndrewVSutherland/schoenfeld-rh-lean/tree/0e52d7b1a83fb548f6395546828a923a2e3d9627)
 (both Apache-2.0). Every file of grh-lean imports all of Mathlib, so its
-build needs much more memory than this project. The workflow builds both
+build needs much more memory than this project, and so does every module
+that imports it. Those modules stay out of `Legendre.lean` and `Audit.lean`
+(so `import Legendre` does not provide the theorems that use RH; import
+their modules directly). `AuditRH.lean` imports all of them, which
+`proofGate` checks, and Lake rebuilds them only when they or their imports
+change. `AuditRH.lean` may contain only its imports, one comment block,
+`#audit_legendre` and `#print axioms` lines, since declarations in the
+auditing file itself would escape the audit. The workflow builds both
 dependencies once per manifest, caches them, and publishes the build as the
 `rh-deps` artifact; a twice-weekly run keeps both from expiring. To reuse
 it locally, unpack the artifact of the latest successful `master` run into
@@ -80,10 +89,14 @@ For local Git pushes, install the repository's pre-push hook once per clone:
 git config core.hooksPath .githooks
 ```
 
-The hook tests the exact clean checked-out commit. The GitHub **Kernel proof
-gate** workflow runs the same check for pull requests to `master`. A feature
-branch must exist remotely for GitHub to run CI; the local hook checks before
-upload, while protected-`master` status checks control what can land.
+The hook tests the exact clean checked-out commit with
+`scripts/proof-gate.sh --fast`. That builds and audits every module, except
+that it skips the RH layer (`AuditRH` and its imports) when that layer is not
+already built locally, so a push takes minutes. The GitHub **Kernel proof
+gate** workflow runs the full check, RH layer included, for pull requests to
+`master`. A feature branch must exist remotely for GitHub to run CI; the
+local hook checks before upload, while protected-`master` status checks
+control what can land.
 
 ## Theoretical square-window bounds
 

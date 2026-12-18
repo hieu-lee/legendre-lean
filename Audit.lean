@@ -148,9 +148,8 @@ import Legendre.Million
 #print axioms Legendre.Strip.clean_loss
 #print axioms Legendre.LinearSieve.switched_lower
 #print axioms Legendre.LinearSieve.Switch.upper
-#print axioms Legendre.Two.early_segment_P2
-#print axioms Legendre.Two.early_squarefree_P2
-#print axioms Legendre.ExplicitMertens.schoenfeld
+#print axioms Legendre.Two.Early.segment_P2
+#print axioms Legendre.Two.Early.squarefree_P2
 #print axioms Legendre.ExplicitMertens.density_lower
 #print axioms Legendre.EulerSieve.family_euler
 #print axioms Legendre.EulerSieve.aggregate_profile_euler

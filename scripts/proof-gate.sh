@@ -4,12 +4,41 @@
 # schoenfeld-rh-lean, see lakefile.lean) print linter, deprecation and
 # module-system warnings that Lake replays on every build; those are the only
 # warnings allowed. Legendre modules also compile with warnings as errors.
+#
+# Usage: proof-gate.sh [--fast]
+#   (default)  both gate targets: proofGate and rhGate. CI and verify.sh run this.
+#   --fast     the pre-push hook. Always runs proofGate. Runs rhGate only if
+#              its build is already up to date locally, because every module
+#              that imports the RH dependencies loads all of Mathlib and takes
+#              tens of minutes on a small machine. The required CI check runs
+#              the full gate on every pull request, so nothing is skipped
+#              before merge.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
+fast=0
+if [ "${1:-}" = "--fast" ]; then
+  fast=1
+elif [ $# -gt 0 ]; then
+  printf '%s\n' "usage: $0 [--fast]" >&2
+  exit 2
+fi
 log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
-lake build "$@" 2>&1 | tee "$log"
-deps='(Lib|New|SchoenfeldRH|PrimeNumberTheoremAnd)\.[^ ]+|SchoenfeldRH|Main|Statements'
+targets="proofGate rhGate"
+if [ "$fast" = 1 ]; then
+  if lake build --no-build rhGate >/dev/null 2>&1; then
+    printf '%s\n' "Proof gate: the RH layer is up to date locally and is checked too."
+  else
+    targets="proofGate"
+    printf '%s\n' "Proof gate: the RH layer (AuditRH and its imports) is not built locally;" \
+      "skipping it here. The Kernel proof gate in CI builds and audits it." \
+      "Run scripts/proof-gate.sh without --fast to build it locally."
+  fi
+fi
+# shellcheck disable=SC2086
+lake build $targets 2>&1 | tee "$log"
+# Keep in sync with the module roots in `rhNames` (lakefile.lean).
+deps='(Lib|New|SchoenfeldRH|PrimeNumberTheoremAnd)\.[^ ]+|SchoenfeldRH|Main|Statements|Challenge|Solution'
 # Alternation, not a bracket expression, so the multibyte icons match in any locale.
 if grep -aE '^(⚠|✖) \[[0-9]+/[0-9]+\]' "$log" | grep -avE "^⚠ \[[0-9]+/[0-9]+\] [A-Za-z]+ ($deps)( |$)"; then
   printf '%s\n' "Proof gate: warnings or errors outside the pinned RH dependencies (listed above)." >&2
