@@ -10,9 +10,10 @@ The new fee is at most 2047/2048 of the fine fee at every integer precision
 s ≥ 2 (apart from the trivial lower fee below 640), so every statement phrased
 with `fine_fee` follows from the Euler-scale sieve. The aggregate profile keeps
 the absolute divisor remainder of `DivisorSieve` and needs only the budget
-2^phi(k−1, s), about (k + 12/5)·s/320 plus (17/5)·(1923/320)·log((k−1)/(68/5))
-bits. For a single interval the floor errors of all divisors up to the level
-are absorbed by the 1/2048 margin.
+2^phi(κ, c, s) of a `Scale`. The elementary scale `floorScale` costs about
+(k + 12/5)·s/320 plus (17/5)·(1923/320)·log((k−1)/(68/5)) bits. For a
+single interval the floor errors of all divisors up to the level are
+absorbed by the 1/2048 margin.
 
 The uniform statements at the end charge the budget `sieveCost k s`, that is
 (k+6)·s/320 + 16·log₂ k + 40 bits.
@@ -253,9 +254,9 @@ theorem fine_floor (neg : Bool) {s : ℕ} (hs : 2 ≤ s) (hn : neg = false ∨ 6
 /-! ## The aggregate profile -/
 
 /-- The aggregate Euler-scale profile at precision s ≥ 2, phrased with the fine fee.
-The level of distribution only needs to reach 2^phi(k−1, s). -/
-theorem aggregate_profile_euler (q : ℕ) {k s : ℕ} (hk : 17 ≤ k) (hs : 2 ≤ s) :
-    ∀ a x D : ℕ, (2:ℝ)^(phi ((k:ℚ) - 1) s) ≤ D →
+The level of distribution only needs to reach 2^phi(sc.κ, sc.c, s). -/
+theorem aggregate_profile_euler (q : ℕ) {k s : ℕ} (sc : Scale k) (hs : 2 ≤ s) :
+    ∀ a x D : ℕ, (2:ℝ)^(phi sc.κ sc.c s) ≤ D →
     ∀ (P : Finset ℕ) (w : ℕ → ℚ), (∀ p ∈ P, 0 ≤ w p) →
     ∀ S : Finset ℕ, (∀ p ∈ S, p.Prime ∧ p ≤ 2^k) → (∀ p ∈ S, Nat.Coprime p q) →
     let M := X x P w * density S
@@ -275,7 +276,7 @@ theorem aggregate_profile_euler (q : ℕ) {k s : ℕ} (hk : 17 ≤ k) (hs : 2 �
     simp only [mul_one] at hc
     exact hc
   have hs0 : (0:ℚ) < s := by exact_mod_cast (show 0 < s by omega)
-  have he := family_euler F hleaf hk (P := S) (fun p h => (hS p h).1) (fun p h => (hS p h).2) hs0
+  have he := family_euler F hleaf sc (P := S) (fun p h => (hS p h).1) (fun p h => (hS p h).2) hs0
     (by simpa [F, bundle] using hD)
   have hc : F.loss 1 S ≤ E := by
     change expense D (charges a x P w) 1 S ≤ _
@@ -317,8 +318,8 @@ theorem density_floor {k : ℕ} (hk : 16 ≤ k) {S : Finset ℕ}
   nlinarith
 
 /-- A single interval at level D: the floor errors cost at most D. -/
-theorem sift_profile_euler {k s : ℕ} (hk : 17 ≤ k) (hs : 2 ≤ s) {a b D : ℕ} {x : ℚ}
-    (hx : 0 ≤ x) (ha : aligned a b x) (hD : (2:ℝ)^(phi ((k:ℚ) - 1) s) ≤ D)
+theorem sift_profile_euler {k s : ℕ} (sc : Scale k) (hs : 2 ≤ s) {a b D : ℕ} {x : ℚ}
+    (hx : 0 ≤ x) (ha : aligned a b x) (hD : (2:ℝ)^(phi sc.κ sc.c s) ≤ D)
     {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≤ 2^k) :
     (1 - fee true s) * (x * density P) - D ≤ (sift P a b).card ∧
     ((sift P a b).card : ℚ) ≤ (1 + fee false s) * (x * density P) + D := by
@@ -334,7 +335,7 @@ theorem sift_profile_euler {k s : ℕ} (hk : 17 ≤ k) (hs : 2 ≤ s) {a b D : �
     have hc := single_le_sum (f := fun m => |R (d*m)|) (fun _ _ => abs_nonneg _) h₁
     simpa only [mul_one, F, window, expense] using hc
   have hs0 : (0:ℚ) < s := by exact_mod_cast (show 0 < s by omega)
-  have he := family_euler F hleaf hk (P := P) (fun p h => (hP p h).1) (fun p h => (hP p h).2) hs0
+  have he := family_euler F hleaf sc (P := P) (fun p h => (hP p h).1) (fun p h => (hP p h).2) hs0
     (by simpa [F, window] using hD)
   have hc : F.loss 1 P ≤ D := by
     change expense D R 1 P ≤ _
@@ -364,20 +365,20 @@ open Legendre.Rough Legendre.EulerSieve
 
 /-- The Euler budget is at most (k+3)·s/320 + 15·log₂ k bits. -/
 private theorem phi_le {k s : ℕ} (hk : 40 ≤ k) :
-    phi ((k:ℚ) - 1) s ≤ (((k+3)*s/320 + 15*Nat.log 2 k : ℕ) : ℝ) := by
+    phi (17/5) ((k:ℚ) - 1) s ≤ (((k+3)*s/320 + 15*Nat.log 2 k : ℕ) : ℝ) := by
   set L := Nat.log 2 k
   have hL : 5 ≤ L := Nat.le_log_of_pow_le (by norm_num) (by omega)
   have hkL : k < 2^(L+1) := Nat.lt_pow_succ_log_self (by norm_num) k
   have hk' : (40:ℝ) ≤ k := by exact_mod_cast hk
   have hkL' : (k:ℝ) < 2^(L+1) := by exact_mod_cast hkL
   -- the logarithm
-  have hy0 : (0:ℝ) < ((k:ℝ) - 1) / (68/5) := div_pos (by linarith) (by norm_num)
-  have hy : ((k:ℝ) - 1) / (68/5) ≤ 2^(L-2) := by
+  have hy0 : (0:ℝ) < ((k:ℝ) - 1) / (4 * (17/5)) := div_pos (by linarith) (by norm_num)
+  have hy : ((k:ℝ) - 1) / (4 * (17/5)) ≤ 2^(L-2) := by
     rw [div_le_iff₀ (by norm_num)]
     have : (2:ℝ)^(L+1) = 2^(L-2) * 8 := by
       rw [show L+1 = (L-2)+3 by omega, pow_add]; norm_num
     nlinarith [pow_pos (show (0:ℝ) < 2 by norm_num) (L-2)]
-  have hlog : Real.log (((k:ℝ) - 1) / (68/5)) ≤ (L-2 : ℕ) * 0.6931471808 := by
+  have hlog : Real.log (((k:ℝ) - 1) / (4 * (17/5))) ≤ (L-2 : ℕ) * 0.6931471808 := by
     refine (Real.log_le_log hy0 hy).trans ?_
     rw [Real.log_pow]
     exact mul_le_mul_of_nonneg_left (le_of_lt Real.log_two_lt_d9) (Nat.cast_nonneg _)
@@ -397,7 +398,7 @@ private theorem phi_le {k s : ℕ} (hk : 40 ≤ k) :
   nlinarith [hlog, hf]
 
 private theorem euler_budget {k s D : ℕ} (hk : 40 ≤ k) (hD : 2^(sieveCost k s) ≤ D) :
-    (2:ℝ)^(phi ((k:ℚ) - 1) s) ≤ D := by
+    (2:ℝ)^(phi (17/5) ((k:ℚ) - 1) s) ≤ D := by
   have hle : (k+3)*s/320 + 15*Nat.log 2 k ≤ sieveCost k s := by
     unfold sieveCost
     have := Nat.div_le_div_right (c := 320) (Nat.mul_le_mul_right s (show k+3 ≤ k+6 by omega))
@@ -415,7 +416,7 @@ theorem aggregate_profile_coprime (q : ℕ) :
     let E := ∑ d ∈ Icc 1 D with Nat.Coprime d q, |B a x P w d ∅ - X x P w/d|
     (1-fine_fee true s)*M - E ≤ B a x P w 1 S ∧ B a x P w 1 S ≤ (1+fine_fee false s)*M + E := by
   intro k s a x D hk hs hD
-  exact aggregate_profile_euler q (by omega) hs a x D (euler_budget hk hD)
+  exact aggregate_profile_euler q (floorScale (by omega)) hs a x D (euler_budget hk hD)
 
 /-- Without a restriction on the prime mask, take the auxiliary modulus one. -/
 theorem aggregate_profile :
@@ -464,10 +465,10 @@ theorem fine_profile : ∀ k : ℕ, 40 ≤ k →
   set L := Nat.log 2 k
   set D : ℕ := 2^((k+3)*s/320 + 15*L)
   have hx0 : 0 ≤ x := le_trans (by positivity) hx
-  have hD : (2:ℝ)^(phi ((k:ℚ) - 1) s) ≤ D := by
+  have hD : (2:ℝ)^(phi (17/5) ((k:ℚ) - 1) s) ≤ D := by
     refine (Real.rpow_le_rpow_of_exponent_le (by norm_num) (phi_le hk)).trans ?_
     rw [Real.rpow_natCast]; simp [D, L]
-  obtain ⟨lo, hi⟩ := sift_profile_euler (by omega) hs hx0 ha hD hP
+  obtain ⟨lo, hi⟩ := sift_profile_euler (floorScale (by omega)) hs hx0 ha hD hP
   -- the floor errors fit in 1/2048 of the smallest fine fee
   have hdens := density_floor (by omega : 16 ≤ k) hP
   have hk0 : (0:ℚ) < k := by exact_mod_cast (show 0 < k by omega)

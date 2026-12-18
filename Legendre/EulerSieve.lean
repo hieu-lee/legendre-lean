@@ -14,9 +14,11 @@ error is absorbed by the family's loss.
 
 * Below 2^16 the scale is renormalized exactly (`EulerSmall`), so a child
   costs no more than its scale and the precision follows ρ exactly.
-* Above 2^16, `Fits` only bounds log₂ p by the scale plus 17/5. The budget
-  pays 17/5 per unit of precision and keeps (17/5)·(1923/320)·log(c/(68/5))
-  for the growth of the precision at the cap.
+* Above 2^16, `Fits κ` bounds log₂ p by the scale plus κ. The budget pays
+  κ per unit of precision and keeps κ·(1923/320)·log(c/(4κ)) for the growth
+  of the precision at the cap. A `Scale` supplies κ and the initial scale:
+  `floorScale` (κ = 17/5) from the elementary Mertens bound, and in
+  `EulerRH` κ = 1/8 from Schoenfeld's bound.
 
 There is no Rankin seed, no batch truncation and no crossing loss.
 -/
@@ -41,18 +43,51 @@ structure Family where
   separate : ∀ d {P : Finset ℕ}, primes P → ∀ {p : ℕ}, p.Prime → p ∉ P →
     loss d P + loss (d*p) P ≤ loss d (insert p P)
 
-/-- Every prime of the mask has log₂ p at most its Euler scale plus 12/5. -/
-def Fits (P : Finset ℕ) (c : ℚ) : Prop :=
-  ∀ p ∈ P, (Nat.log 2 p : ℚ) - 12/5 ≤ c * density (P.filter (p < ·))
+/-- Every prime of the mask above 2^16 is at most 2 to its Euler scale plus κ. -/
+def Fits (κ : ℚ) (P : Finset ℕ) (c : ℚ) : Prop :=
+  ∀ p ∈ P, 2^16 < p → (p:ℝ) ≤ (2:ℝ)^(((c * density (P.filter (p < ·)) + κ : ℚ)) : ℝ)
 
-theorem fits_initial {P : Finset ℕ} {k : ℕ} (hP : primes P)
-    (hb : ∀ p ∈ P, p ≤ 2^k) : Fits P ((k:ℚ)-1) := by
-  intro p hp
+/-- Initial data for masks of primes up to 2^k: the Euler scale c fits every
+prime with slack κ, and c keeps at least b on the primes above 2^16. -/
+structure Scale (k : ℕ) where
+  κ : ℚ
+  c : ℚ
+  b : ℚ
+  κ_pos : 0 < κ
+  b_log : 4 * κ ≤ b
+  b_small : 1601/100 ≤ b + κ
+  fits : ∀ P : Finset ℕ, primes P → (∀ p ∈ P, p ≤ 2^k) → Fits κ P c
+  bound : ∀ P : Finset ℕ, primes P → (∀ p ∈ P, p ≤ 2^k) → b ≤ c * density (P.filter (2^16 < ·))
+
+theorem fits_floor {P : Finset ℕ} {k : ℕ} (hP : primes P)
+    (hb : ∀ p ∈ P, p ≤ 2^k) : Fits (17/5) P ((k:ℚ)-1) := by
+  intro p hp _
   have hi := (Nat.log_mono_right (b:=2) (hb p hp)).trans_eq (Nat.log_pow (by decide) _)
-  refine Level.shell_ratio hi ?_
-  intro q hq
-  obtain ⟨hq,hpq⟩ := mem_filter.mp hq
-  exact ⟨hP q hq,(Nat.pow_log_le_self 2 (hP p hp).ne_zero).trans_lt hpq,hb q hq⟩
+  have h := Level.shell_ratio hi (S := P.filter (p < ·)) (by
+    intro q hq
+    obtain ⟨hq,hpq⟩ := mem_filter.mp hq
+    exact ⟨hP q hq,(Nat.pow_log_le_self 2 (hP p hp).ne_zero).trans_lt hpq,hb q hq⟩)
+  have hlt : p < 2^(Nat.log 2 p + 1) := Nat.lt_pow_succ_log_self (by norm_num) p
+  have h1 : (p:ℝ) ≤ (2:ℝ)^((Nat.log 2 p + 1 : ℕ) : ℝ) := by
+    rw [Real.rpow_natCast]; exact_mod_cast hlt.le
+  refine h1.trans (Real.rpow_le_rpow_of_exponent_le (by norm_num) ?_)
+  have : ((Nat.log 2 p + 1 : ℕ) : ℚ) ≤ ((k:ℚ)-1) * density (P.filter (p < ·)) + 17/5 := by
+    push_cast; linarith
+  exact_mod_cast this
+
+/-- The elementary scale: slack 17/5 from `Level.shell_ratio`, scale k − 1. -/
+def floorScale {k : ℕ} (hk : 16 ≤ k) : Scale k where
+  κ := 17/5
+  c := (k:ℚ) - 1
+  b := 68/5
+  κ_pos := by norm_num
+  b_log := by norm_num
+  b_small := by norm_num
+  fits := fun _ hP hb => fits_floor hP hb
+  bound := fun P hP hb => by
+    have := Level.shell_ratio (j := 16) (k := k) hk (S := P.filter (2^16 < ·))
+      (fun p hp => ⟨hP p (mem_filter.mp hp).1, (mem_filter.mp hp).2, hb p (mem_filter.mp hp).1⟩)
+    push_cast at this; linarith
 
 /-! ## Signed errors -/
 
@@ -320,14 +355,14 @@ theorem small_claim (F : Family) (hl : Leaf F) :
 
 /-! ## Primes above 2^16 -/
 
-/-- The budget exponent: the level (c + 17/5)·σ/320 and the reserve for the
+/-- The budget exponent: the level (c + κ)·σ/320 and the reserve for the
 growth of the precision at the cap. -/
-noncomputable def phi (c σ : ℚ) : ℝ :=
-  (((c + 17/5) * σ / 320 : ℚ) : ℝ) + (17/5 : ℝ) * ((capM + 3 : ℝ)/320) * Real.log ((c:ℝ) / (68/5))
+noncomputable def phi (κ c σ : ℚ) : ℝ :=
+  (((c + κ) * σ / 320 : ℚ) : ℝ) + (κ : ℝ) * ((capM + 3 : ℝ)/320) * Real.log ((c:ℝ) / (4 * κ))
 
-theorem phi_step {c σ σ' : ℚ} {p : ℕ} (hp : 2^16 < p) (hc : 68/5 ≤ c) (hσ : 0 < σ)
-    (h2 : σ' ≤ (p/(p-1)) * σ) (h3 : σ' - σ ≤ (capM + 2) * (p/(p-1) - 1)) :
-    phi (c * (1 - 1/p)) σ' ≤ phi c σ := by
+theorem phi_step {κ c σ σ' : ℚ} {p : ℕ} (hp : 2^16 < p) (hκ : 0 < κ) (hc : 4 * κ ≤ c)
+    (hσ : 0 < σ) (h2 : σ' ≤ (p/(p-1)) * σ) (h3 : σ' - σ ≤ (capM + 2) * (p/(p-1) - 1)) :
+    phi κ (c * (1 - 1/p)) σ' ≤ phi κ c σ := by
   have hpq : (65537:ℚ) ≤ p := by exact_mod_cast hp
   have hpr : (65537:ℝ) ≤ p := by exact_mod_cast hp
   have hM : (capM:ℚ) = 1920 := by norm_num [capM]
@@ -336,7 +371,7 @@ theorem phi_step {c σ σ' : ℚ} {p : ℕ} (hp : 2^16 < p) (hc : 68/5 ≤ c) (h
   -- the level part, in ℚ
   have hp1 : (p:ℚ) - 1 ≠ 0 := by linarith
   have hρ : (p:ℚ)/(p-1) - 1 = 1/(p-1) := by field_simp; ring
-  have hlev : (c * (1 - 1/p) + 17/5) * σ' - (c + 17/5) * σ ≤ 17/5 * ((1920 + 2) / ((p:ℚ) - 1)) := by
+  have hlev : (c * (1 - 1/p) + κ) * σ' - (c + κ) * σ ≤ κ * ((1920 + 2) / ((p:ℚ) - 1)) := by
     have hcs : c * (1 - 1/p) * σ' ≤ c * σ := by
       have hpos : (0:ℚ) ≤ c * (1 - 1/p) :=
         mul_nonneg hc0.le (by rw [sub_nonneg, div_le_one (by linarith)]; linarith)
@@ -347,50 +382,51 @@ theorem phi_step {c σ σ' : ℚ} {p : ℕ} (hp : 2^16 < p) (hc : 68/5 ≤ c) (h
     rw [hρ, hM] at h3
     have h3' : σ' - σ ≤ (1920 + 2) / ((p:ℚ) - 1) := by
       rw [show (1920 + 2) / ((p:ℚ) - 1) = (1920 + 2) * (1/((p:ℚ) - 1)) by ring]; exact h3
-    calc (c * (1 - 1/p) + 17/5) * σ' - (c + 17/5) * σ
-        = (c * (1 - 1/p) * σ' - c * σ) + 17/5 * (σ' - σ) := by ring
-      _ ≤ 0 + 17/5 * ((1920 + 2) / ((p:ℚ) - 1)) := by
+    calc (c * (1 - 1/p) + κ) * σ' - (c + κ) * σ
+        = (c * (1 - 1/p) * σ' - c * σ) + κ * (σ' - σ) := by ring
+      _ ≤ 0 + κ * ((1920 + 2) / ((p:ℚ) - 1)) := by
           apply add_le_add (by linarith)
-          exact mul_le_mul_of_nonneg_left h3' (by norm_num)
+          exact mul_le_mul_of_nonneg_left h3' hκ.le
       _ = _ := by ring
   -- the logarithm part
-  have hL : 1/(p:ℝ) ≤ Real.log ((c:ℝ) / (68/5)) - Real.log (((c * (1 - 1/p) : ℚ):ℝ) / (68/5)) := by
+  have hκr : (0:ℝ) < κ := by exact_mod_cast hκ
+  have hL : 1/(p:ℝ) ≤ Real.log ((c:ℝ) / (4 * κ)) - Real.log (((c * (1 - 1/p) : ℚ):ℝ) / (4 * κ)) := by
     have hc' : (0:ℝ) < ((c * (1 - 1/p) : ℚ):ℝ) := by
       have : (0:ℚ) < c * (1 - 1/p) := mul_pos hc0 (by rw [sub_pos, div_lt_one (by linarith)]; linarith)
       exact_mod_cast this
     rw [← Real.log_div (by positivity) (by positivity)]
-    have he : (c:ℝ) / (68/5) / ((((c * (1 - 1/p) : ℚ)) : ℝ) / (68/5)) = p/(p-1) := by
+    have he : (c:ℝ) / (4 * κ) / ((((c * (1 - 1/p) : ℚ)) : ℝ) / (4 * κ)) = p/(p-1) := by
       push_cast; field_simp
     rw [he]
     have := Real.one_sub_inv_le_log_of_pos (x := (p:ℝ)/(p-1)) (by apply div_pos <;> linarith)
     rw [inv_div] at this
     have e : 1 - ((p:ℝ)-1)/p = 1/p := by field_simp; ring
     linarith
-  have hlevr : (((c * (1 - 1/p) + 17/5) * σ' / 320 : ℚ) : ℝ) - (((c + 17/5) * σ / 320 : ℚ) : ℝ) ≤
-      17/5 * ((1920 + 2) / ((p:ℝ) - 1)) / 320 := by
-    have : (c * (1 - 1/p) + 17/5) * σ' / 320 - (c + 17/5) * σ / 320 ≤
-        17/5 * ((1920 + 2) / ((p:ℚ) - 1)) / 320 := by linarith
+  have hlevr : (((c * (1 - 1/p) + κ) * σ' / 320 : ℚ) : ℝ) - (((c + κ) * σ / 320 : ℚ) : ℝ) ≤
+      κ * ((1920 + 2) / ((p:ℝ) - 1)) / 320 := by
+    have : (c * (1 - 1/p) + κ) * σ' / 320 - (c + κ) * σ / 320 ≤
+        κ * ((1920 + 2) / ((p:ℚ) - 1)) / 320 := by linarith
     have h := (Rat.cast_le (K := ℝ)).mpr this
     push_cast at h ⊢
     exact h
   unfold phi
   rw [hMr] at *
-  have hkey : (17/5:ℝ) * ((1920 + 2) / (p - 1)) / 320 ≤ (17/5) * ((1920 + 3)/320) * (1/p) := by
+  have hkey : (κ:ℝ) * ((1920 + 2) / (p - 1)) / 320 ≤ κ * ((1920 + 3)/320) * (1/p) := by
     rw [div_le_iff₀ (by norm_num : (0:ℝ) < 320)]
     have h1 : (0:ℝ) < p - 1 := by linarith
     have : (1920 + 2) / ((p:ℝ) - 1) ≤ (1920 + 3) / p := by
       rw [div_le_div_iff₀ h1 (by linarith)]; nlinarith
-    have e : (17/5:ℝ) * ((1920 + 3)/320) * (1/(p:ℝ)) * 320 = 17/5 * ((1920 + 3)/p) := by
+    have e : (κ:ℝ) * ((1920 + 3)/320) * (1/(p:ℝ)) * 320 = κ * ((1920 + 3)/p) := by
       field_simp
     rw [e]
-    linarith [mul_le_mul_of_nonneg_left this (show (0:ℝ) ≤ 17/5 by norm_num)]
-  have := mul_le_mul_of_nonneg_left hL (show (0:ℝ) ≤ (17/5) * ((1920 + 3)/320) by norm_num)
+    linarith [mul_le_mul_of_nonneg_left this hκr.le]
+  have := mul_le_mul_of_nonneg_left hL (show (0:ℝ) ≤ κ * ((1920 + 3)/320) by positivity)
   linarith
 
-theorem phi_child {c σ' : ℚ} {p : ℕ} (hp : 2^16 < p) (hc : 0 ≤ c) :
-    phi (c * (1 - 1/p)) (σ' - lag) ≤ phi (c * (1 - 1/p)) σ' - (((c + 17/5 : ℚ)) : ℝ) := by
+theorem phi_child {κ c σ' : ℚ} {p : ℕ} (hp : 2^16 < p) (hκ : 0 ≤ κ) (hc : 0 ≤ c) :
+    phi κ (c * (1 - 1/p)) (σ' - lag) ≤ phi κ (c * (1 - 1/p)) σ' - (((c + κ : ℚ)) : ℝ) := by
   have hpq : (65537:ℚ) ≤ p := by exact_mod_cast hp
-  have h : (c + 17/5) ≤ (c * (1 - 1/p) + 17/5) * lag / 320 := by
+  have h : (c + κ) ≤ (c * (1 - 1/p) + κ) * lag / 320 := by
     unfold lag
     rw [le_div_iff₀ (by norm_num)]
     have hp0 : (0:ℚ) < p := by linarith
@@ -402,45 +438,37 @@ theorem phi_child {c σ' : ℚ} {p : ℕ} (hp : 2^16 < p) (hc : 0 ≤ c) :
       nlinarith
     rw [e]; nlinarith
   unfold phi
-  have : ((c * (1 - 1/p) + 17/5) * (σ' - lag) / 320 : ℚ) =
-      (c * (1 - 1/p) + 17/5) * σ' / 320 - (c * (1 - 1/p) + 17/5) * lag / 320 := by ring
-  have h' : (((c + 17/5 : ℚ)) : ℝ) ≤ ((((c * (1 - 1/p) + 17/5) * lag / 320 : ℚ)) : ℝ) := by
+  have : ((c * (1 - 1/p) + κ) * (σ' - lag) / 320 : ℚ) =
+      (c * (1 - 1/p) + κ) * σ' / 320 - (c * (1 - 1/p) + κ) * lag / 320 := by ring
+  have h' : (((c + κ : ℚ)) : ℝ) ≤ ((((c * (1 - 1/p) + κ) * lag / 320 : ℚ)) : ℝ) := by
     exact_mod_cast h
   rw [this]; push_cast at h' ⊢; linarith
 
-/-- The largest prime is at most 2^(c + 17/5). -/
-theorem top_bound {P : Finset ℕ} {c : ℚ} (hfit : Fits P c) {p : ℕ} (hp : p ∈ P)
-    (hmax : ∀ r ∈ P, r ≤ p) : (p:ℝ) ≤ (2:ℝ)^((((c + 17/5 : ℚ))) : ℝ) := by
-  have h := hfit p hp
-  rw [filter_lt_empty hmax] at h
-  simp only [density, prod_empty, mul_one] at h
-  have hlt : p < 2^(Nat.log 2 p + 1) := Nat.lt_pow_succ_log_self (by norm_num) p
-  have h1 : (p:ℝ) ≤ (2:ℝ)^((Nat.log 2 p + 1 : ℕ) : ℝ) := by
-    rw [Real.rpow_natCast]; exact_mod_cast hlt.le
-  refine h1.trans (Real.rpow_le_rpow_of_exponent_le (by norm_num) ?_)
-  have : ((Nat.log 2 p + 1 : ℕ) : ℚ) ≤ c + 17/5 := by push_cast; linarith
-  exact_mod_cast this
+/-- The largest prime is at most 2^(c + κ). -/
+theorem top_bound {κ : ℚ} {P : Finset ℕ} {c : ℚ} (hfit : Fits κ P c) {p : ℕ} (hp : p ∈ P)
+    (hmax : ∀ r ∈ P, r ≤ p) (hbig : 2^16 < p) : (p:ℝ) ≤ (2:ℝ)^((((c + κ : ℚ))) : ℝ) := by
+  have h := hfit p hp hbig
+  rwa [filter_lt_empty hmax, density, prod_empty, mul_one] at h
 
-
-theorem Fits.erase_top {P : Finset ℕ} {c : ℚ} (h : Fits P c) {p : ℕ} (hp : p ∈ P)
-    (hmax : ∀ r ∈ P, r ≤ p) : Fits (P.erase p) (c * (1 - 1/p)) := by
-  intro q hq
+theorem Fits.erase_top {κ : ℚ} {P : Finset ℕ} {c : ℚ} (h : Fits κ P c) {p : ℕ} (hp : p ∈ P)
+    (hmax : ∀ r ∈ P, r ≤ p) : Fits κ (P.erase p) (c * (1 - 1/p)) := by
+  intro q hq hbig
   have hqp : q < p := lt_of_le_of_ne (hmax q (mem_of_mem_erase hq)) (ne_of_mem_erase hq)
   have he := density_top hp hmax hqp true
   simp only [ite_true] at he
   rw [mul_assoc, ← he]
-  exact h q (mem_of_mem_erase hq)
+  exact h q (mem_of_mem_erase hq) hbig
 
-theorem boundary_erase {P : Finset ℕ} {c : ℚ} (h : 68/5 ≤ c * density (P.filter (2^16 < ·)))
+theorem boundary_erase {b : ℚ} {P : Finset ℕ} {c : ℚ} (h : b ≤ c * density (P.filter (2^16 < ·)))
     {p : ℕ} (hp : p ∈ P) (hmax : ∀ r ∈ P, r ≤ p) (hbig : 2^16 < p) :
-    68/5 ≤ c * (1 - 1/p) * density ((P.erase p).filter (2^16 < ·)) := by
+    b ≤ c * (1 - 1/p) * density ((P.erase p).filter (2^16 < ·)) := by
   have he := density_top hp hmax hbig true
   simp only [ite_true] at he
   rwa [mul_assoc, ← he]
 
-/-- Small masks with an Euler scale above 17 are certified by `EulerSmall`. -/
+/-- Small masks with an Euler scale of at least 16.01 are certified by `EulerSmall`. -/
 theorem smallFits_of {P : Finset ℕ} (hP : primes P) (hb : ∀ p ∈ P, p ≤ 2^16) {c : ℚ}
-    (hc : 17 ≤ c) : SmallFits P c := by
+    (hc : 1601/100 ≤ c) : SmallFits P c := by
   intro p hp
   have hsub : P.filter (p ≤ ·) ⊆ above (p-1) := by
     intro q hq
@@ -451,45 +479,47 @@ theorem smallFits_of {P : Finset ℕ} (hP : primes P) (hb : ∀ p ∈ P, p ≤ 2
   have hD := density_subset (fun q hq => (mem_filter.mp (mem_filter.mp hq).1).2) hsub
   have hD0 : 0 ≤ density (above (p-1)) :=
     (density_pos (fun q hq => (mem_filter.mp (mem_filter.mp hq).1).2)).le
-  have hmono : 17 * density (above (p-1)) ≤ c * density (P.filter (p ≤ ·)) :=
+  have hmono : 1601/100 * density (above (p-1)) ≤ c * density (P.filter (p ≤ ·)) :=
     mul_le_mul hc hD hD0 (by linarith)
   have hg := small_good (hP p hp) (hb p hp)
   refine ⟨fun h2 => (hg.1 h2).trans hmono, fun h3 => (hg.2 h3).trans ?_⟩
   exact Real.rpow_le_rpow_of_exponent_le (by norm_num) (by exact_mod_cast hmono)
 
-theorem scale_ge {c D : ℚ} (h : 68/5 ≤ c * D) (h0 : 0 < D) (h1 : D ≤ 1) : 68/5 ≤ c := by
+theorem scale_ge {b c D : ℚ} (hb : 0 < b) (h : b ≤ c * D) (h0 : 0 < D) (h1 : D ≤ 1) : b ≤ c := by
   have hc0 : 0 < c := by
     by_contra hc; push Not at hc
     nlinarith [mul_nonpos_of_nonpos_of_nonneg hc h0.le]
   nlinarith [mul_le_mul_of_nonneg_left h1 hc0.le]
 
-theorem large_claim (F : Family) (hl : Leaf F) :
-    ∀ P : Finset ℕ, primes P → ∀ c : ℚ, Fits P c → 68/5 ≤ c * density (P.filter (2^16 < ·)) →
+theorem large_claim (F : Family) (hl : Leaf F) {κ b : ℚ} (hκ : 0 < κ) (hb4 : 4 * κ ≤ b)
+    (hbs : 1601/100 ≤ b + κ) :
+    ∀ P : Finset ℕ, primes P → ∀ c : ℚ, Fits κ P c → b ≤ c * density (P.filter (2^16 < ·)) →
     ∀ (neg : Bool) (σ : ℚ) (d : ℕ), 0 < σ → 0 < d →
-    (2:ℝ)^(phi c σ) ≤ ((F.budget/d : ℚ) : ℝ) →
+    (2:ℝ)^(phi κ c σ) ≤ ((F.budget/d : ℚ) : ℝ) →
     delta F neg d P ≤ fee neg σ * (F.mass/d * density P) := by
   intro P
   induction P using Finset.strongInductionOn with
   | _ P ih =>
   intro hP c hfit hbd neg σ d hσ hd hB
   have hM : 0 ≤ F.mass / d := div_nonneg F.mass_nonneg (Nat.cast_nonneg d)
-  have hc : 68/5 ≤ c := scale_ge hbd (density_pos (fun q hq => hP q (mem_filter.mp hq).1))
+  have hc : b ≤ c := scale_ge (by linarith) hbd
+    (density_pos (fun q hq => hP q (mem_filter.mp hq).1))
     (density_le_one' (fun q hq => hP q (mem_filter.mp hq).1))
-  have hlog : 0 ≤ Real.log ((c:ℝ) / (68/5)) := Real.log_nonneg (by
-    rw [le_div_iff₀ (by norm_num)]
-    have : ((68/5:ℚ):ℝ) ≤ c := by exact_mod_cast hc
+  have hc4 : 4 * κ ≤ c := hb4.trans hc
+  have hlog : 0 ≤ Real.log ((c:ℝ) / (4 * κ)) := Real.log_nonneg (by
+    have hκr : (0:ℝ) < κ := by exact_mod_cast hκ
+    rw [le_div_iff₀ (by positivity)]
+    have : ((4 * κ : ℚ):ℝ) ≤ c := by exact_mod_cast hc4
     push_cast at this; linarith)
-  have hphi : (((c + 17/5) * σ / 320 : ℚ) : ℝ) ≤ phi c σ := by
-    unfold phi; have : (0:ℝ) ≤ 17/5 * ((capM + 3 : ℝ)/320) := by positivity
+  have hphi : (((c + κ) * σ / 320 : ℚ) : ℝ) ≤ phi κ c σ := by
+    unfold phi
+    have : (0:ℝ) ≤ κ * ((capM + 3 : ℝ)/320) := by
+      have hκr : (0:ℝ) < κ := by exact_mod_cast hκ
+      positivity
     nlinarith
   by_cases hsm : ∀ p ∈ P, p ≤ 2^16
-  · -- switch to the exact small-prime scale c + 17/5
-    have hfilt : P.filter (2^16 < ·) = ∅ := by
-      ext q; simp only [mem_filter, notMem_empty, iff_false, not_and, not_lt]
-      exact fun hq => hsm q hq
-    rw [hfilt] at hbd
-    simp only [density, prod_empty, mul_one] at hbd
-    exact small_claim F hl P hP (c + 17/5) (by linarith) (smallFits_of hP hsm (by linarith))
+  · -- switch to the exact small-prime scale c + κ
+    exact small_claim F hl P hP (c + κ) (by linarith) (smallFits_of hP hsm (by linarith))
       neg σ d hσ hd (le_trans (Real.rpow_le_rpow_of_exponent_le (by norm_num) hphi) hB)
   push Not at hsm
   have hne : P.Nonempty := let ⟨q, hq, _⟩ := hsm; ⟨q, hq⟩
@@ -515,9 +545,9 @@ theorem large_claim (F : Family) (hl : Leaf F) :
   obtain ⟨σ', hσσ', hw, hσρ, hgrow⟩ := exists_step hσ hρ
   have hσ'0 : 0 < σ' := lt_of_lt_of_le hσ hσσ'
   have key := step neg hσ hl' hρ hσσ' (le_of_eq hw.symm)
-  have hB' : (2:ℝ)^(phi c' σ') ≤ ((F.budget/d : ℚ) : ℝ) :=
+  have hB' : (2:ℝ)^(phi κ c' σ') ≤ ((F.budget/d : ℚ) : ℝ) :=
     le_trans (Real.rpow_le_rpow_of_exponent_le (by norm_num)
-      (phi_step hbig hc hσ hσρ hgrow)) hB
+      (phi_step hbig hκ hc4 hσ hσρ hgrow)) hB
   have h1 := ih P' (erase_ssubset hpP) hP' c' (Fits.erase_top hfit hpP hmax)
     (boundary_erase hbd hpP hmax hbig) neg σ' d hσ'0 hd hB'
   have hMp : 0 ≤ F.mass / (d*p : ℕ) := div_nonneg F.mass_nonneg (Nat.cast_nonneg _)
@@ -532,10 +562,10 @@ theorem large_claim (F : Family) (hl : Leaf F) :
       · have : 640 ≤ σ := (hl' (by cases neg <;> simp_all)).1
         unfold lag; linarith
       · have := (lower_active (fun h' => hct ⟨h, h'⟩)).1; linarith
-    have hbud := budget_child hpp.pos (top_bound hfit hpP hmax) hB'
-    have hbud' : (2:ℝ)^(phi c' (σ' - lag)) ≤ ((F.budget/(d*p : ℕ) : ℚ) : ℝ) :=
+    have hbud := budget_child hpp.pos (top_bound hfit hpP hmax hbig) hB'
+    have hbud' : (2:ℝ)^(phi κ c' (σ' - lag)) ≤ ((F.budget/(d*p : ℕ) : ℚ) : ℝ) :=
       le_trans (Real.rpow_le_rpow_of_exponent_le (by norm_num)
-        (by have := phi_child (σ' := σ') hbig (show (0:ℚ) ≤ c by linarith)
+        (by have := phi_child (σ' := σ') hbig hκ.le (show (0:ℚ) ≤ c by linarith)
             linarith)) hbud
     exact ih P' (erase_ssubset hpP) hP' c' (Fits.erase_top hfit hpP hmax)
       (boundary_erase hbd hpP hmax hbig) (!neg) (σ' - lag) (d*p) hpos hdp hbud'
@@ -549,24 +579,21 @@ theorem large_claim (F : Family) (hl : Leaf F) :
 
 /-! ## The profile -/
 
-/-- **Euler-scale linear sieve.** For a mask of primes up to 2^k and any
-precision s > 0, the sifted count is within the fee of the expected count,
-up to the family's loss, once the budget is at least
-2^((k + 12/5)·s/320 + (17/5)·(1923/320)·log((k−1)/(68/5))). -/
-theorem family_euler (F : Family) (hl : Leaf F) {k : ℕ} (hk : 17 ≤ k)
+/-- **Euler-scale linear sieve.** For a mask of primes up to 2^k, a scale S and
+any precision s > 0, the sifted count is within the fee of the expected count,
+up to the family's loss, once the budget is at least 2^phi(S.κ, S.c, s), that is
+2^((S.c + S.κ)·s/320 + S.κ·(1923/320)·log(S.c/(4·S.κ))). -/
+theorem family_euler (F : Family) (hl : Leaf F) {k : ℕ} (S : Scale k)
     {P : Finset ℕ} (hP : primes P) (hb : ∀ p ∈ P, p ≤ 2^k) {s : ℚ} (hs : 0 < s)
-    (hD : (2:ℝ)^(phi (k - 1) s) ≤ F.budget) :
+    (hD : (2:ℝ)^(phi S.κ S.c s) ≤ F.budget) :
     (1 - fee true s) * (F.mass * density P) - F.loss 1 P ≤ F.count 1 P ∧
     F.count 1 P ≤ (1 + fee false s) * (F.mass * density P) + F.loss 1 P := by
-  have hfit : Fits P ((k:ℚ) - 1) := fits_initial hP hb
-  have hbd : 68/5 ≤ ((k:ℚ) - 1) * density (P.filter (2^16 < ·)) := by
-    have := Level.shell_ratio (j := 16) (k := k) (by omega) (S := P.filter (2^16 < ·))
-      (fun p hp => ⟨hP p (mem_filter.mp hp).1, (mem_filter.mp hp).2, hb p (mem_filter.mp hp).1⟩)
-    push_cast at this; linarith
-  have hB : (2:ℝ)^(phi ((k:ℚ) - 1) s) ≤ ((F.budget / ((1:ℕ):ℚ) : ℚ) : ℝ) := by
+  have hB : (2:ℝ)^(phi S.κ S.c s) ≤ ((F.budget / ((1:ℕ):ℚ) : ℚ) : ℝ) := by
     simpa using hD
-  have hlo := large_claim F hl P hP _ hfit hbd true s 1 hs one_pos hB
-  have hhi := large_claim F hl P hP _ hfit hbd false s 1 hs one_pos hB
+  have hlo := large_claim F hl S.κ_pos S.b_log S.b_small P hP _ (S.fits P hP hb) (S.bound P hP hb)
+    true s 1 hs one_pos hB
+  have hhi := large_claim F hl S.κ_pos S.b_log S.b_small P hP _ (S.fits P hP hb) (S.bound P hP hb)
+    false s 1 hs one_pos hB
   simp only [delta, Bool.false_eq_true, ite_false, ite_true, Nat.cast_one, div_one] at hlo hhi
   constructor <;> linarith
 

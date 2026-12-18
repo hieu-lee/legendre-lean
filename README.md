@@ -152,16 +152,20 @@ small prime certificates, with no extension of the finite search.
 [SharpWindow](Legendre/SharpWindow.lean) also gives squarefree counts
 at a variable dyadic cutoff, starting at `n = 32,768`.
 
-### Squarefree P₂s from n = 2^2250
+### Squarefree P₂s from n = 2^1413
 
-[EarlyTwo](Legendre/EarlyTwo.lean) proves that **every** open square
-window with **`t = ⌊log₂ n⌋ ≥ 2250`** contains at least **`n/(43t)`**
+[EarlyTwoRH](Legendre/EarlyTwoRH.lean) proves that **every** open square
+window with **`t = ⌊log₂ n⌋ ≥ 1413`** contains at least **`n/(1053t)`**
 integers that are prime or products of two distinct primes, with every
 prime factor above `n^(2/9)` (`Legendre.Two.early_squarefree_P2`).
 Every segment `(a,a+x]` of length `x ≥ n` inside the window contains
-at least **`x/(86t)`** such integers (`Legendre.Two.early_segment_P2`).
+at least **`x/(2106t)`** such integers (`Legendre.Two.early_segment_P2`).
 The slices use the [Euler-scale linear sieve](docs/short-interval-sieve.md#the-euler-scale-linear-sieve),
-which removes one prime at a time and needs no Rankin seed.
+which removes one prime at a time and needs no Rankin seed. Its Mertens
+reserve comes from Schoenfeld's bound for ψ
+([ExplicitMertens](Legendre/ExplicitMertens.lean)), which
+[Schoenfeld](Legendre/Schoenfeld.lean) imports from the pinned Lean proofs
+of RH and of Schoenfeld's theorem. The axiom audit covers both.
 
 This cutoff remains far beyond an exhaustive check. The proof uses
 [weighted sieve estimates](docs/short-interval-sieve.md) throughout.

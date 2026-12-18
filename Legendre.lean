@@ -24,7 +24,7 @@ import Legendre.Richert
 import Legendre.Unbalanced
 import Legendre.UniformThree
 import Legendre.Two
-import Legendre.EarlyTwo
+import Legendre.EarlyTwoRH
 import Legendre.ClassTwo
 import Legendre.PowerSplit
 import Legendre.AnyMask
