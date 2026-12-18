@@ -44,8 +44,9 @@ unproved inputs out of reported milestones.
 ## Build and publish
 
 - Put all mathematical Lean declarations under `Legendre/`. The default
-  `lake build --wfail` target builds and audits that entire tree, including
-  modules not imported by the public entry point.
+  `lake build` target builds and audits that entire tree, including
+  modules not imported by the public entry point. `scripts/proof-gate.sh`
+  runs it and fails on any warning outside the pinned RH dependencies.
 - Install the pre-push hook with `git config core.hooksPath .githooks`.
   Publish via a pull request and wait for the **Kernel proof gate** pass.
   Never bypass the hook, workflow or branch protection.
