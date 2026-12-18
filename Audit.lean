@@ -4,6 +4,7 @@ import Legendre.MertensAnchor
 import Legendre.P2.Greaves.Window
 import Legendre.P2.Greaves.Ledger
 import Legendre.P2.Selberg.Shifts
+import Legendre.P2.Selberg.Outer
 import Legendre.P2.Shifts
 
 #print axioms Legendre.holdsWithin_up_to_10000
@@ -166,6 +167,9 @@ import Legendre.P2.Shifts
 #print axioms Legendre.P2.Shifts.shift_error
 #print axioms Legendre.P2.Shifts.shifts_euler
 #print axioms Legendre.P2.Selberg.shift_selberg
+#print axioms Legendre.P2.Selberg.weight_prime
+#print axioms Legendre.P2.Selberg.outer_square
+#print axioms Legendre.P2.Greaves.outer_charge
 #print axioms Legendre.EulerSieve.family_euler
 #print axioms Legendre.EulerSieve.aggregate_profile_euler
 #print axioms Legendre.EulerSieve.fee_le_fine

@@ -210,8 +210,10 @@ results about windows yet.
   Original modules sum floor errors over translates of one interval
   (`Legendre.P2.Shifts.shift_error`, `shifts_euler`,
   `Legendre.P2.Selberg.shift_selberg`), write the summed Greaves weight as
-  sifted counts (`Legendre.P2.Greaves.sum_hstar`), and turn a positive sum over
-  translates in a square window into a P₂ (`exists_of_shifts`).
+  sifted counts (`Legendre.P2.Greaves.sum_hstar`), turn a positive sum over
+  translates in a square window into a P₂ (`exists_of_shifts`), and bound the
+  charges of an outer prime by one Selberg square plus the underpaid marked
+  primes (`Legendre.P2.Selberg.outer_square`, `Legendre.P2.Greaves.outer_charge`).
 
 ### Stronger counts and exclusions at larger indices
 
