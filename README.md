@@ -213,9 +213,21 @@ provide estimates for extending the argument to larger windows.
   real `x ≥ 2^25`, from Sutherland's explicit formula with kernel μ = 1 and
   the pinned RH proof (`Legendre.P2.Primes.integratedPsiBound`). Later
   estimates take the statement `IntegratedPsiBound` as a hypothesis and stay
-  outside the RH layer. A second partial summation against it is the planned
-  source of the explicit prime reciprocal and product estimates for the middle
-  range of P₂ windows.
+  outside the RH layer. A second partial summation against it gives the
+  explicit prime reciprocal sums below; the product estimates for the middle
+  range of P₂ windows remain to be done.
+- [IntervalMertens](Legendre/P2/Primes/IntervalMertens.lean) is that second
+  partial summation. For 2^25 ≤ y ≤ x, the sum of Λ(n)/(n log n) over
+  y < n ≤ x is within B(y) + B(x) of log log x − log log y, where
+  B(u) = (log² u/(8π) + 0.31)/(√u log u)
+  (`Legendre.P2.Primes.IntervalMertens.mangoldt_interval`). The prime
+  reciprocal sum over (y, x] is at most that main term plus B(y) + B(x),
+  and at least the main term minus B(y) + B(x) + 3/(√y log y)
+  (`IntervalMertens.recip_upper`, `recip_lower`). Both endpoints enter only
+  through differences, so no Mertens constant is needed. Per endpoint, B(u)
+  is about a third of the Schoenfeld-based error (3 log u + 6)/(8π√u) used
+  by `Legendre.P2.Ledger.recip_upper` (ratio 3.26 at 2^25, tending to 3).
+  The hypotheses are `SchoenfeldPsi` and `IntegratedPsiBound`.
 - [P2](Legendre/P2) holds the Greaves weights, the Selberg Λ² sieve, Vaaler's
   approximation and interval arithmetic, ported from
   [legendre-almost-primes](third_party/legendre-almost-primes/README.md)
