@@ -20,6 +20,14 @@ import Legendre.P2.Primes.IntervalMertens
 import Legendre.P2.Ledger.Outer
 import Legendre.P2.Ledger.Slabs
 import Legendre.P2.Shifts
+import Legendre.P2.Tree.Basic
+import Legendre.P2.Tree.Euler
+import Legendre.P2.Tree.Certificates
+import Legendre.P2.Tree.Interpolation
+import Legendre.P2.Tree.Price
+import Legendre.P2.Tree.CertifiedPrice
+import Legendre.P2.Tree.Support
+import Legendre.P2.Tree.RationalPrice
 
 #print axioms Legendre.holdsWithin_up_to_10000
 #print axioms Legendre.sharp_offset_up_to_10000
@@ -313,3 +321,51 @@ import Legendre.P2.Shifts
 #print axioms Legendre.LinearSieve.Factor.Max126.outer
 #print axioms Legendre.Atlas.R126.priced_window
 #print axioms Legendre.primes_or_multiscale_cofactors
+
+#print axioms Legendre.P2.Tree.value_lower_cons
+#print axioms Legendre.P2.Tree.value_upper_cons
+#print axioms Legendre.P2.Tree.value_scale
+#print axioms Legendre.P2.Tree.labels_nodup
+#print axioms Legendre.P2.Tree.survival_indicator
+#print axioms Legendre.P2.Tree.pointwise
+#print axioms Legendre.P2.Tree.upper_one
+#print axioms Legendre.P2.Tree.weighted_bounds
+#print axioms Legendre.P2.Tree.discrepancy
+#print axioms Legendre.P2.Tree.density_cons
+#print axioms Legendre.P2.Tree.density_pos
+#print axioms Legendre.P2.Tree.density_le_one
+#print axioms Legendre.P2.Tree.rightSum_le
+#print axioms Legendre.P2.Tree.euler_errors
+#print axioms Legendre.P2.Tree.lower_cells
+#print axioms Legendre.P2.Tree.upper_cells
+#print axioms Legendre.P2.Tree.ends
+#print axioms Legendre.P2.Tree.lower_nodes
+#print axioms Legendre.P2.Tree.upper_nodes
+#print axioms Legendre.P2.Tree.short_upper_nodes
+#print axioms Legendre.P2.Tree.chord_antitone
+#print axioms Legendre.P2.Tree.segment_chord
+#print axioms Legendre.P2.Tree.cell_price
+#print axioms Legendre.P2.Tree.short_cell_price
+#print axioms Legendre.P2.Tree.tail_price
+#print axioms Legendre.P2.Tree.lower_interpolated
+#print axioms Legendre.P2.Tree.upper_interpolated
+#print axioms Legendre.P2.Tree.short_upper_enclosure
+#print axioms Legendre.P2.Tree.short_upper_budget
+#print axioms Legendre.P2.Tree.lower_profile_price
+#print axioms Legendre.P2.Tree.upper_profile_price
+#print axioms Legendre.P2.Tree.lower_profile_interval
+#print axioms Legendre.P2.Tree.upper_profile_interval
+#print axioms Legendre.P2.Tree.grid_nonneg
+#print axioms Legendre.P2.Tree.main_lower
+#print axioms Legendre.P2.Tree.main_upper_of_budget
+#print axioms Legendre.P2.Tree.main_upper
+#print axioms Legendre.P2.Tree.weighted_lower_price
+#print axioms Legendre.P2.Tree.weighted_upper_price
+#print axioms Legendre.P2.Tree.certified_profiles
+#print axioms Legendre.P2.Tree.lower_ledger_price
+#print axioms Legendre.P2.Tree.upper_ledger_price
+#print axioms Legendre.P2.Tree.short_upper_ledger_price
+#print axioms Legendre.P2.Tree.upper_credit
+#print axioms Legendre.P2.Tree.support_of_gate
+#print axioms Legendre.P2.Tree.odd_local_cost
+#print axioms Legendre.P2.Tree.rationalProfile_cast
