@@ -257,6 +257,18 @@ results about windows yet.
   `SchoenfeldPsi` hypothesis that the pinned RH proof discharges
   (`Legendre.P2.Ledger.recip_lower`, `recip_upper`). Below 2^16 the sums are
   kernel-computable block by block (`recip_block`).
+  Lower bounds for the root and marked counts that exceed upper bounds for the
+  outer charges and the penalties, all summed over the translates, give a P₂
+  in the window (`Legendre.P2.Ledger.p2_of_ledger`). A rational evaluator
+  checks such a balance for a fixed parameter set across a range of n, with
+  the outer primes priced cell by cell by capacity bounds or wheels
+  (`Legendre.P2.Ledger.slab_sound`). The first slab, with z = Z = 37 and log D
+  = 14.12, covers 2^20 ≤ n ≤ 1202605 with margin above 0.18·H/log D per
+  translate, under `SchoenfeldPsi` (`Legendre.P2.Ledger.p2_slab28`). For the
+  Selberg squares of later slabs, the full Gram sum G(R) over the squarefree d
+  < R has kernel-checked enclosures of width at most 2.7·10⁻¹⁰ at 88 radii
+  through 2^18 (`Legendre.P2.Selberg.gramScaled_bounds`, `gramScaled_lower`,
+  `gramScaled_upper`).
 
 ### Stronger counts and exclusions at larger indices
 
