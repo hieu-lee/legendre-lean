@@ -14,8 +14,8 @@ sections; deprecated `if_pos`/`if_neg`/`if_false` became
 one no-op `ring` were removed for the warnings-as-errors build. The audit,
 example and benchmark files, and `Selberg/Verify.lean`, were not ported. Every ported file names its
 source path in a header comment. `Greaves/Ledger.lean`, `Selberg/Shifts.lean`,
-`Selberg/Outer.lean`, `Selberg/Moment.lean`, `Selberg/Gram.lean` and
-`Selberg/Kernel.lean` have no such header: they are original to this repository, not ported.
+`Selberg/Outer.lean`, `Selberg/Moment.lean`, `Selberg/Gram.lean`,
+`Selberg/Kernel.lean` and `Selberg/ClassMass.lean` have no such header: they are original to this repository, not ported.
 
 `Gram/` holds the proof of the full Gram bound (`Proofs/G13/` upstream except
 `G2b.lean` and `Verify.lean`, which were not ported; this repository proves its
