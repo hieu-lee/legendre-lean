@@ -1,4 +1,5 @@
 import Legendre.P2.Ledger.Counts
+import Legendre.P2.Ledger.SlabData
 import Legendre.P2.Selberg.ClassMass
 import Legendre.P2.Selberg.GramTable
 import Legendre.P2.Selberg.GramTable.Checkpoints
@@ -83,12 +84,29 @@ private def certify {N M x : ℕ} {g : ℚ}
 set_option maxRecDepth 16384
 set_option maxHeartbeats 0
 
-def square64 : SquarePrice :=
-  certify (g := 54506/10000) (M := 3192136) GramTable.checkpoint64
-    (by decide) (by decide +kernel) (by decide +kernel)
+def SquareRadius.certificate : SquareRadius → SquarePrice
+  | .r64 => certify (g := SquareRadius.r64.data.2.1) (M := SquareRadius.r64.data.2.2)
+      GramTable.checkpoint64 (by decide) (by decide +kernel) (by decide +kernel)
+  | .r96 => certify (g := SquareRadius.r96.data.2.1) (M := SquareRadius.r96.data.2.2)
+      GramTable.checkpoint96 (by decide) (by decide +kernel) (by decide +kernel)
+  | .r128 => certify (g := SquareRadius.r128.data.2.1) (M := SquareRadius.r128.data.2.2)
+      GramTable.checkpoint128 (by decide) (by decide +kernel) (by decide +kernel)
+  | .r192 => certify (g := SquareRadius.r192.data.2.1) (M := SquareRadius.r192.data.2.2)
+      GramTable.checkpoint192 (by decide) (by decide +kernel) (by decide +kernel)
+  | .r256 => certify (g := SquareRadius.r256.data.2.1) (M := SquareRadius.r256.data.2.2)
+      GramTable.checkpoint256 (by decide) (by decide +kernel) (by decide +kernel)
+  | .r384 => certify (g := SquareRadius.r384.data.2.1) (M := SquareRadius.r384.data.2.2)
+      GramTable.checkpoint384 (by decide) (by decide +kernel) (by decide +kernel)
+
+theorem SquareRadius.certificate_N (r : SquareRadius) : r.certificate.N = r.data.1 := by
+  cases r <;> rfl
 
 def SquarePrice.cost (r : SquarePrice) (H b : ℕ) : ℚ :=
   H / r.G + b^2 * (r.M : ℚ) / (H * r.G^2)
+
+theorem SquareRadius.certificate_cost (r : SquareRadius) (H b : ℕ) :
+    r.certificate.cost H b = (⟨b, .square r, 0, 0⟩ : Cell).price H #[] := by
+  cases r <;> rfl
 
 theorem SquarePrice.bound (r : SquarePrice) {P : Params} (h : P.Admissible)
     (hr : (r.N : ℝ) + 1 ≤ P.z) {q b : ℕ} (hq : q.Prime) (hzq : P.z ≤ q)
