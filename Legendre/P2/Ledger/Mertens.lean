@@ -81,7 +81,7 @@ theorem recip_upper (hS : SchoenfeldPsi) {y x : ℕ} (hy : 65536 ≤ y) (hyx : y
     _ ≤ _ := by linarith
 
 /-- Σ_{y < q ≤ x} 1/(q(q − 1)) ≤ 1/y over the integers. -/
-private theorem tail_le (y x : ℕ) (hy : 1 ≤ y) :
+theorem tail_le (y x : ℕ) (hy : 1 ≤ y) :
     ∑ q ∈ Ioc y x, 1 / ((q : ℝ) * ((q : ℝ) - 1)) ≤ 1 / y := by
   have key : ∀ k, ∑ q ∈ Ioc y (y + k), 1 / ((q : ℝ) * ((q : ℝ) - 1)) = 1 / y - 1 / (y + k : ℕ) := by
     intro k
