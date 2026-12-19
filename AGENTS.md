@@ -57,9 +57,12 @@ unproved inputs out of reported milestones.
 - Agents run every local Lake command that elaborates Lean through
   `scripts/lake.sh` (for example `scripts/lake.sh build
   Legendre.P2.Ledger.Wheel` or `scripts/lake.sh env lean <file>`), never
-  `lake` directly. It takes a machine-wide lock, so builds from every
-  checkout and agent run one at a time, and defaults to two Lean threads
-  outside CI.
+  `lake` directly. It runs a machine-wide build pool shared by every
+  checkout and agent: builds of named modules in different checkouts run
+  side by side with one Lean thread each, as many as the machine's memory
+  allows. The default
+  targets, the audits, the RH layer, and commands run with
+  `LEGENDRE_LAKE_EXCLUSIVE=1` run alone with two threads.
 - In a new linked worktree, run `scripts/worktree-init.sh` before the
   first build. It shares the main checkout's dependencies and copies its
   build results, so Lake replays them instead of rebuilding the tree.
@@ -119,12 +122,12 @@ asks for it.
   slow build is waiting for the build lock or for memory. If a build
   crashes, is killed, or reports an error, read its output and fix the
   cause.
-- Run one build at a time, through `scripts/lake.sh`. Do not wrap
+- Run one build at a time per agent, through `scripts/lake.sh`. Do not wrap
   `lake env lean` in custom runners, timing harnesses, or per-module
   resource logs. Measure time and memory only when the task sets a
   budget, once per module in question, for example with
   `/usr/bin/time -v scripts/lake.sh build <module>`. Its wall time
-  includes any wait for the lock, so compare CPU time and peak memory.
+  includes any wait for the pool, so compare CPU time and peak memory.
 - Let a started build finish unless the source it checks has changed, it
   is the wrong target, or it has exceeded the task's time budget. Killing
   it to try a variant usually throws away more work than it saves.

@@ -27,9 +27,11 @@ done
 # Hold the build lock of scripts/lake.sh, so no build writes the files we copy.
 lock="${LEGENDRE_LAKE_LOCK:-${XDG_CACHE_HOME:-$HOME/.cache}/legendre-lean/lake.lock}"
 mkdir -p "$(dirname "$lock")" "$here/.lake"
-exec 9>"$lock"
-if ! flock -n 9; then
-  printf '%s\n' "worktree-init.sh: waiting for another Lean build on this machine (lock $lock)" >&2
+# Queue through the gate like a heavy build, so light builds cannot starve this.
+exec 9>"$lock" 8>"$lock.gate"
+if ! flock -n 8 || ! flock -n 9; then
+  printf '%s\n' "worktree-init.sh: waiting for other Lean builds on this machine (lock $lock)" >&2
+  flock 8
   flock 9
 fi
 if [ -d "$main/.lake/packages" ] && [ ! -e "$here/.lake/packages" ] && [ ! -L "$here/.lake/packages" ]; then
