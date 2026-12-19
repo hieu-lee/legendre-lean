@@ -15,6 +15,10 @@ set -euo pipefail
 # Editing this file (for example by a checkout) while a build waits for the
 # lock then cannot change what that build executes.
 main() {
+  # Lake runs git inside each dependency. Variables such as GIT_DIR, which
+  # git exports to hooks (the pre-push hook builds through this script),
+  # would point those commands at this repository instead.
+  unset $(git rev-parse --local-env-vars)
   # A worktree prepared by scripts/worktree-init.sh links .lake/packages to
   # the main checkout. Building with different dependency pins would rewrite
   # those shared files, so refuse.
