@@ -225,7 +225,10 @@ results about windows yet.
   (`Legendre.P2.Selberg.one_add_weight_prime`). The pair mass that the moment
   bound produces is at most a quadratic form over the divisors s of a
   modulus P in the masses of the squarefree u < R/s coprime to P
-  (`Legendre.P2.Selberg.pairMass_le_classes`).
+  (`Legendre.P2.Selberg.pairMass_le_classes`). For the modulus 210 each such
+  mass F_j(x) is at most (8/35)·x^{j+1}/(j+1) times a product over the primes
+  p < x above 7, plus an error of order x^j times another such product
+  (`Legendre.P2.Selberg.classMass_zero_le`, `classMass_one_le`).
 
 ### Stronger counts and exclusions at larger indices
 
