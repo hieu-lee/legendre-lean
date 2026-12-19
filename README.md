@@ -228,7 +228,10 @@ results about windows yet.
   (`Legendre.P2.Selberg.pairMass_le_classes`). For the modulus 210 each such
   mass F_j(x) is at most (8/35)·x^{j+1}/(j+1) times a product over the primes
   p < x above 7, plus an error of order x^j times another such product
-  (`Legendre.P2.Selberg.classMass_zero_le`, `classMass_one_le`).
+  (`Legendre.P2.Selberg.classMass_zero_le`, `classMass_one_le`). For all x ≥ 0,
+  F₀(x) ≤ (8/35)·1.072·x + (53/35)·G(x)² and
+  F₁(x) ≤ (4/35)·1.04·x² + (102/35)·x·G(x)²
+  (`Legendre.P2.Selberg.classMass_zero_large`, `classMass_one_large`).
 
 ### Stronger counts and exclusions at larger indices
 

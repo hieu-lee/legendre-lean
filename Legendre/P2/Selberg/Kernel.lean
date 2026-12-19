@@ -53,7 +53,8 @@ theorem share_nonneg (j : ℕ) {p : ℕ} (hp : p.Prime) : 0 ≤ share j p := by
   unfold share
   exact div_nonneg (by nlinarith [pow_nonneg (by linarith : (0 : ℝ) ≤ p) (j + 1)]) (by positivity)
 
-private theorem totient_eq_prod {k : ℕ} (hk : Squarefree k) :
+/-- φ(k) = Π_{p ∣ k} (p − 1) on squarefree k. -/
+theorem totient_eq_prod {k : ℕ} (hk : Squarefree k) :
     (k.totient : ℝ) = ∏ p ∈ k.primeFactors, ((p : ℝ) - 1) := by
   have h := Nat.totient_mul_prod_primeFactors k
   rw [Nat.prod_primeFactors_of_squarefree hk, mul_comm] at h
