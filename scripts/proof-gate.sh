@@ -39,6 +39,9 @@ if [ "$fast" = 1 ]; then
       "Run scripts/proof-gate.sh without --fast to build it locally."
   fi
 fi
+# The content being checked, taken before the build so that later edits are
+# not counted as checked.
+tree="$(scripts/content-tree.sh)"
 # shellcheck disable=SC2086
 scripts/lake.sh build $targets 2>&1 | tee "$log"
 # Keep in sync with the module roots in `rhNames` (lakefile.lean).
@@ -48,3 +51,6 @@ if grep -aE '^(⚠|✖) \[[0-9]+/[0-9]+\]' "$log" | grep -avE "^⚠ \[[0-9]+/[0-
   printf '%s\n' "Proof gate: warnings or errors outside the pinned RH dependencies (listed above)." >&2
   exit 1
 fi
+# Record the content that passed, so the pre-push hook can skip rebuilding it.
+mkdir -p .lake
+printf '%s\n' "$tree" > .lake/proof-gate-passed
