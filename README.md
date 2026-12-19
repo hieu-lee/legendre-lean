@@ -246,7 +246,12 @@ results about windows yet.
   (`outer_square_upper`). The bad-square penalties on an interval inside a
   square window cost at most w(p)·(H/p² + 1) for each prime p < T, plus W·B/T²
   for all larger primes together, since each quotient m/p² then comes from one
-  prime only (`Legendre.P2.Greaves.Params.penalty_sum_le_split`).
+  prime only (`Legendre.P2.Greaves.Params.penalty_sum_le_split`). For the
+  sums over outer primes, Σ_{y < q ≤ x} 1/q lies within E₂(y) + 1/y below and
+  −log(1 − E(y) − 1/y) above log log x − log log y for y ≥ 2^16, under the
+  `SchoenfeldPsi` hypothesis that the pinned RH proof discharges
+  (`Legendre.P2.Ledger.recip_lower`, `recip_upper`). Below 2^16 the sums are
+  kernel-computable block by block (`recip_block`).
 
 ### Stronger counts and exclusions at larger indices
 

@@ -13,6 +13,7 @@ import Legendre.P2.Capacity.Sieve
 import Legendre.P2.Capacity.Scan11
 import Legendre.P2.Ledger.Counts
 import Legendre.P2.Greaves.Bad
+import Legendre.P2.Ledger.Mertens
 import Legendre.P2.Shifts
 
 #print axioms Legendre.holdsWithin_up_to_10000
@@ -201,6 +202,9 @@ import Legendre.P2.Shifts
 #print axioms Legendre.P2.Ledger.outer_upper
 #print axioms Legendre.P2.Ledger.outer_square_upper
 #print axioms Legendre.P2.Greaves.Params.penalty_sum_le_split
+#print axioms Legendre.P2.Ledger.recip_upper
+#print axioms Legendre.P2.Ledger.recip_lower
+#print axioms Legendre.P2.Ledger.recip_block
 #print axioms Legendre.P2.Greaves.outer_charge
 #print axioms Legendre.EulerSieve.family_euler
 #print axioms Legendre.EulerSieve.aggregate_profile_euler
