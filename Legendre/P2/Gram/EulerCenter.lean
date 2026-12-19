@@ -1,0 +1,98 @@
+-- Ported and modified from legendre-almost-primes (Apache-2.0), lean/LegendreP2/Proofs/G13/EulerCenter.lean at commit
+-- 712e9027e019827c8dfe6b7d5d3948885681399d,
+-- https://github.com/bernkastel299792458/legendre-almost-primes. Changes: third_party/legendre-almost-primes/README.md.
+import Legendre.P2.Gram.EulerCenterChecker
+
+/-! The fixed-point lower and upper endpoints after each hundred integers. -/
+namespace Legendre.P2.Gram.Euler
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 8000000 in
+theorem center_prefix : (0.75520 : ℝ) ≤ primeSum 8000 ∧ primeSum 8000 ≤ 0.75525 := by
+  have h0 : BoundsAt 0 0 0 := by norm_num [BoundsAt, primeSum]
+  have h100 := advance h0 745423079 745423249 (by decide +kernel)
+  have h200 := advance h100 750701369 750701561 (by decide +kernel)
+  have h300 := advance h200 752122916 752123124 (by decide +kernel)
+  have h400 := advance h300 752900487 752900711 (by decide +kernel)
+  have h500 := advance h400 753419950 753420191 (by decide +kernel)
+  have h600 := advance h500 753710620 753710875 (by decide +kernel)
+  have h700 := advance h600 753961158 753961429 (by decide +kernel)
+  have h800 := advance h700 754127720 754128005 (by decide +kernel)
+  have h900 := advance h800 754268903 754269203 (by decide +kernel)
+  have h1000 := advance h900 754375176 754375490 (by decide +kernel)
+  have h1100 := advance h1000 754476131 754476461 (by decide +kernel)
+  have h1200 := advance h1100 754540418 754540760 (by decide +kernel)
+  have h1300 := advance h1200 754608866 754609223 (by decide +kernel)
+  have h1400 := advance h1300 754652970 754653338 (by decide +kernel)
+  have h1500 := advance h1400 754711372 754711757 (by decide +kernel)
+  have h1600 := advance h1500 754747863 754748260 (by decide +kernel)
+  have h1700 := advance h1600 754788964 754789376 (by decide +kernel)
+  have h1800 := advance h1700 754818196 754818620 (by decide +kernel)
+  have h1900 := advance h1800 754844533 754844969 (by decide +kernel)
+  have h2000 := advance h1900 754870342 754870791 (by decide +kernel)
+  have h2100 := advance h2000 754895684 754896147 (by decide +kernel)
+  have h2200 := advance h2100 754912437 754912910 (by decide +kernel)
+  have h2300 := advance h2200 754935282 754935770 (by decide +kernel)
+  have h2400 := advance h2300 754956229 754956732 (by decide +kernel)
+  have h2500 := advance h2400 754969281 754969794 (by decide +kernel)
+  have h2600 := advance h2500 754982546 754983070 (by decide +kernel)
+  have h2700 := advance h2600 754999265 754999804 (by decide +kernel)
+  have h2800 := advance h2700 755013947 755014500 (by decide +kernel)
+  have h2900 := advance h2800 755025724 755026289 (by decide +kernel)
+  have h3000 := advance h2900 755035847 755036423 (by decide +kernel)
+  have h3100 := advance h3000 755046217 755046805 (by decide +kernel)
+  have h3200 := advance h3100 755054313 755054911 (by decide +kernel)
+  have h3300 := advance h3200 755062769 755063378 (by decide +kernel)
+  have h3400 := advance h3300 755073655 755074279 (by decide +kernel)
+  have h3500 := advance h3400 755081158 755081793 (by decide +kernel)
+  have h3600 := advance h3500 755090239 755090888 (by decide +kernel)
+  have h3700 := advance h3600 755098244 755098906 (by decide +kernel)
+  have h3800 := advance h3700 755105265 755105939 (by decide +kernel)
+  have h3900 := advance h3800 755111390 755112075 (by decide +kernel)
+  have h4000 := advance h3900 755117266 755117962 (by decide +kernel)
+  have h4100 := advance h4000 755124873 755125584 (by decide +kernel)
+  have h4200 := advance h4100 755129237 755129957 (by decide +kernel)
+  have h4300 := advance h4200 755136636 755137372 (by decide +kernel)
+  have h4400 := advance h4300 755140602 755141347 (by decide +kernel)
+  have h4500 := advance h4400 755145260 755146016 (by decide +kernel)
+  have h4600 := advance h4500 755150145 755150913 (by decide +kernel)
+  have h4700 := advance h4600 755154827 755155607 (by decide +kernel)
+  have h4800 := advance h4700 755159314 755160106 (by decide +kernel)
+  have h4900 := advance h4800 755162203 755163003 (by decide +kernel)
+  have h5000 := advance h4900 755167402 755168217 (by decide +kernel)
+  have h5100 := advance h5000 755171415 755172242 (by decide +kernel)
+  have h5200 := advance h5100 755174954 755175792 (by decide +kernel)
+  have h5300 := advance h5200 755178054 755178902 (by decide +kernel)
+  have h5400 := advance h5300 755181046 755181904 (by decide +kernel)
+  have h5500 := advance h5400 755184815 755185686 (by decide +kernel)
+  have h5600 := advance h5500 755188459 755189343 (by decide +kernel)
+  have h5700 := advance h5600 755191691 755192587 (by decide +kernel)
+  have h5800 := advance h5700 755194310 755195216 (by decide +kernel)
+  have h5900 := advance h5800 755198361 755199283 (by decide +kernel)
+  have h6000 := advance h5900 755200080 755201009 (by decide +kernel)
+  have h6100 := advance h6000 755202927 755203868 (by decide +kernel)
+  have h6200 := advance h6100 755205462 755206414 (by decide +kernel)
+  have h6300 := advance h6200 755208364 755209329 (by decide +kernel)
+  have h6400 := advance h6300 755211615 755212595 (by decide +kernel)
+  have h6500 := advance h6400 755213293 755214281 (by decide +kernel)
+  have h6600 := advance h6500 755215535 755216534 (by decide +kernel)
+  have h6700 := advance h6600 755217515 755218524 (by decide +kernel)
+  have h6800 := advance h6700 755219833 755220854 (by decide +kernel)
+  have h6900 := advance h6800 755222086 755223119 (by decide +kernel)
+  have h7000 := advance h6900 755224457 755225503 (by decide +kernel)
+  have h7100 := advance h7000 755226061 755227116 (by decide +kernel)
+  have h7200 := advance h7100 755227793 755228858 (by decide +kernel)
+  have h7300 := advance h7200 755229653 755230729 (by decide +kernel)
+  have h7400 := advance h7300 755231136 755232221 (by decide +kernel)
+  have h7500 := advance h7400 755232895 755233991 (by decide +kernel)
+  have h7600 := advance h7500 755235237 755236348 (by decide +kernel)
+  have h7700 := advance h7600 755237062 755238185 (by decide +kernel)
+  have h7800 := advance h7700 755238549 755239682 (by decide +kernel)
+  have h7900 := advance h7800 755239997 755241140 (by decide +kernel)
+  have h8000 := advance h7900 755241417 755242570 (by decide +kernel)
+  change BoundsAt 8000 755241417 755242570 at h8000
+  unfold BoundsAt at h8000
+  norm_num at h8000
+  constructor <;> linarith only [h8000.1, h8000.2]
+
+end Legendre.P2.Gram.Euler

@@ -1,4 +1,5 @@
 import Legendre.P2.Selberg.Moment
+import Legendre.P2.Gram.FullGram
 
 /-!
 # Gram sums on restricted supports
@@ -7,7 +8,9 @@ The Selberg square of the outer primes lives on the squarefree d < R whose
 primes lie below z (`support R z`). Its Gram sum G(R, z) = Σ 1/φ(d) loses
 against the full sum G(R) = G(R, R) only the d with a prime factor p ≥ z;
 writing d = p·e with e < R/p bounds the loss by G(R/p)/(p − 1) for each such
-prime (`gram_restricted`).
+prime (`gram_restricted`). The full sum satisfies
+log R + 1.332 − 12·R^{−1/3} ≤ G(R) ≤ log R + 1.48 (`gram_bounds`, from the
+ported `Legendre.P2.Gram.full_gram`).
 -/
 
 open Finset
@@ -128,5 +131,27 @@ theorem gram_restricted (R z : ℝ) :
         gram (support (R / p) (R / p)) / (p - 1 : ℝ) :=
     sum_le_sum fun p hp => gram_multiples (Legendre.P2.Greaves.mem_primesIn.mp hp).1
   linarith
+
+/-- The support agrees with the ported `Legendre.P2.Gram.gramSupport`. -/
+theorem support_eq_gramSupport (R z : ℝ) : support R z = Legendre.P2.Gram.gramSupport R z := by
+  ext d
+  rw [mem_support, Legendre.P2.Gram.gramSupport, mem_filter, mem_range, Nat.lt_ceil]
+  constructor
+  · rintro ⟨hR, hsq, hz⟩
+    exact ⟨hR, Nat.pos_of_ne_zero hsq.ne_zero, hsq, hz⟩
+  · rintro ⟨hR, -, hsq, hz⟩
+    exact ⟨hR, hsq, hz⟩
+
+/-- **The full Gram sum.** For R ≥ 1 the sum G(R) of 1/φ(d) over the squarefree
+d < R satisfies log R + 1.332 − 12·R^{−1/3} ≤ G(R) ≤ log R + 1.48, and
+G(R) ≥ log R. -/
+theorem gram_bounds (R : ℝ) (h : 1 ≤ R) :
+    Real.log R ≤ gram (support R R) ∧ gram (support R R) ≤ Real.log R + 1.48 ∧
+      Real.log R + 1.332 - 12 * R ^ (-(1/3 : ℝ)) ≤ gram (support R R) := by
+  have e : gram (support R R) = Legendre.P2.Gram.gram (Legendre.P2.Gram.gramSupport R R) := by
+    rw [support_eq_gramSupport, gram, Legendre.P2.Gram.gram]
+    simp only [one_div]
+  rw [e]
+  exact Legendre.P2.Gram.full_gram R h
 
 end Legendre.P2.Selberg
