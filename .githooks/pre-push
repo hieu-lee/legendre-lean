@@ -12,4 +12,12 @@ if [ -n "$(git status --porcelain --untracked-files=normal)" ]; then
   printf '%s\n' "Proof gate needs a clean checkout so it tests the exact commit being pushed." >&2
   exit 1
 fi
+# A push that changes only Markdown files since it left master cannot change
+# a proof, so it skips the local build. The required CI check still runs the
+# full gate on its pull request.
+base="$(git merge-base HEAD origin/master 2>/dev/null || true)"
+if [ -n "$base" ] && ! git diff --name-only --no-renames "$base" HEAD | grep -qv '\.md$'; then
+  printf '%s\n' "Proof gate: only Markdown files changed since origin/master; skipping the local build."
+  exit 0
+fi
 exec scripts/proof-gate.sh --fast
