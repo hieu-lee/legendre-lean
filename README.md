@@ -103,11 +103,12 @@ The hook tests the exact clean checked-out commit with
 `scripts/proof-gate.sh --fast`. That builds and audits every module, except
 that it skips the RH layer (`AuditRH` and its imports) when that layer is not
 already built locally, so a push takes minutes. A push that changes only
-Markdown files since it left `origin/master` skips the build. The GitHub
-**Kernel proof gate** workflow runs the full check, RH layer included, for
-pull requests to `master`. A feature branch must exist remotely for GitHub
-to run CI; the local hook checks before upload, while protected-`master`
-status checks control what can land.
+Markdown files since it left `origin/master`, or whose commit content
+already passed `scripts/proof-gate.sh` in this checkout, skips the build.
+The GitHub **Kernel proof gate** workflow runs the full check, RH layer
+included, for pull requests to `master`. A feature branch must exist
+remotely for GitHub to run CI; the local hook checks before upload, while
+protected-`master` status checks control what can land.
 
 ## Theoretical square-window bounds
 

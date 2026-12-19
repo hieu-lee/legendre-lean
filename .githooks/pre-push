@@ -12,6 +12,12 @@ if [ -n "$(git status --porcelain --untracked-files=normal)" ]; then
   printf '%s\n' "Proof gate needs a clean checkout so it tests the exact commit being pushed." >&2
   exit 1
 fi
+# A push of exactly the content that last passed the proof gate here (any
+# mode) reuses that run. The required CI check still runs the full gate.
+if [ "$(cat .lake/proof-gate-passed 2>/dev/null || true)" = "$(git rev-parse 'HEAD^{tree}')" ]; then
+  printf '%s\n' "Proof gate: this commit's content already passed the local gate; skipping the rebuild."
+  exit 0
+fi
 # A push that changes only Markdown files since it left master cannot change
 # a proof, so it skips the local build. The required CI check still runs the
 # full gate on its pull request.

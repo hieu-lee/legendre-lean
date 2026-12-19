@@ -50,9 +50,10 @@ unproved inputs out of reported milestones.
   `AuditRH.lean`, which must import every module that does) for the rest.
   `scripts/proof-gate.sh` runs both and fails on any warning outside the
   pinned RH dependencies. The pre-push hook runs it with `--fast`, which
-  skips `rhGate` when it is not already built locally and skips the
-  build entirely when the push changes only Markdown files; the CI gate
-  and `sh verify.sh` always run both.
+  skips `rhGate` when it is not already built locally. It skips the
+  build entirely when the push changes only Markdown files or when the
+  commit's content already passed `scripts/proof-gate.sh` in this
+  checkout. The CI gate and `sh verify.sh` always run both.
 - Agents run every local Lake command that elaborates Lean through
   `scripts/lake.sh` (for example `scripts/lake.sh build
   Legendre.P2.Ledger.Wheel` or `scripts/lake.sh env lean <file>`), never
@@ -134,7 +135,9 @@ asks for it.
   or axioms. Do not rerun a passing command when nothing has changed. Do
   not regenerate files only to show that generation is deterministic.
 - Iterate on the smallest module that can fail. Build the default targets
-  only for the final `scripts/lake.sh build` and `sh verify.sh`.
+  only for the final `scripts/lake.sh build` and `sh verify.sh`. Run that
+  final gate after the last edit, then commit and push: the push reuses
+  the passing run instead of rebuilding, and CI checks the rest.
 - Do not search the literature to rederive or rejustify mathematics that
   the task already specifies. If the specification looks wrong, say so to
   whoever gave you the task, or in your final report if you cannot ask.
