@@ -208,6 +208,14 @@ provide estimates for extending the argument to larger windows.
   `0.5578 ≤ log z · ∏_{p ≤ z}(1 − 1/p) ≤ 0.5747` for every integer `z ≥ 2^16`
   (`Legendre.ExplicitMertens.mertens_third`). The upper half comes from Abel
   summation against `θ` (`ExplicitMertens.density_upper`).
+- [IntegratedPsi](Legendre/P2/Primes/IntegratedPsi.lean) bounds the
+  integrated Chebyshev error: `|∫₀ˣ (ψ(t) − t) dt| ≤ 0.052·x^(3/2)` for every
+  real `x ≥ 2^25`, from Sutherland's explicit formula with kernel μ = 1 and
+  the pinned RH proof (`Legendre.P2.Primes.integratedPsiBound`). Later
+  estimates take the statement `IntegratedPsiBound` as a hypothesis and stay
+  outside the RH layer. A second partial summation against it is the planned
+  source of the explicit prime reciprocal and product estimates for the middle
+  range of P₂ windows.
 - [P2](Legendre/P2) holds the Greaves weights, the Selberg Λ² sieve, Vaaler's
   approximation and interval arithmetic, ported from
   [legendre-almost-primes](third_party/legendre-almost-primes/README.md)

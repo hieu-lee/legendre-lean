@@ -66,12 +66,12 @@ unproved inputs out of reported milestones.
   dependencies loads all of Mathlib (about 2 GB of `.olean` files per
   Lean process), and a local build of one takes tens of minutes. State
   each RH-derived estimate as a `Prop` in a module outside the RH layer,
-  as `SchoenfeldPsi` is, and prove it in one small RH module that
-  reaches those dependencies only by importing `Legendre.Schoenfeld`, the
-  one module that imports them directly. Downstream proofs take the
-  `Prop` as a hypothesis. Routine iteration and the pre-push hook may
-  leave RH-layer builds to CI; `sh verify.sh` still builds them before a
-  claimed result is committed.
+  as `SchoenfeldPsi` and `IntegratedPsiBound` are, and prove it in one
+  small RH module that reaches those dependencies only by importing
+  `Legendre.Schoenfeld`, the one module that imports them directly.
+  Downstream proofs take the `Prop` as a hypothesis. Routine iteration
+  and the pre-push hook may leave RH-layer builds to CI; `sh verify.sh`
+  still builds them before a claimed result is committed.
 - Install the pre-push hook with `git config core.hooksPath .githooks`.
   Publish via a pull request and wait for the **Kernel proof gate** pass.
   Never bypass the hook, workflow or branch protection.
