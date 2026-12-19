@@ -1,6 +1,6 @@
 # legendre-almost-primes (ported files)
 
-`Legendre/P2/{Greaves,Selberg,Vaaler,Interval,Gram,Primes}` are ported from
+`Legendre/P2/{Greaves,Selberg,Vaaler,Interval,Gram,Primes,Capacity}` are ported from
 [legendre-almost-primes](https://github.com/bernkastel299792458/legendre-almost-primes)
 at commit `712e9027e019827c8dfe6b7d5d3948885681399d` (`lean/LegendreP2/…`),
 licensed under the Apache License, Version 2.0 (`LICENSE-APACHE-2.0` here; the
@@ -36,3 +36,19 @@ onto separate lines, or (once, in `LogLower.lean`) joined with `;`;
 `field_simp` steps that now close their goals lost their trailing `ring`; one
 unused `add_assoc` was dropped from a `simp` list in `ShortPrefix.lean`, and a
 redundant `open` from `FullGram.lean`.
+
+`Capacity/` is the capacity-indexed sieve of `Proofs/H23/` upstream. These are
+copied with only the namespace change (`LegendreP2.Proofs.H23` became
+`Legendre.P2.Capacity`), the header and LF line endings: `SieveData`,
+`PrimeData`, `PrimeTable`, `Prefix`, `ListScan` and the prefix checkpoints
+`Scan00`–`Scan11`. Their docstrings are upstream's and keep upstream
+references (S9 §4, the F2b bound at δ ≥ 1/5, generate_primes.py, the F8
+classifier) that do not apply here: in this repository the starting error is
+the shift bound of `SieveCore.initial_bounds`.
+`SieveCore.lean` and `Sieve.lean` are modified. Upstream bounds a
+trapezoid-weighted mass on an odd lattice at δ ≥ 1/5, using `G16`/`G23` and the
+skeleton. Here the same prices bound the summed sifted count over S translates
+(a+s, b+s] with 4S ≥ b − a, and the initial error comes from this repository's
+`shiftRemainder` bounds. `Sieve.lean` includes `prefix_sound` from upstream `Checker.lean`,
+and its `sieve_lower`/`sieve_upper` bound a sifted count for any prime set
+below (respectively containing all primes below) the checkpoint. No other upstream `H23` file is ported, nor any skeleton file.

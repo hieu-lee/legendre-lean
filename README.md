@@ -232,6 +232,12 @@ results about windows yet.
   F₀(x) ≤ (8/35)·1.072·x + (53/35)·G(x)² and
   F₁(x) ≤ (4/35)·1.04·x² + (102/35)·x·G(x)²
   (`Legendre.P2.Selberg.classMass_zero_large`, `classMass_one_large`).
+  For the root and marked counts, the capacity-indexed sieve of the source
+  (ported) bounds the summed sifted count of the multiples of d over S
+  translates of an interval of length H ≤ 4S from both sides, for every d
+  with 2^k·d ≤ 32H (`Legendre.P2.Capacity.sieve_lower`, `sieve_upper`). It
+  has kernel-checked checkpoints for the primes below 52998
+  (`Legendre.P2.Capacity.valid52998`).
 
 ### Stronger counts and exclusions at larger indices
 
