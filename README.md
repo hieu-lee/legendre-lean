@@ -243,7 +243,10 @@ results about windows yet.
   an outer prime from above, either directly (`outer_upper`) or through one
   Selberg square whose remainder is bounded by its pair masses and whose
   underpaid marked primes are priced by capacity upper bounds
-  (`outer_square_upper`).
+  (`outer_square_upper`). The bad-square penalties on an interval inside a
+  square window cost at most w(p)·(H/p² + 1) for each prime p < T, plus W·B/T²
+  for all larger primes together, since each quotient m/p² then comes from one
+  prime only (`Legendre.P2.Greaves.Params.penalty_sum_le_split`).
 
 ### Stronger counts and exclusions at larger indices
 
