@@ -13,6 +13,8 @@
 #              tens of minutes on a small machine. The required CI check runs
 #              the full gate on every pull request, so nothing is skipped
 #              before merge.
+# The build runs through scripts/lake.sh, so the gate waits for any other Lean
+# build on this machine to finish first and says so.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 fast=0
@@ -26,7 +28,9 @@ log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
 targets="proofGate rhGate"
 if [ "$fast" = 1 ]; then
-  if lake build --no-build rhGate >/dev/null 2>&1; then
+  # A read-only check of Lake's cache, so it does not wait for the build lock
+  # (LEGENDRE_LAKE_LOCKED skips it) but still gets the dependency guard.
+  if LEGENDRE_LAKE_LOCKED=1 scripts/lake.sh build --no-build rhGate >/dev/null 2>&1; then
     printf '%s\n' "Proof gate: the RH layer is up to date locally and is checked too."
   else
     targets="proofGate"
@@ -36,7 +40,7 @@ if [ "$fast" = 1 ]; then
   fi
 fi
 # shellcheck disable=SC2086
-lake build $targets 2>&1 | tee "$log"
+scripts/lake.sh build $targets 2>&1 | tee "$log"
 # Keep in sync with the module roots in `rhNames` (lakefile.lean).
 deps='(Lib|New|SchoenfeldRH|PrimeNumberTheoremAnd)\.[^ ]+|SchoenfeldRH|Main|Statements|Challenge|Solution'
 # Alternation, not a bracket expression, so the multibyte icons match in any locale.

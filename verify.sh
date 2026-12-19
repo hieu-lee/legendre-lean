@@ -2,7 +2,8 @@
 set -eu
 bash scripts/proof-gate.sh
 # Lake replays the `#print axioms` output of the two audit modules from its cache.
-audit=$(lake build Audit AuditRH 2>&1 | grep -E "^info: (Audit|AuditRH)\.lean:[0-9]+:[0-9]+: ")
+printf '%s\n' "verify.sh: auditing axioms (waits if another Lean build holds the lock)" >&2
+audit=$(scripts/lake.sh build Audit AuditRH 2>&1 | grep -E "^info: (Audit|AuditRH)\.lean:[0-9]+:[0-9]+: ")
 printf '%s\n' "$audit"
 printf '%s\n' "$audit" | python3 -c '
 import pathlib, re, sys

@@ -15,7 +15,12 @@ sh verify.sh
 ```
 
 The cache command is optional and saves recompiling dependencies. The first
-build may require network access to fetch Lean and Mathlib.
+build may require network access to fetch Lean and Mathlib. `verify.sh` and
+the proof gate run Lake through `scripts/lake.sh`, which lets only one Lean
+build run at a time on the machine; use it for other builds as well, for
+example `scripts/lake.sh build Legendre.P2.Ledger.Wheel`. In a new linked
+worktree, run `scripts/worktree-init.sh` first to reuse the main checkout's
+dependencies and build results.
 
 ## What to read first
 
@@ -53,7 +58,7 @@ Legendre Conjecture*](https://arxiv.org/abs/2602.22502).
 
 ## Proof quality gate
 
-`lake build` compiles every module under `Legendre/` with Lean warnings
+A default build compiles every module under `Legendre/` with Lean warnings
 treated as errors. Its two default targets inspect all declarations in those
 modules, including private and unused ones, and reject transitive axioms
 other than `propext`, `Classical.choice`, and `Quot.sound`: `proofGate`
@@ -97,11 +102,12 @@ git config core.hooksPath .githooks
 The hook tests the exact clean checked-out commit with
 `scripts/proof-gate.sh --fast`. That builds and audits every module, except
 that it skips the RH layer (`AuditRH` and its imports) when that layer is not
-already built locally, so a push takes minutes. The GitHub **Kernel proof
-gate** workflow runs the full check, RH layer included, for pull requests to
-`master`. A feature branch must exist remotely for GitHub to run CI; the
-local hook checks before upload, while protected-`master` status checks
-control what can land.
+already built locally, so a push takes minutes. A push that changes only
+Markdown files since it left `origin/master` skips the build. The GitHub
+**Kernel proof gate** workflow runs the full check, RH layer included, for
+pull requests to `master`. A feature branch must exist remotely for GitHub
+to run CI; the local hook checks before upload, while protected-`master`
+status checks control what can land.
 
 ## Theoretical square-window bounds
 

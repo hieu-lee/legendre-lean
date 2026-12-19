@@ -27,8 +27,8 @@ exact statement has a reproducible Lean proof passing the same axiom audit;
 a preprint, external program, or verification announcement is not sufficient.
 Conditional reductions can guide research, but are never proofs of their
 conclusions or progress milestones for the conjecture. Before committing
-a claimed result, run `lake build` and `sh verify.sh`, including an axiom
-audit for the new theorem.
+a claimed result, run `scripts/lake.sh build` and `sh verify.sh`, including
+an axiom audit for the new theorem.
 
 ## Current research priority: arithmetic tensor geometry
 
@@ -44,14 +44,34 @@ unproved inputs out of reported milestones.
 ## Build and publish
 
 - Put all mathematical Lean declarations under `Legendre/`. The default
-  `lake build` targets build and audit that entire tree, including
+  build targets build and audit that entire tree, including
   modules not imported by the public entry point: `proofGate` for modules
   that do not import the pinned RH dependencies, `rhGate` (via
   `AuditRH.lean`, which must import every module that does) for the rest.
   `scripts/proof-gate.sh` runs both and fails on any warning outside the
   pinned RH dependencies. The pre-push hook runs it with `--fast`, which
-  skips `rhGate` when it is not already built locally; the CI gate and
-  `sh verify.sh` always run both.
+  skips `rhGate` when it is not already built locally and skips the
+  build entirely when the push changes only Markdown files; the CI gate
+  and `sh verify.sh` always run both.
+- Agents run every local Lake command that elaborates Lean through
+  `scripts/lake.sh` (for example `scripts/lake.sh build
+  Legendre.P2.Ledger.Wheel` or `scripts/lake.sh env lean <file>`), never
+  `lake` directly. It takes a machine-wide lock, so builds from every
+  checkout and agent run one at a time, and defaults to two Lean threads
+  outside CI.
+- In a new linked worktree, run `scripts/worktree-init.sh` before the
+  first build. It shares the main checkout's dependencies and copies its
+  build results, so Lake replays them instead of rebuilding the tree.
+- Keep the RH layer thin. Every module importing the pinned RH
+  dependencies loads all of Mathlib (about 2 GB of `.olean` files per
+  Lean process), and a local build of one takes tens of minutes. State
+  each RH-derived estimate as a `Prop` in a module outside the RH layer,
+  as `SchoenfeldPsi` is, and prove it in one small RH module that
+  reaches those dependencies only by importing `Legendre.Schoenfeld`, the
+  one module that imports them directly. Downstream proofs take the
+  `Prop` as a hypothesis. Routine iteration and the pre-push hook may
+  leave RH-layer builds to CI; `sh verify.sh` still builds them before a
+  claimed result is committed.
 - Install the pre-push hook with `git config core.hooksPath .githooks`.
   Publish via a pull request and wait for the **Kernel proof gate** pass.
   Never bypass the hook, workflow or branch protection.
@@ -70,3 +90,51 @@ kernel-checked Lean theorem establishes the entire remaining tail and the
 finite check would close the proof. Until then, focus on unconditional
 theoretical advances toward the full conjecture. Small tests for debugging
 a proof are not results or a justification for running a large search.
+
+## Work at the speed the task needs
+
+These rules never override the sections above. The required
+`scripts/lake.sh build` and `sh verify.sh` before committing a claimed
+result, a read of each exported statement, and the provenance checks for
+reused code always happen. Beyond them, do not spend time making a
+passing check more certain, faster, or better measured unless the task
+asks for it.
+
+- Wait for a build once. Run RH-layer builds, `sh verify.sh`, `git push`
+  (its hook builds), `scripts/worktree-init.sh`, and any other command
+  that takes the build lock and may outlast the command time limit in the
+  background with the longest timeout the harness allows, at least two
+  hours, and wait for the completion notice; time spent waiting for the
+  lock counts too. If such a command was stopped by a timeout, rerun it
+  once in the background with that longest timeout. If it is stopped
+  again, stop and report the command, the timeout and the lock wait. Do
+  not poll logs, `ps`, `free`, `/proc`, or pressure files while a
+  build runs. If no notice arrives well after the expected time, check
+  once and report what you see.
+- Do not investigate or tune the machine, the operating system, or the
+  Lean runtime to explain or speed up a healthy build. Do not inspect
+  cgroups, memory maps, the page cache, or threads, do not attach a
+  debugger, do not preload shims, and do not read toolchain sources. A
+  slow build is waiting for the build lock or for memory. If a build
+  crashes, is killed, or reports an error, read its output and fix the
+  cause.
+- Run one build at a time, through `scripts/lake.sh`. Do not wrap
+  `lake env lean` in custom runners, timing harnesses, or per-module
+  resource logs. Measure time and memory only when the task sets a
+  budget, once per module in question, for example with
+  `/usr/bin/time -v scripts/lake.sh build <module>`. Its wall time
+  includes any wait for the lock, so compare CPU time and peak memory.
+- Let a started build finish unless the source it checks has changed, it
+  is the wrong target, or it has exceeded the task's time budget. Killing
+  it to try a variant usually throws away more work than it saves.
+- Check each fact once. Add the `#print axioms` line for each new exported
+  theorem, and the import of its module, to `Audit.lean`, or to
+  `AuditRH.lean` for the RH layer, and nowhere else. Those lines are the
+  axiom audit. Do not add other files that recheck the same statements
+  or axioms. Do not rerun a passing command when nothing has changed. Do
+  not regenerate files only to show that generation is deterministic.
+- Iterate on the smallest module that can fail. Build the default targets
+  only for the final `scripts/lake.sh build` and `sh verify.sh`.
+- Do not search the literature to rederive or rejustify mathematics that
+  the task already specifies. If the specification looks wrong, say so to
+  whoever gave you the task, or in your final report if you cannot ask.
