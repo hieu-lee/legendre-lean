@@ -16,6 +16,7 @@ import Legendre.P2.Capacity.Scan11
 import Legendre.P2.Ledger.Counts
 import Legendre.P2.Greaves.Bad
 import Legendre.P2.Ledger.Mertens
+import Legendre.P2.Primes.IntervalMertens
 import Legendre.P2.Ledger.Outer
 import Legendre.P2.Ledger.Slab28
 import Legendre.P2.Shifts
@@ -214,6 +215,9 @@ import Legendre.P2.Shifts
 #print axioms Legendre.P2.Ledger.recip_upper
 #print axioms Legendre.P2.Ledger.recip_lower
 #print axioms Legendre.P2.Ledger.recip_block
+#print axioms Legendre.P2.Primes.IntervalMertens.mangoldt_interval
+#print axioms Legendre.P2.Primes.IntervalMertens.recip_upper
+#print axioms Legendre.P2.Primes.IntervalMertens.recip_lower
 #print axioms Legendre.P2.Greaves.charge_le_trunc
 #print axioms Legendre.P2.Ledger.wcount_interval_le
 #print axioms Legendre.P2.Ledger.wheel_30030
