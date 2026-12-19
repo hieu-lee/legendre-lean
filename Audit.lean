@@ -7,6 +7,8 @@ import Legendre.P2.Selberg.Shifts
 import Legendre.P2.Selberg.Outer
 import Legendre.P2.Selberg.Moment
 import Legendre.P2.Selberg.Gram
+import Legendre.P2.Selberg.GramTable
+import Legendre.P2.Selberg.GramTable.Checkpoints
 import Legendre.P2.Selberg.Kernel
 import Legendre.P2.Selberg.ClassMass
 import Legendre.P2.Capacity.Sieve
@@ -15,6 +17,7 @@ import Legendre.P2.Ledger.Counts
 import Legendre.P2.Greaves.Bad
 import Legendre.P2.Ledger.Mertens
 import Legendre.P2.Ledger.Outer
+import Legendre.P2.Ledger.Slab28
 import Legendre.P2.Shifts
 
 #print axioms Legendre.holdsWithin_up_to_10000
@@ -185,6 +188,12 @@ import Legendre.P2.Shifts
 #print axioms Legendre.P2.Selberg.outer_square_moment
 #print axioms Legendre.P2.Selberg.gram_restricted
 #print axioms Legendre.P2.Selberg.gram_bounds
+#print axioms Legendre.P2.Selberg.gramScaled_eq
+#print axioms Legendre.P2.Selberg.gramScaled_bounds
+#print axioms Legendre.P2.Selberg.gram_full_mono
+#print axioms Legendre.P2.Selberg.gramScaled_lower
+#print axioms Legendre.P2.Selberg.gramScaled_upper
+#print axioms Legendre.P2.Selberg.GramTable.checkpoint262144
 #print axioms Legendre.P2.Selberg.one_add_weight_prime
 #print axioms Legendre.P2.Selberg.pairMass_le_classes
 #print axioms Legendre.P2.Selberg.classMass_le
@@ -210,6 +219,14 @@ import Legendre.P2.Shifts
 #print axioms Legendre.P2.Ledger.wheel_30030
 #print axioms Legendre.P2.Ledger.outer_trunc_upper
 #print axioms Legendre.P2.Ledger.outer_wheel
+#print axioms Legendre.P2.Ledger.p2_of_ledger
+#print axioms Legendre.P2.Ledger.blockMass_upper
+#print axioms Legendre.P2.Ledger.mass_upper
+#print axioms Legendre.P2.Ledger.Cell.price_upper
+#print axioms Legendre.P2.Ledger.rows_upper
+#print axioms Legendre.P2.Ledger.squares_upper
+#print axioms Legendre.P2.Ledger.slab_sound
+#print axioms Legendre.P2.Ledger.p2_slab28
 #print axioms Legendre.P2.Greaves.outer_charge
 #print axioms Legendre.EulerSieve.family_euler
 #print axioms Legendre.EulerSieve.aggregate_profile_euler
