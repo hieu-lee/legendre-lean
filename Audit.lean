@@ -184,6 +184,11 @@ import Legendre.P2.Shifts
 #print axioms Legendre.P2.Selberg.classMass_le
 #print axioms Legendre.P2.Selberg.classMass_zero_le
 #print axioms Legendre.P2.Selberg.classMass_one_le
+#print axioms Legendre.P2.Selberg.sum_excess_le_gram
+#print axioms Legendre.P2.Selberg.prod_excess_zero_le
+#print axioms Legendre.P2.Selberg.prod_excess_one_le
+#print axioms Legendre.P2.Selberg.classMass_zero_large
+#print axioms Legendre.P2.Selberg.classMass_one_large
 #print axioms Legendre.P2.Greaves.outer_charge
 #print axioms Legendre.EulerSieve.family_euler
 #print axioms Legendre.EulerSieve.aggregate_profile_euler
