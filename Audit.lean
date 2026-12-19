@@ -18,7 +18,7 @@ import Legendre.P2.Greaves.Bad
 import Legendre.P2.Ledger.Mertens
 import Legendre.P2.Primes.IntervalMertens
 import Legendre.P2.Ledger.Outer
-import Legendre.P2.Ledger.Slabs
+import Legendre.P2.Ledger.SlabsExtended
 import Legendre.P2.Shifts
 import Legendre.P2.Tree.Basic
 import Legendre.P2.Tree.Euler
@@ -241,7 +241,6 @@ import Legendre.P2.Tree.RationalPrice
 #print axioms Legendre.P2.Ledger.tail_le
 #print axioms Legendre.P2.Ledger.marks_lower
 #print axioms Legendre.P2.Ledger.SquarePrice.bound
-#print axioms Legendre.P2.Ledger.square64
 #print axioms Legendre.P2.Ledger.Level.valid
 #print axioms Legendre.P2.Ledger.Level.sound
 #print axioms Legendre.P2.Ledger.p2_slab28
@@ -264,6 +263,70 @@ import Legendre.P2.Tree.RationalPrice
 #print axioms Legendre.P2.Ledger.p2_slab45
 #print axioms Legendre.P2.Ledger.p2_slab46
 #print axioms Legendre.P2.Ledger.p2_slabs
+#print axioms Legendre.P2.Ledger.SquareRadius.certificate_N
+#print axioms Legendre.P2.Ledger.SquareRadius.certificate_cost
+#print axioms Legendre.P2.Ledger.phi510510
+#print axioms Legendre.P2.Ledger.wheel_510510
+#print axioms Legendre.P2.Ledger.Level.soundCentered
+#print axioms Legendre.P2.Ledger.wheel510510Block0
+#print axioms Legendre.P2.Ledger.wheel510510Block1
+#print axioms Legendre.P2.Ledger.wheel510510Block2
+#print axioms Legendre.P2.Ledger.wheel510510Block3
+#print axioms Legendre.P2.Ledger.wheel510510Block4
+#print axioms Legendre.P2.Ledger.wheel510510Block5
+#print axioms Legendre.P2.Ledger.wheel510510Block6
+#print axioms Legendre.P2.Ledger.wheel510510Block7
+#print axioms Legendre.P2.Ledger.wheel510510Block8
+#print axioms Legendre.P2.Ledger.wheel510510Block9
+#print axioms Legendre.P2.Ledger.wheel510510Block10
+#print axioms Legendre.P2.Ledger.wheel510510Block11
+#print axioms Legendre.P2.Ledger.wheel510510Block12
+#print axioms Legendre.P2.Ledger.wheel510510Block13
+#print axioms Legendre.P2.Ledger.wheel510510Block14
+#print axioms Legendre.P2.Ledger.wheel510510Block15
+#print axioms Legendre.P2.Ledger.valid206
+#print axioms Legendre.P2.Ledger.mass206
+#print axioms Legendre.P2.Ledger.valid257
+#print axioms Legendre.P2.Ledger.mass257
+#print axioms Legendre.P2.Ledger.valid307
+#print axioms Legendre.P2.Ledger.mass307
+#print axioms Legendre.P2.Ledger.valid385
+#print axioms Legendre.P2.Ledger.mass385
+#print axioms Legendre.P2.Ledger.valid389
+#print axioms Legendre.P2.Ledger.mass389
+#print axioms Legendre.P2.Ledger.valid421
+#print axioms Legendre.P2.Ledger.mass421
+#print axioms Legendre.P2.Ledger.admissible47
+#print axioms Legendre.P2.Ledger.margin47
+#print axioms Legendre.P2.Ledger.p2_slab47
+#print axioms Legendre.P2.Ledger.admissible48
+#print axioms Legendre.P2.Ledger.margin48
+#print axioms Legendre.P2.Ledger.p2_slab48
+#print axioms Legendre.P2.Ledger.admissible49
+#print axioms Legendre.P2.Ledger.margin49
+#print axioms Legendre.P2.Ledger.p2_slab49
+#print axioms Legendre.P2.Ledger.admissible50
+#print axioms Legendre.P2.Ledger.margin50
+#print axioms Legendre.P2.Ledger.p2_slab50
+#print axioms Legendre.P2.Ledger.admissible51
+#print axioms Legendre.P2.Ledger.margin51
+#print axioms Legendre.P2.Ledger.p2_slab51
+#print axioms Legendre.P2.Ledger.admissible52
+#print axioms Legendre.P2.Ledger.margin52
+#print axioms Legendre.P2.Ledger.p2_slab52
+#print axioms Legendre.P2.Ledger.admissible53
+#print axioms Legendre.P2.Ledger.margin53
+#print axioms Legendre.P2.Ledger.p2_slab53
+#print axioms Legendre.P2.Ledger.admissible54
+#print axioms Legendre.P2.Ledger.margin54
+#print axioms Legendre.P2.Ledger.p2_slab54
+#print axioms Legendre.P2.Ledger.admissible55
+#print axioms Legendre.P2.Ledger.margin55
+#print axioms Legendre.P2.Ledger.p2_slab55
+#print axioms Legendre.P2.Ledger.admissible56
+#print axioms Legendre.P2.Ledger.margin56
+#print axioms Legendre.P2.Ledger.p2_slab56
+#print axioms Legendre.P2.Ledger.p2_slabs_extended
 #print axioms Legendre.P2.Greaves.outer_charge
 #print axioms Legendre.EulerSieve.family_euler
 #print axioms Legendre.EulerSieve.aggregate_profile_euler
