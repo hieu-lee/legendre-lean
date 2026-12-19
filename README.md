@@ -240,13 +240,23 @@ results about windows yet.
   (`Legendre.P2.Capacity.valid52998`). Applied to the ledger identity over S
   translates, it bounds the root and marked counts from below
   (`Legendre.P2.Ledger.root_lower`, `marked_lower`). It bounds the charges of
-  an outer prime from above, either directly (`outer_upper`) or through one
-  Selberg square whose remainder is bounded by its pair masses and whose
-  underpaid marked primes are priced by capacity upper bounds
-  (`outer_square_upper`). The bad-square penalties on an interval inside a
+  an outer prime q from above through one Selberg square whose remainder is
+  bounded by its pair masses and whose underpaid marked primes are priced by
+  capacity upper bounds (`outer_square_upper`). For any t between z and the cut
+  m(q) the marks in [t, m(q)) fold into the unmarked count, since at most one of
+  them has a q-rough cofactor and it costs less than C_q
+  (`Legendre.P2.Greaves.charge_le_trunc`). Capacity prices then bound the
+  truncated charges (`outer_trunc_upper`). At t = z a period check for a wheel
+  modulus M with primes below z bounds them by C_q·S·(φ(M)·(H/q + 1) + osc)/M
+  (`outer_wheel`, `wcount_interval_le`). The bad-square penalties on an interval inside a
   square window cost at most w(p)·(H/p² + 1) for each prime p < T, plus W·B/T²
   for all larger primes together, since each quotient m/p² then comes from one
-  prime only (`Legendre.P2.Greaves.Params.penalty_sum_le_split`).
+  prime only (`Legendre.P2.Greaves.Params.penalty_sum_le_split`). For the
+  sums over outer primes, Σ_{y < q ≤ x} 1/q lies within E₂(y) + 1/y below and
+  −log(1 − E(y) − 1/y) above log log x − log log y for y ≥ 2^16, under the
+  `SchoenfeldPsi` hypothesis that the pinned RH proof discharges
+  (`Legendre.P2.Ledger.recip_lower`, `recip_upper`). Below 2^16 the sums are
+  kernel-computable block by block (`recip_block`).
 
 ### Stronger counts and exclusions at larger indices
 

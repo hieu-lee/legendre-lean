@@ -13,8 +13,7 @@ sifted counts. The capacity sieve (`Legendre.P2.Capacity.sieve_lower`,
 * the root count, free of the primes below Z, from below (`root_lower`);
 * the count on the quotients by a marked prime p, from below
   (`marked_lower`);
-* the charges of an outer prime q, from above, through `sum_charge`
-  (`outer_upper`), or through one Selberg square on the squarefree d < R with
+* the charges of an outer prime q, from above, through one Selberg square on the squarefree d < R with
   primes below c ≤ m(q), whose remainder is bounded by its pair masses and whose
   underpaid marked primes are priced by the capacity sieve (`outer_square_upper`).
 -/
@@ -51,32 +50,6 @@ theorem marked_lower {top : ℕ} {v : Array SieveEntry} (hv : SieveValid top v) 
     priced S (b - a) p (v[k]!).lo ≤
       ∑ s ∈ range S, ((Legendre.Rough.sift (primesBelow Z) ((a + s) / p) ((b + s) / p)).card : ℝ) :=
   sieve_lower hv (primesBelow Z) (below_top hZ) hab hp hS hk hcap
-
-/-- **Outer charges.** For an outer prime q ≥ z of an admissible ledger, with a
-checkpoint at top ≤ m(q) for the unmarked count (level k, 2^k·q ≤ 32H) and a
-checkpoint at top' ≤ q for the counts with a marked prime p (level kp p,
-2^{kp p}·q·p ≤ 32H), the charges of q summed over the translates are at most
-C_q·(S·H/q)·hi_k + Σ_{z ≤ p < m(q)} w(p)·(S·H/(q·p))·hi'_{kp p}. -/
-theorem outer_upper (P : Params) (h : P.Admissible) {q : ℕ} (hq : q.Prime)
-    {top top' : ℕ} {v v' : Array SieveEntry} (hv : SieveValid top v) (hv' : SieveValid top' v')
-    (htop : (top : ℝ) ≤ P.cut q) (htop' : top' ≤ q) {a b S k : ℕ} (kp : ℕ → ℕ)
-    (hab : a < b) (hS : b - a ≤ 4 * S) (hk : k < 85) (hcap : 2 ^ k * q ≤ 32 * (b - a))
-    (hkp : ∀ p ∈ primesIn P.z (P.cut q), kp p < 85 ∧ 2 ^ kp p * (q * p) ≤ 32 * (b - a)) :
-    ∑ s ∈ range S, ∑ r ∈ Ioc ((a + s) / q) ((b + s) / q), P.charge r q ≤
-      P.C q * priced S (b - a) q (v[k]!).hi +
-        ∑ p ∈ primesIn P.z (P.cut q), P.w p * priced S (b - a) (q * p) (v'[kp p]!).hi := by
-  simp only [sum_charge P (_ + _) (_ + _) q, sum_add_distrib, ← mul_sum]
-  rw [sum_comm]
-  refine add_le_add (mul_le_mul_of_nonneg_left
-    (sieve_upper hv _ (above_top htop) hab hq.pos hS hk hcap) (P.C_nonneg q)) ?_
-  refine sum_le_sum fun p hp => ?_
-  rw [← mul_sum]
-  obtain ⟨hpr, hzp, -⟩ := mem_primesIn.mp hp
-  obtain ⟨hk', hcap'⟩ := hkp p hp
-  exact mul_le_mul_of_nonneg_left
-    (sieve_upper hv' _ (above_top (by exact_mod_cast htop')) hab (Nat.mul_pos hq.pos hpr.pos) hS
-      hk' hcap')
-    (P.w_nonneg h hzp)
 
 /-- **Outer charges by a Selberg square.** For an outer prime q ∈ [z, y), the
 support D of the squarefree d < R (R > 1) with primes below c ≤ m(q), and
