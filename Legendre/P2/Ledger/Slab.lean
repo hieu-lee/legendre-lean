@@ -3,8 +3,10 @@ import Legendre.P2.Ledger.SquarePrice
 import Legendre.P2.Ledger.Assembly
 import Legendre.P2.Ledger.Mertens
 import Legendre.P2.Ledger.Outer
+import Legendre.P2.Ledger.Wheel510510
 import Legendre.P2.Greaves.Bad
 import Legendre.P2.Interval.Expr
+import Legendre.P2.Primes.IntervalMertens
 
 /-! # A fixed-parameter slab of the Greaves ledger
 
@@ -18,6 +20,7 @@ The rational balance is therefore a lower bound per translate.
 open Finset
 namespace Legendre.P2.Ledger
 open Legendre.ExplicitMertens Legendre.P2.Capacity Legendre.P2.Interval Legendre.P2.Greaves
+open Legendre.P2.Primes (IntegratedPsiBound)
 noncomputable section
 
 /-! ## Prime reciprocal sums
@@ -93,6 +96,57 @@ theorem mass_upper (hS : SchoenfeldPsi) {a b : ℕ} (hab : a ≤ b) {r : ℚ}
     refine (recip_upper hS (of_decide_eq_true ha) hab).trans ?_
     simpa only [analyticMass, Expr.denote, Rat.cast_natCast, Rat.cast_ofNat, Rat.cast_one, err]
       using (Expr.closedLT 32 7 (analyticMass a b) (.lit r) hr).le
+
+private def endpointError (a : ℕ) : Expr :=
+  let x : Expr := .lit a
+  let l : Expr := .log x
+  .div (.add (.div (.mul l l) (.mul (.lit 8) (.pi 7))) (.lit (31/100)))
+    (.mul (.sqrt x) l)
+
+private def intervalMass (a b : ℕ) : Expr :=
+  .add (.sub (.log (.log (.lit b))) (.log (.log (.lit a))))
+    (.add (endpointError a) (endpointError b))
+
+private def intervalMassCheck (a b : ℕ) (r : ℚ) : Bool :=
+  if 2^25 ≤ a then strict (intervalMass a b) (.lit r)
+  else massCheck a b r
+
+private theorem endpointConstant : (0.31 : ℝ) = 31 / 100 := by norm_num
+
+private theorem interval_mass_upper (hS : SchoenfeldPsi) (hR : IntegratedPsiBound) {a b : ℕ} (hab : a ≤ b) {r : ℚ}
+    (h : intervalMassCheck a b r = true) :
+    ∑ p ∈ primesBetween a b, 1 / (p : ℝ) ≤ r := by
+  unfold intervalMassCheck at h
+  split at h
+  · refine (Legendre.P2.Primes.IntervalMertens.recip_upper hS hR ‹2^25 ≤ a› hab).trans ?_
+    simpa only [intervalMass, endpointError, Expr.denote, Rat.cast_natCast, Rat.cast_ofNat,
+      Rat.cast_div, pow_two, Legendre.P2.Primes.IntervalMertens.B, endpointConstant]
+      using (Expr.closedLT 32 7 (intervalMass a b) (.lit r) h).le
+  · exact mass_upper hS hab h
+
+private def analyticLower (a b : ℕ) : Expr :=
+  let x : Expr := .lit a
+  let s := Expr.sqrt x
+  let l := Expr.log x
+  let main := Expr.sub (.log (.log (.lit b))) (.log l)
+  if 2^25 ≤ a then
+    .sub (.sub main (.add (endpointError a) (endpointError b))) (.div (.lit 3) (.mul s l))
+  else
+    let e := Expr.div (.add (.mul (.lit 3) l) (.lit 6)) (.mul (.mul (.lit 8) (.pi 7)) s)
+    .sub (.sub main (.add e (.div (.lit 48) (.mul (.lit 11) s)))) (.div (.lit 1) x)
+
+private theorem analytic_lower (hS : SchoenfeldPsi) (hR : IntegratedPsiBound)
+    {a b : ℕ} (ha : 65536 ≤ a) (hab : a ≤ b) {r : ℚ}
+    (h : strict (.lit r) (analyticLower a b) = true) :
+    (r : ℝ) ≤ ∑ p ∈ primesBetween a b, 1 / (p : ℝ) := by
+  have hh := (Expr.closedLT 32 7 (.lit r) (analyticLower a b) h).le
+  unfold analyticLower at hh
+  split at hh
+  · refine le_trans ?_ (Legendre.P2.Primes.IntervalMertens.recip_lower hS hR ‹2^25 ≤ a› hab)
+    simpa only [endpointError, Expr.denote, Rat.cast_natCast, Rat.cast_ofNat, Rat.cast_div,
+      pow_two, Legendre.P2.Primes.IntervalMertens.B, endpointConstant] using hh
+  · refine le_trans ?_ (recip_lower hS ha hab)
+    simpa only [Expr.denote, Rat.cast_natCast, Rat.cast_ofNat, Rat.cast_one, err₂, err] using hh
 
 private theorem linear_weight {P : Params} (h : P.Admissible)
     {d u t : ℚ} (hd : Real.log P.D = d) (hu : P.U = u) (hu' : 5 ≤ 9 * (P.U - 1/3))
@@ -174,13 +228,17 @@ Prices are per translate, before division by the outer prime. -/
 def Cell.fits (c : Cell) (z H : ℕ) : Bool :=
   match c.method with
   | .capacity k => decide (k < 85 ∧ 2 ^ k * c.stop ≤ 32 * H)
-  | .square64 => decide (65 ≤ z)
+  | .square r => decide (r.data.1 + 1 ≤ z)
+  | .wheel510510 => decide (18 ≤ z)
   | _ => true
 
-def Cell.check (c : Cell) (d u : ℚ) (a z H : ℕ) : Bool :=
+private def Cell.geometry (c : Cell) (d u : ℚ) (a z H : ℕ) : Bool :=
   decide (a ≤ c.stop ∧ 1/5 ≤ c.t ∧ c.t ≤ u) &&
     strict (.lit (c.t * d)) (.log (.lit (a+1 : ℕ))) &&
-    c.fits z H && massCheck a c.stop c.mass
+    c.fits z H
+
+def Cell.check (c : Cell) (d u : ℚ) (a z H : ℕ) : Bool :=
+  c.geometry d u a z H && massCheck a c.stop c.mass
 
 def charges (P : Params) (A H S q : ℕ) :=
   ∑ s ∈ range S, ∑ r ∈ Ioc ((A+s)/q) ((A+H+s)/q), P.charge r q
@@ -205,11 +263,26 @@ private theorem byWheel {P : Params} (h : P.Admissible) {q b : ℕ} (hq : q.Prim
       have := P.C_nonneg q
       gcongr
 
+private theorem factors6 : ∀ r ∈ Nat.primeFactors 6, r < 14 := by decide +kernel
 private theorem factors30 : ∀ r ∈ Nat.primeFactors 30, r < 14 := by decide +kernel
+private theorem factors210 : ∀ r ∈ Nat.primeFactors 210, r < 14 := by decide +kernel
+private theorem factors2310 : ∀ r ∈ Nat.primeFactors 2310, r < 14 := by decide +kernel
 private theorem factors30030 : ∀ r ∈ Nat.primeFactors 30030, r < 14 := by decide +kernel
+private theorem period6 : devTree 6 (Nat.totient 6) (-4) 2 3 0 6 0 =
+    some (Nat.totient 6) := by decide +kernel
 private theorem period30 : devTree 30 (Nat.totient 30) (-28) 20 8 0 30 0 =
     some (Nat.totient 30) := by decide +kernel
+private theorem period210 : devTree 210 (Nat.totient 210) (-318) 270 8 0 210 0 =
+    some (Nat.totient 210) := by decide +kernel
+private theorem period2310 : devTree 2310 (Nat.totient 2310) (-5820) 5340 8 0 2310 0 =
+    some (Nat.totient 2310) := by decide +kernel
+private theorem phi2310 : Nat.totient 2310 = 480 := by
+  calc
+    _ = (11 - 1) * Nat.totient 210 := Nat.totient_mul_of_prime_of_not_dvd
+      (p := 11) (n := 210) (by decide) (by decide)
+    _ = _ := by decide +kernel
 private theorem phi30030 : Nat.totient 30030 = 5760 := by decide +kernel
+private theorem factors510510 : ∀ r ∈ Nat.primeFactors 510510, r < 18 := by decide +kernel
 
 theorem Cell.price_upper (c : Cell) {P : Params} (h : P.Admissible)
     {z : ℕ} (hz : P.z = z) (hz' : 14 ≤ z) {v : Array SieveEntry} (hv : SieveValid z v)
@@ -219,23 +292,45 @@ theorem Cell.price_upper (c : Cell) {P : Params} (h : P.Admissible)
   have h14 : ∀ r : ℕ, r < 14 → (r : ℝ) < P.z := fun r hr => by
     rw [hz]; exact_mod_cast hr.trans_le hz'
   cases hm : c.method with
+  | wheel6 =>
+    simp only [price, hm, Rat.cast_div, Rat.cast_add, Rat.cast_mul, Rat.cast_natCast, Rat.cast_ofNat]
+    exact_mod_cast byWheel h hq hzq hqy hqb (by decide : 0 < 6)
+      (fun r hr => h14 r (factors6 r hr)) period6
+      (by decide : Nat.totient 6 = 2) (y := 8) (by decide) A H S
   | wheel30 =>
     simp only [price, hm, Rat.cast_div, Rat.cast_add, Rat.cast_mul, Rat.cast_natCast, Rat.cast_ofNat]
     exact_mod_cast byWheel h hq hzq hqy hqb (by decide : 0 < 30)
       (fun r hr => h14 r (factors30 r hr)) period30
       (by decide : Nat.totient 30 = 8) (y := 56) (by decide) A H S
+  | wheel210 =>
+    simp only [price, hm, Rat.cast_div, Rat.cast_add, Rat.cast_mul, Rat.cast_natCast, Rat.cast_ofNat]
+    exact_mod_cast byWheel h hq hzq hqy hqb (by decide : 0 < 210)
+      (fun r hr => h14 r (factors210 r hr)) period210
+      (by decide : Nat.totient 210 = 48) (y := 636) (by decide) A H S
+  | wheel2310 =>
+    simp only [price, hm, Rat.cast_div, Rat.cast_add, Rat.cast_mul, Rat.cast_natCast, Rat.cast_ofNat]
+    exact_mod_cast byWheel h hq hzq hqy hqb (by decide : 0 < 2310)
+      (fun r hr => h14 r (factors2310 r hr)) period2310
+      phi2310 (y := 11640) (by decide) A H S
   | wheel30030 =>
     simp only [price, hm, Rat.cast_div, Rat.cast_add, Rat.cast_mul, Rat.cast_natCast, Rat.cast_ofNat]
     exact_mod_cast byWheel h hq hzq hqy hqb (by decide : 0 < 30030)
       (fun r hr => h14 r (factors30030 r hr)) wheel_30030 phi30030 (y := 213060) (by decide) A H S
-  | square64 =>
+  | wheel510510 =>
     simp only [fits, hm, decide_eq_true_eq] at hf
-    have hr : (square64.N : ℝ) + 1 ≤ P.z := by
-      rw [hz]
-      change ((64 : ℕ) : ℝ) + 1 ≤ z
+    have h18 : ∀ r : ℕ, r < 18 → (r : ℝ) < P.z := fun r hr => by
+      rw [hz]; exact_mod_cast hr.trans_le hf
+    simp only [price, hm, Rat.cast_div, Rat.cast_add, Rat.cast_mul, Rat.cast_natCast, Rat.cast_ofNat]
+    exact_mod_cast byWheel h hq hzq hqy hqb (by decide : 0 < 510510)
+      (fun r hr => h18 r (factors510510 r hr)) wheel_510510 phi510510 (y := 5553120) (by decide) A H S
+  | square r =>
+    simp only [fits, hm, decide_eq_true_eq] at hf
+    have hr : (r.certificate.N : ℝ) + 1 ≤ P.z := by
+      rw [hz, SquareRadius.certificate_N]
       exact_mod_cast hf
     rw [price, hm]
-    exact square64.bound h hr hq hzq hqy hqb hH hS A
+    simpa only [charges, SquareRadius.certificate_cost, price] using
+      r.certificate.bound h hr hq hzq hqy hqb hH hS A
   | capacity k =>
     simp only [fits, hm, decide_eq_true_eq] at hf
     have hempty : primesIn P.z P.z = ∅ := by
@@ -250,9 +345,90 @@ theorem Cell.price_upper (c : Cell) {P : Params} (h : P.Admissible)
     simp only [price, hm, Rat.cast_div, Rat.cast_mul, Rat.cast_natCast]
     exact e.trans_eq (by unfold priced; norm_num [sieveScale]; ring)
 
-def rowsCheck (d u : ℚ) (z H last : ℕ) : ℕ → List Cell → Bool
-  | a, [] => decide (last ≤ a)
-  | a, c :: cs => c.check d u a z H && rowsCheck d u z H last c.stop cs
+def rowsCheck (d u : ℚ) (z H last a : ℕ) (cs : List Cell) : Bool :=
+  match cs with
+  | [] => decide (last ≤ a)
+  | c :: cs => c.check d u a z H && rowsCheck d u z H last c.stop cs
+
+private noncomputable def reciprocal (a b : ℕ) : ℝ :=
+  ∑ q ∈ primesBetween a b, 1 / (q : ℝ)
+
+private theorem reciprocal_add {a b last : ℕ} (hab : a ≤ b) (hb : b ≤ last) :
+    reciprocal a b + reciprocal b last = reciprocal a last := by
+  have hl : (primesBetween a last).filter (· ≤ b) = primesBetween a b := by
+    ext p
+    constructor
+    · intro hp
+      obtain ⟨hp, hpb⟩ := mem_filter.mp hp
+      obtain ⟨hp, hap, _⟩ := between_iff.mp hp
+      exact between_iff.mpr ⟨hp, hap, hpb⟩
+    · intro hp
+      obtain ⟨hp, hap, hpb⟩ := between_iff.mp hp
+      exact mem_filter.mpr ⟨between_iff.mpr ⟨hp, hap, hpb.trans hb⟩, hpb⟩
+  have hr : (primesBetween a last).filter (¬ · ≤ b) = primesBetween b last := by
+    ext p
+    constructor
+    · intro hp
+      obtain ⟨hp, hpb⟩ := mem_filter.mp hp
+      obtain ⟨hp, _, hpl⟩ := between_iff.mp hp
+      exact between_iff.mpr ⟨hp, lt_of_not_ge hpb, hpl⟩
+    · intro hp
+      obtain ⟨hp, hbp, hpl⟩ := between_iff.mp hp
+      exact mem_filter.mpr ⟨between_iff.mpr ⟨hp, hab.trans_lt hbp, hpl⟩, not_le.mpr hbp⟩
+  unfold reciprocal
+  rw [← hl, ← hr, sum_filter_add_sum_filter_not]
+
+private theorem Cell.price_nonneg (c : Cell) (H : ℕ) (v : Array SieveEntry) :
+    0 ≤ (c.price H v : ℝ) := by
+  cases hm : c.method with
+  | capacity k => simp only [price, hm]; positivity
+  | wheel6 => simp only [price, hm]; positivity
+  | wheel30 => simp only [price, hm]; positivity
+  | wheel210 => simp only [price, hm]; positivity
+  | wheel2310 => simp only [price, hm]; positivity
+  | wheel30030 => simp only [price, hm]; positivity
+  | wheel510510 => simp only [price, hm]; positivity
+  | square r =>
+    cases r <;> simp [price, hm, SquareRadius.data] <;> positivity
+
+private theorem Cell.height_nonneg (c : Cell) {u : ℚ} (ht : c.t ≤ u) (H : ℕ)
+    (v : Array SieveEntry) : 0 ≤ (c.height u H v : ℝ) := by
+  have ht' : (c.t : ℝ) ≤ u := by exact_mod_cast ht
+  rw [Cell.height, Rat.cast_mul, Rat.cast_sub]
+  exact mul_nonneg (sub_nonneg.mpr ht') (c.price_nonneg H v)
+
+private theorem cell_upper (c : Cell) {P : Params} (h : P.Admissible)
+    {z : ℕ} (hz : P.z = z) (hz' : 14 ≤ z) {v : Array SieveEntry} (hv : SieveValid z v)
+    {d u : ℚ} (hd : Real.log P.D = d) (hu : P.U = u) (hu' : 5 ≤ 9 * (P.U - 1/3))
+    {H S : ℕ} (hH : 0 < H) (hS : H ≤ 4*S) (A a : ℕ)
+    (ht : 1/5 ≤ c.t) (htu : c.t ≤ u)
+    (hl : strict (.lit (c.t * d)) (.log (.lit (a+1 : ℕ))) = true) (hf : c.fits z H = true)
+    (Q : Finset ℕ) (hQ : ∀ q ∈ Q, q.Prime ∧ P.z ≤ q ∧ (q : ℝ) < P.y ∧ a < q) :
+    ∑ q ∈ Q with q ≤ c.stop, charges P A H S q ≤
+      S * (c.height u H v : ℝ) * reciprocal a c.stop := by
+  let K := (S : ℝ) * (c.height u H v : ℝ)
+  have hK : 0 ≤ K := mul_nonneg (by positivity) (c.height_nonneg htu H v)
+  calc
+    _ ≤ ∑ q ∈ Q with q ≤ c.stop, K * (1 / (q : ℝ)) := by
+      refine sum_le_sum fun q hq => ?_
+      obtain ⟨hq, hqb⟩ := mem_filter.mp hq
+      obtain ⟨hp, hzq, hqy, haq⟩ := hQ q hq
+      refine (c.price_upper h hz hz' hv hp hzq hqy hqb hH hS hf A).trans ?_
+      have hw := linear_weight h hd hu hu' ht htu (Nat.succ_pos a) haq hl
+      have hC : P.C q ≤ (u : ℝ) - c.t := by
+        unfold Params.C Params.W; rw [hu]; linarith
+      have hprice := c.price_nonneg H v
+      unfold K Cell.height
+      push_cast
+      calc
+        _ ≤ ((u : ℝ) - c.t) * S * (c.price H v : ℝ) * (1 / (q : ℝ)) := by gcongr
+        _ = _ := by ring
+    _ = K * ∑ q ∈ Q with q ≤ c.stop, 1 / (q : ℝ) := (mul_sum ..).symm
+    _ ≤ _ := by
+      refine mul_le_mul_of_nonneg_left (sum_le_sum_of_subset_of_nonneg ?_ (fun _ _ _ => by positivity)) hK
+      intro q hq
+      obtain ⟨hq, hqb⟩ := mem_filter.mp hq
+      exact between_iff.mpr ⟨(hQ q hq).1, (hQ q hq).2.2.2, hqb⟩
 
 /-- A row may overrun y. Only the prime reciprocal sum is extended to the
 whole cell; the charge bound is used solely where its hypotheses hold. -/
@@ -272,48 +448,153 @@ theorem rows_upper (hs : SchoenfeldPsi) {P : Params} (h : P.Admissible)
       omega
     simp [hempty, rowCost]
   | cons c cs ih =>
-    simp only [rowsCheck, Bool.and_eq_true, Cell.check, decide_eq_true_eq] at hc
+    simp only [rowsCheck, Bool.and_eq_true, Cell.check, Cell.geometry, decide_eq_true_eq] at hc
     obtain ⟨⟨⟨⟨⟨hab, ht, htu⟩, hl⟩, hf⟩, hr⟩, hcs⟩ := hc
     rw [← sum_filter_add_sum_filter_not Q (· ≤ c.stop)]
     simp only [rowCost, List.map_cons, List.sum_cons, Rat.cast_add, mul_add]
     refine add_le_add ?_ (ih hcs _ fun q hq => ?_)
-    · have ht' : (c.t : ℝ) ≤ u := by exact_mod_cast htu
-      have hprice : 0 ≤ (c.price H v : ℝ) := by
-        unfold Cell.price; split <;> positivity
-      let K := ((u : ℝ) - c.t) * S * (c.price H v : ℝ)
-      have hK : 0 ≤ K := mul_nonneg (mul_nonneg (sub_nonneg.mpr ht') (by positivity)) hprice
-      calc
-        _ ≤ ∑ q ∈ Q with q ≤ c.stop, K * (1 / (q : ℝ)) := by
-          refine sum_le_sum fun q hq => ?_
-          obtain ⟨hq, hqb⟩ := mem_filter.mp hq
-          obtain ⟨hp, hzq, hqy, haq⟩ := hQ q hq
-          refine (c.price_upper h hz hz' hv hp hzq hqy hqb hH hS hf A).trans ?_
-          have hw := linear_weight h hd hu hu' ht htu (Nat.succ_pos a) haq hl
-          have hC : P.C q ≤ (u : ℝ) - c.t := by
-            unfold Params.C Params.W; rw [hu]; linarith
-          unfold K
-          gcongr
-        _ = K * ∑ q ∈ Q with q ≤ c.stop, 1 / (q : ℝ) := (mul_sum ..).symm
-        _ ≤ K * (c.mass : ℝ) := by
-          refine mul_le_mul_of_nonneg_left (le_trans ?_ (mass_upper hs hab hr)) hK
-          refine sum_le_sum_of_subset_of_nonneg (fun q hq => ?_) (fun _ _ _ => by positivity)
-          obtain ⟨hq, hqb⟩ := mem_filter.mp hq
-          exact between_iff.mpr ⟨(hQ q hq).1, (hQ q hq).2.2.2, hqb⟩
-        _ = _ := by unfold Cell.cost K; push_cast; ring
+    · refine (cell_upper c h hz hz' hv hd hu hu' hH hS A a ht htu hl hf Q hQ).trans ?_
+      unfold Cell.cost reciprocal
+      push_cast
+      rw [← mul_assoc]
+      exact mul_le_mul_of_nonneg_left (mass_upper hs hab hr)
+        (mul_nonneg (by positivity) (c.height_nonneg htu H v))
     · obtain ⟨hq, hqb⟩ := mem_filter.mp hq
       obtain ⟨hp, hzq, hqy, _⟩ := hQ q hq
       exact ⟨hp, hzq, hqy, lt_of_not_ge hqb⟩
 
+def centeredRowsCheck (d u : ℚ) (z H last : ℕ) (v : Array SieveEntry) (a : ℕ)
+    (cs : List Cell) (prev : ℚ := 0) : Bool :=
+  match cs with
+  | [] => decide (last ≤ a)
+  | c :: cs =>
+    let k := c.height u H v
+    c.geometry d u a z H && decide (c.stop ≤ last) &&
+    (if 65536 ≤ a then
+      (if prev ≤ k then intervalMassCheck a last c.mass
+       else strict (.lit c.mass) (analyticLower a last)) &&
+      centeredRowsCheck d u z H last v c.stop cs k
+    else massCheck a c.stop c.mass && centeredRowsCheck d u z H last v c.stop cs 0)
+
+private theorem centeredRows_upper (hs : SchoenfeldPsi) (hR : IntegratedPsiBound)
+    {P : Params} (h : P.Admissible)
+    {z : ℕ} (hz : P.z = z) (hz' : 14 ≤ z) {v : Array SieveEntry} (hv : SieveValid z v)
+    {d u : ℚ} (hd : Real.log P.D = d) (hu : P.U = u) (hu' : 5 ≤ 9 * (P.U - 1/3))
+    {H S last : ℕ} (hH : 0 < H) (hS : H ≤ 4*S) (hy : P.y ≤ last) (A : ℕ)
+    {a : ℕ} {cs : List Cell} {prev : ℚ} (hc : centeredRowsCheck d u z H last v a cs prev = true)
+    (Q : Finset ℕ) (hQ : ∀ q ∈ Q, q.Prime ∧ P.z ≤ q ∧ (q : ℝ) < P.y ∧ a < q) :
+    ∑ q ∈ Q, charges P A H S q ≤ S *
+      ((centeredCost u H v a cs prev : ℝ) + if 65536 ≤ a then (prev : ℝ) * reciprocal a last else 0) := by
+  induction cs generalizing a Q prev with
+  | nil =>
+    have hlast : last ≤ a := of_decide_eq_true hc
+    have hempty : Q = ∅ := eq_empty_iff_forall_notMem.mpr fun q hq => by
+      obtain ⟨_, _, hqy, haq⟩ := hQ q hq
+      have : q < last := by exact_mod_cast hqy.trans_le hy
+      omega
+    have hz : primesBetween a last = ∅ := eq_empty_iff_forall_notMem.mpr fun q hq => by
+      obtain ⟨_, hqa, hql⟩ := between_iff.mp hq
+      omega
+    simp [hempty, reciprocal, hz, centeredCost]
+  | cons c cs ih =>
+    simp only [centeredRowsCheck, Bool.and_eq_true, Cell.geometry, decide_eq_true_eq] at hc
+    obtain ⟨⟨⟨⟨⟨hab, ht, htu⟩, hl⟩, hf⟩, hbl⟩, hm⟩ := hc
+    have htail (q) (hq : q ∈ Q.filter (¬ · ≤ c.stop)) :
+        q.Prime ∧ P.z ≤ q ∧ (q : ℝ) < P.y ∧ c.stop < q := by
+      obtain ⟨hq, hqb⟩ := mem_filter.mp hq
+      obtain ⟨hp, hzq, hqy, _⟩ := hQ q hq
+      exact ⟨hp, hzq, hqy, lt_of_not_ge hqb⟩
+    have hcell := cell_upper c h hz hz' hv hd hu hu' hH hS A a ht htu hl hf Q hQ
+    have hkn := c.height_nonneg htu H v
+    let k := c.height u H v
+    change 0 ≤ (k : ℝ) at hkn
+    change _ ≤ (S : ℝ) * (k : ℝ) * reciprocal a c.stop at hcell
+    rw [← sum_filter_add_sum_filter_not Q (· ≤ c.stop)]
+    by_cases ha : 65536 ≤ a
+    · simp only [ite_eq_left ha, Bool.and_eq_true] at hm
+      obtain ⟨hm, hr⟩ := hm
+      have hsuf : (0 : ℝ) ≤ S := by positivity
+      have hp : ((k : ℝ) - prev) * reciprocal a last ≤ ((k : ℝ) - prev) * (c.mass : ℝ) := by
+        split at hm
+        · rename_i hk
+          change prev ≤ k at hk
+          exact mul_le_mul_of_nonneg_left
+            (interval_mass_upper hs hR (hab.trans hbl) hm)
+            (sub_nonneg.mpr (by exact_mod_cast hk))
+        · rename_i hk
+          change ¬ prev ≤ k at hk
+          exact mul_le_mul_of_nonpos_left (analytic_lower hs hR ha (hab.trans hbl) hm)
+            (sub_nonpos.mpr (by exact_mod_cast (lt_of_not_ge hk).le))
+      have hnext := ih hr _ htail
+      simp only [ite_eq_left (ha.trans hab)] at hnext
+      have hadd := reciprocal_add hab hbl
+      simp only [centeredCost, ite_eq_left ha, Rat.cast_add, Rat.cast_mul, Rat.cast_sub]
+      change _ ≤ (S : ℝ) * (((k : ℝ) - prev) * c.mass +
+        centeredCost u H v c.stop cs k + prev * reciprocal a last)
+      calc
+        _ ≤ (S : ℝ) * (k : ℝ) * reciprocal a c.stop + S *
+            (centeredCost u H v c.stop cs k + (k : ℝ) * reciprocal c.stop last) :=
+          add_le_add hcell hnext
+        _ = (S : ℝ) * (((k : ℝ) - prev) * reciprocal a last +
+            centeredCost u H v c.stop cs k + prev * reciprocal a last) := by
+          rw [← hadd]
+          ring
+        _ ≤ _ := mul_le_mul_of_nonneg_left (add_le_add (add_le_add hp le_rfl) le_rfl) hsuf
+    · simp only [ite_eq_right ha, Bool.and_eq_true] at hm
+      obtain ⟨hm, hr⟩ := hm
+      have hnext := ih hr _ htail
+      have hzero : (if 65536 ≤ c.stop then (0 : ℝ) * reciprocal c.stop last else 0) = 0 := by
+        split <;> simp
+      simp only [Rat.cast_zero, hzero, add_zero] at hnext
+      simp only [centeredCost, ite_eq_right ha, Cell.cost, Rat.cast_add, Rat.cast_mul, add_zero, mul_add]
+      refine add_le_add (hcell.trans ?_) hnext
+      rw [← mul_assoc]
+      exact mul_le_mul_of_nonneg_left (mass_upper hs hab hm) (mul_nonneg (by positivity) hkn)
+
 /-! ## Square penalties and the final balance -/
 
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+private theorem square_tail {T : ℕ} (Q : Finset ℕ)
+    (hQ : ∀ p ∈ Q, p.Prime ∧ 1023 < p ∧ p ≤ T) :
+    ∑ p ∈ Q, 1 / (p : ℝ)^2 ≤ 1 / 7250 := by
+  have hsmall : Q.filter (· ≤ 65536) ⊆ primesBetween 1023 65536 := by
+    intro p hp
+    obtain ⟨hp, ht⟩ := mem_filter.mp hp
+    exact between_iff.mpr ⟨(hQ p hp).1, (hQ p hp).2.1, ht⟩
+  have hlarge : Q.filter (¬ · ≤ 65536) ⊆ Ioc 65536 T := by
+    intro p hp
+    obtain ⟨hp, ht⟩ := mem_filter.mp hp
+    exact mem_Ioc.mpr ⟨lt_of_not_ge ht, (hQ p hp).2.2⟩
+  have hc : blockMass 1023 65536 2 + 1 / 65536 ≤ (1 / 7250 : ℚ) := by decide +kernel
+  have hc' : (blockMass 1023 65536 2 : ℝ) + 1 / 65536 ≤ 1 / 7250 := by
+    have hh := (Rat.cast_le (K := ℝ)).mpr hc
+    simpa only [Rat.cast_add, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat] using hh
+  rw [← sum_filter_add_sum_filter_not Q (· ≤ 65536)]
+  refine (add_le_add ((sum_le_sum_of_subset_of_nonneg hsmall fun _ _ _ => by positivity).trans
+    (blockMass_upper (by decide) 2)) ?_).trans hc'
+  calc
+    _ ≤ ∑ p ∈ Q with ¬ p ≤ 65536, 1 / ((p : ℝ) * (p - 1)) := by
+      refine sum_le_sum fun p hp => ?_
+      have hp' : (1 : ℝ) < p := by
+        exact_mod_cast (hQ p (mem_filter.mp hp).1).1.one_lt
+      exact one_div_le_one_div_of_le (by have := sub_pos.mpr hp'; positivity) (by nlinarith)
+    _ ≤ ∑ p ∈ Ioc 65536 T, 1 / ((p : ℝ) * (p - 1)) := by
+      refine sum_le_sum_of_subset_of_nonneg hlarge fun p hp _ => ?_
+      have hp' : (1 : ℝ) < p := by
+        exact_mod_cast (show 1 < p from lt_trans (by decide) (mem_Ioc.mp hp).1)
+      have := sub_pos.mpr hp'
+      positivity
+    _ ≤ _ := by simpa using tail_le 65536 T (by decide)
+
 /-- Use half the maximal penalty on primes below 1024. Above that,
-sum a telescoping majorant over all integers. Count the floor errors
+use a prime block and then sum a telescoping majorant. Count the floor errors
 separately with the wheel, so T need not fit the finite prime table. -/
 private theorem square_mass {P : Params} (h : P.Admissible)
     {z : ℕ} (hz : P.z = z) (hd : 14 ≤ (P.U + P.V) * Real.log P.D)
     {T : ℕ} (Q : Finset ℕ) (hQ : ∀ p ∈ Q, p.Prime ∧ P.z ≤ p ∧ p < T) :
     ∑ p ∈ Q, P.w p * (1 / (p : ℝ)^2) ≤
-      P.W * ((blockMass (z-1) 1023 2 : ℝ) / 2 + 1 / 1023) := by
+      P.W * ((blockMass (z-1) 1023 2 : ℝ) / 2 + 1 / 7250) := by
   have hw := (P.W_pos h).le
   rw [← sum_filter_add_sum_filter_not Q (· ≤ 1023), mul_add]
   refine add_le_add ?_ ?_
@@ -343,24 +624,15 @@ private theorem square_mass {P : Params} (h : P.Admissible)
         refine mul_le_mul_of_nonneg_left (le_trans ?_ (blockMass_upper (by decide) 2)) (by positivity)
         exact sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
       _ = _ := by ring
-  · have hsub : Q.filter (¬ · ≤ 1023) ⊆ Ioc 1023 T := by
+  · have htail : ∀ p ∈ Q.filter (¬ · ≤ 1023), p.Prime ∧ 1023 < p ∧ p ≤ T := by
       intro p hp
       obtain ⟨hp, hgt⟩ := mem_filter.mp hp
-      exact mem_Ioc.mpr ⟨lt_of_not_ge hgt, (hQ p hp).2.2.le⟩
+      exact ⟨(hQ p hp).1, lt_of_not_ge hgt, (hQ p hp).2.2.le⟩
     calc
-      _ ≤ ∑ p ∈ Q with ¬ p ≤ 1023, P.W * (1 / ((p : ℝ) * (p - 1))) := by
-        refine sum_le_sum fun p hp => mul_le_mul (P.w_le_W p) ?_ (by positivity) hw
-        have hp' : (1 : ℝ) < p := by exact_mod_cast (hQ p (mem_filter.mp hp).1).1.one_lt
-        exact one_div_le_one_div_of_le (by have := sub_pos.mpr hp'; positivity) (by nlinarith)
-      _ = P.W * ∑ p ∈ Q with ¬ p ≤ 1023, 1 / ((p : ℝ) * (p - 1)) := (mul_sum ..).symm
-      _ ≤ _ := by
-        refine mul_le_mul_of_nonneg_left (le_trans (b := ∑ p ∈ Ioc 1023 T, 1 / ((p : ℝ) * (p - 1))) ?_ ?_) hw
-        · refine sum_le_sum_of_subset_of_nonneg hsub (fun p hp _ => ?_)
-          have hp' : (1 : ℝ) < p := by
-            exact_mod_cast (show 1 < p from lt_trans (by decide) (mem_Ioc.mp hp).1)
-          have := sub_pos.mpr hp'
-          positivity
-        · simpa using tail_le 1023 T (by decide)
+      _ ≤ ∑ p ∈ Q with ¬ p ≤ 1023, P.W * (1 / (p : ℝ)^2) :=
+        sum_le_sum fun p _ => mul_le_mul_of_nonneg_right (P.w_le_W p) (by positivity)
+      _ = P.W * ∑ p ∈ Q with ¬ p ≤ 1023, 1 / (p : ℝ)^2 := (mul_sum ..).symm
+      _ ≤ _ := mul_le_mul_of_nonneg_left (square_tail _ htail) hw
 
 theorem squares_upper {P : Params} (h : P.Admissible)
     {z : ℕ} (hz : P.z = z) (hz' : 14 ≤ z) {n N H S T : ℕ}
@@ -408,7 +680,7 @@ theorem squares_upper {P : Params} (h : P.Admissible)
       _ = H * (∑ p ∈ Q, P.w p * (1 / (p : ℝ)^2)) + ∑ p ∈ Q, P.w p := by
         rw [mul_sum, ← sum_add_distrib]
         exact sum_congr rfl fun _ _ => by ring
-      _ ≤ H * (P.W * ((blockMass (z-1) 1023 2 : ℝ) / 2 + 1 / 1023)) +
+      _ ≤ H * (P.W * ((blockMass (z-1) 1023 2 : ℝ) / 2 + 1 / 7250)) +
           P.W * ((5760 * (T : ℝ) + 207300) / 30030) := by
         refine add_le_add (mul_le_mul_of_nonneg_left hm (by positivity)) ?_
         refine (sum_le_sum (s := Q) fun p _ => P.w_le_W p).trans ?_
@@ -420,6 +692,38 @@ theorem squares_upper {P : Params} (h : P.Admissible)
 
 /-- A fixed parameter set and a checked row cover every translated window
 that fits in the stated range. The root uses Z and the outer prices use z. -/
+private theorem slab_sound_of_upper {P : Params} (h : P.Admissible)
+    {z Z : ℕ} (hz : P.z = z) (hZ : P.Z = Z) (hz' : 14 ≤ z)
+    {V : Array SieveEntry} (hV : SieveValid Z V)
+    {d u w : ℚ} (hd : Real.log P.D = d) (hu : P.U = u) (hw : P.W = w)
+    (hu' : 5 ≤ 9 * (P.U - 1/3))
+    {H S T N k : ℕ} (hH : 0 < H) (hS : H ≤ 4*S)
+    (hT : 0 < T) (hscale : 14 ≤ (P.U + P.V) * Real.log P.D) (hk : k < 85) (hcap : 2^k ≤ 32*H)
+    (hend : (((N+1)^2 : ℕ) : ℝ) ≤ P.D ^ P.g)
+    {small : ℚ} (hsmall : blockMass (z-1) 1023 2 = small)
+    {ms : List Mark} (hm : marksCheck ms z Z H d u w = true)
+    {n : ℕ} (hn : n ≤ N) (hwin : n^2 + H + S ≤ (n+1)^2)
+    {debit : ℚ} (ho : ∑ q ∈ primesIn P.Z P.y, charges P (n^2) H S q ≤ S * (debit : ℝ))
+    (hpos : 0 < w * (H * (V[k]!).lo / (sieveScale : ℚ)) + credit ms H u w V -
+      debit - w * squareCost small T H N) :
+    ∃ m : ℕ, n^2 < m ∧ m < (n+1)^2 ∧ ArithmeticFunction.cardFactors m ≤ 2 := by
+  have hr := root_lower hV hZ.le (Nat.lt_add_of_pos_right hH : n^2 < n^2 + H)
+    (S := S) (by simpa using hS) hk (by simpa using hcap)
+  rw [Nat.add_sub_cancel_left] at hr
+  have hmarks := marks_lower h hz hZ hV hd hu hw hu' hH hS (n^2) hm
+  refine p2_of_ledger P h le_rfl hwin (le_trans (Nat.cast_le.mpr
+    (hwin.trans (by gcongr : (n+1)^2 ≤ (N+1)^2))) hend)
+    (mul_le_mul_of_nonneg_left hr (P.W_pos h).le) hmarks
+    ho (squares_upper h hz hz' hsmall hn hwin hT hscale) ?_
+  have hb : (0 : ℝ) < (((w * (H * (V[k]!).lo / (sieveScale : ℚ)) + credit ms H u w V -
+      debit - w * squareCost small T H N) : ℚ) : ℝ) := by exact_mod_cast hpos
+  push_cast at hb
+  have hSp : (0 : ℝ) < S := by exact_mod_cast (by omega : 0 < S)
+  rw [hw]
+  unfold priced
+  convert mul_pos hSp hb using 1
+  ring
+
 theorem slab_sound (hs : SchoenfeldPsi) {P : Params} (h : P.Admissible)
     {z Z : ℕ} (hz : P.z = z) (hZ : P.Z = Z) (hz' : 14 ≤ z)
     {v V : Array SieveEntry} (hv : SieveValid z v) (hV : SieveValid Z V)
@@ -434,10 +738,6 @@ theorem slab_sound (hs : SchoenfeldPsi) {P : Params} (h : P.Admissible)
     (hpos : 0 < balance u w small H T N k v V ms cs)
     {n : ℕ} (hn : n ≤ N) (hwin : n^2 + H + S ≤ (n+1)^2) :
     ∃ m : ℕ, n^2 < m ∧ m < (n+1)^2 ∧ ArithmeticFunction.cardFactors m ≤ 2 := by
-  have hr := root_lower hV hZ.le (Nat.lt_add_of_pos_right hH : n^2 < n^2 + H)
-    (S := S) (by simpa using hS) hk (by simpa using hcap)
-  rw [Nat.add_sub_cancel_left] at hr
-  have hmarks := marks_lower h hz hZ hV hd hu hw hu' hH hS (n^2) hm
   have ho := rows_upper hs h hz hz' hv hd hu hu' hH hS hy (n^2) hc
     (primesIn P.Z P.y) (fun q hq => by
       obtain ⟨hp, hzq, hqy⟩ := mem_primesIn.mp hq
@@ -445,18 +745,8 @@ theorem slab_sound (hs : SchoenfeldPsi) {P : Params} (h : P.Admissible)
       rw [hZ, Nat.cast_le] at hzq
       have := hp.pos
       omega)
-  refine p2_of_ledger P h le_rfl hwin (le_trans (Nat.cast_le.mpr
-    (hwin.trans (by gcongr : (n+1)^2 ≤ (N+1)^2))) hend)
-    (mul_le_mul_of_nonneg_left hr (P.W_pos h).le) hmarks
-    ho (squares_upper h hz hz' hsmall hn hwin hT hscale) ?_
-  have hb : (0 : ℝ) < balance u w small H T N k v V ms cs := by exact_mod_cast hpos
-  unfold balance at hb
-  push_cast at hb
-  have hSp : (0 : ℝ) < S := by exact_mod_cast (by omega : 0 < S)
-  rw [hw]
-  unfold priced
-  convert mul_pos hSp hb using 1
-  ring
+  exact slab_sound_of_upper h hz hZ hz' hV hd hu hw hu' hH hS hT hscale hk hcap hend
+    hsmall hm hn hwin ho hpos
 
 /-- All geometry fixed by one choice of logarithmic level and two cutoffs.
 Check the endpoints on the log scale to avoid exponentiating large rationals. -/
@@ -535,6 +825,33 @@ theorem sound (hs : SchoenfeldPsi) {c : Level} (h : c.Valid)
   refine slab_sound hs h.adm rfl rfl h.hz hv hV (d := c.d) (u := 99/100) (w := 197/200)
     (Real.log_exp _) (by norm_num [params]) (by norm_num [params, Params.W]) (by norm_num [params])
     hH hS h.top hT h.scale hk hcap h.degree hsmall hm hc hpos hhi ?_
+  nlinarith
+
+theorem soundCentered (hs : SchoenfeldPsi) (hR : IntegratedPsiBound) {c : Level} (h : c.Valid)
+    {v V : Array SieveEntry} (hv : SieveValid c.z v) (hV : SieveValid c.Z V)
+    {H S T k lo : ℕ} {small : ℚ} {ms : List Mark} {cs : List Cell}
+    (hsmall : blockMass (c.z-1) 1023 2 = small)
+    (geom : 0 < H ∧ H ≤ 4*S ∧ 0 < T ∧ k < 85 ∧ 2^k ≤ 32*H ∧ H + S ≤ 2*lo+1)
+    (hm : marksCheck ms c.z c.Z H c.d (99/100) (197/200) = true)
+    (hc : centeredRowsCheck c.d (99/100) c.z H c.last v (c.Z-1) cs = true)
+    (hpos : 0 < balance (99/100) (197/200) small H T c.N k v V ms cs (some (c.Z-1)))
+    {n : ℕ} (hlo : lo ≤ n) (hhi : n ≤ c.N) :
+    ∃ m : ℕ, n^2 < m ∧ m < (n+1)^2 ∧ ArithmeticFunction.cardFactors m ≤ 2 := by
+  obtain ⟨hH, hS, hT, hk, hcap, hwin⟩ := geom
+  have hd : Real.log c.params.D = c.d := Real.log_exp _
+  have hu : c.params.U = ((99/100 : ℚ) : ℝ) := by norm_num [params]
+  have hu' : 5 ≤ 9 * (c.params.U - 1/3) := by norm_num [params]
+  have ho := centeredRows_upper hs hR h.adm rfl h.hz hv hd hu hu' hH hS h.top (n^2) hc
+    (primesIn c.params.Z c.params.y) (fun q hq => by
+      obtain ⟨hp, hzq, hqy⟩ := mem_primesIn.mp hq
+      have hZ : c.Z ≤ q := by
+        exact_mod_cast (show (c.Z : ℝ) ≤ (q : ℝ) from hzq)
+      exact ⟨hp, h.adm.z_le_Z.trans hzq, hqy, by have := hp.pos; omega⟩)
+  have hr : (if 65536 ≤ c.Z - 1 then (0 : ℝ) * reciprocal (c.Z - 1) c.last else 0) = 0 := by
+    split <;> simp
+  simp only [Rat.cast_zero, hr, add_zero] at ho
+  refine slab_sound_of_upper h.adm rfl rfl h.hz hV hd hu (by norm_num [params, Params.W])
+    hu' hH hS hT h.scale hk hcap h.degree hsmall hm hhi ?_ ho hpos
   nlinarith
 
 end Level
