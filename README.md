@@ -220,7 +220,12 @@ results about windows yet.
   support to primes below z costs at most G(R/p)/(p − 1) of the Gram sum per
   prime p ≥ z (`Legendre.P2.Selberg.gram_restricted`), and the full sum
   satisfies log R + 1.332 − 12·R^(−1/3) ≤ G(R) ≤ log R + 1.48
-  (`Legendre.P2.Selberg.gram_bounds`, ported).
+  (`Legendre.P2.Selberg.gram_bounds`, ported). The weight at a marked prime
+  p satisfies 1 + λ_p ≥ 1 − p/(p − 1) · G(R/p, z)/G(R, z)
+  (`Legendre.P2.Selberg.one_add_weight_prime`). The pair mass that the moment
+  bound produces is at most a quadratic form over the divisors s of a
+  modulus P in the masses of the squarefree u < R/s coprime to P
+  (`Legendre.P2.Selberg.pairMass_le_classes`).
 
 ### Stronger counts and exclusions at larger indices
 

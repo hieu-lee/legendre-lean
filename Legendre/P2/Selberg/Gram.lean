@@ -7,10 +7,13 @@ import Legendre.P2.Gram.FullGram
 The Selberg square of the outer primes lives on the squarefree d < R whose
 primes lie below z (`support R z`). Its Gram sum G(R, z) = Σ 1/φ(d) loses
 against the full sum G(R) = G(R, R) only the d with a prime factor p ≥ z;
-writing d = p·e with e < R/p bounds the loss by G(R/p)/(p − 1) for each such
-prime (`gram_restricted`). The full sum satisfies
+writing d = p·e with e < R/p bounds the mass of the multiples of p by
+G(R/p, z)/(p − 1) (`gram_multiples`), so the loss is at most G(R/p)/(p − 1) for
+each such prime (`gram_restricted`). The full sum satisfies
 log R + 1.332 − 12·R^{−1/3} ≤ G(R) ≤ log R + 1.48 (`gram_bounds`, from the
-ported `Legendre.P2.Gram.full_gram`).
+ported `Legendre.P2.Gram.full_gram`). The same mass bounds the Selberg weight
+at a prime: 1 − p/(p − 1) · G(R/p, z)/G(R, z) ≤ 1 + λ_p ≤ 1
+(`one_add_weight_prime`), which prices the marked primes of the outer squares.
 -/
 
 open Finset
@@ -44,45 +47,57 @@ theorem support_closed {R z : ℝ} : ∀ k ∈ support R z, ∀ d, d ∣ k → d
 theorem support_primes {R z : ℝ} : ∀ k ∈ support R z, ∀ r ∈ k.primeFactors, (r : ℝ) < z :=
   fun _ hk => (mem_support.mp hk).2.2
 
-/-- The multiples of a prime p in the full support are p times the members of
-the full support below R/p that p does not divide. -/
-private theorem gram_multiples {R : ℝ} {p : ℕ} (hp : p.Prime) :
-    ∑ d ∈ support R R with p ∣ d, 1 / (d.totient : ℝ) ≤
-      gram (support (R / p) (R / p)) / (p - 1 : ℝ) := by
+/-- Lowering the cut shrinks the support. -/
+theorem support_mono {R z z' : ℝ} (h : z ≤ z') : support R z ⊆ support R z' := fun d hd => by
+  obtain ⟨hR, hsq, hz⟩ := mem_support.mp hd
+  exact mem_support.mpr ⟨hR, hsq, fun p hp => lt_of_lt_of_le (hz p hp) h⟩
+
+/-- A cut at or above R restricts nothing. -/
+theorem support_cut {R z : ℝ} (h : R ≤ z) : support R z = support R R := by
+  refine subset_antisymm (fun d hd => ?_) (support_mono h)
+  obtain ⟨hR, hsq, -⟩ := mem_support.mp hd
+  refine mem_support.mpr ⟨hR, hsq, fun p hp => lt_of_le_of_lt ?_ hR⟩
+  exact_mod_cast Nat.le_of_dvd (Nat.pos_of_ne_zero hsq.ne_zero) (Nat.dvd_of_mem_primeFactors hp)
+
+/-- Every support lies in the unrestricted one. -/
+theorem support_subset (R z : ℝ) : support R z ⊆ support R R :=
+  (support_mono (le_max_left z R)).trans (support_cut (le_max_right z R)).subset
+
+/-- The multiples of a prime p in the support are p times the members of the
+support below R/p that p does not divide, so their Gram mass is at most
+G(R/p, z)/(p − 1). -/
+theorem gram_multiples {R z : ℝ} {p : ℕ} (hp : p.Prime) :
+    ∑ d ∈ support R z with p ∣ d, 1 / (d.totient : ℝ) ≤
+      gram (support (R / p) z) / (p - 1 : ℝ) := by
   have hp0 : (0 : ℝ) < p := by exact_mod_cast hp.pos
   have hp1 : (0 : ℝ) < (p : ℝ) - 1 := by
     have := hp.two_le; rw [sub_pos]; exact_mod_cast (by omega : 1 < p)
   unfold gram
   rw [sum_div]
   -- reindex d = p·e
-  have himage : (support R R).filter (p ∣ ·) ⊆ ((support (R / p) (R / p)).filter (¬ p ∣ ·)).image
+  have himage : (support R z).filter (p ∣ ·) ⊆ ((support (R / p) z).filter (¬ p ∣ ·)).image
       (p * ·) := by
     intro d hd
     obtain ⟨hdm, e, rfl⟩ := mem_filter.mp hd
-    obtain ⟨hR, hsq, -⟩ := mem_support.mp hdm
+    obtain ⟨hR, hsq, hz⟩ := mem_support.mp hdm
     have hcop : Nat.Coprime p e := Nat.coprime_of_squarefree_mul hsq
     have hpe : ¬ p ∣ e := fun h => hp.one_lt.ne'
       (Nat.Coprime.eq_one_of_dvd hcop h)
     refine mem_image.mpr ⟨e, mem_filter.mpr ⟨mem_support.mpr ⟨?_, Squarefree.of_mul_right hsq,
-      fun r hr => ?_⟩, hpe⟩, rfl⟩
-    · rw [lt_div_iff₀ hp0]; push_cast at hR; linarith
-    · have he0 : e ≠ 0 := (Squarefree.of_mul_right hsq).ne_zero
-      have hr' : (r : ℝ) ≤ e := by
-        exact_mod_cast Nat.le_of_dvd (Nat.pos_of_ne_zero he0) (Nat.dvd_of_mem_primeFactors hr)
-      have : (e : ℝ) < R / p := by rw [lt_div_iff₀ hp0]; push_cast at hR; linarith
-      linarith
-  calc ∑ d ∈ support R R with p ∣ d, 1 / (d.totient : ℝ)
-      ≤ ∑ d ∈ ((support (R / p) (R / p)).filter (¬ p ∣ ·)).image (p * ·),
+      fun r hr => hz r (Nat.primeFactors_mono (Nat.dvd_mul_left e p) hsq.ne_zero hr)⟩, hpe⟩, rfl⟩
+    rw [lt_div_iff₀ hp0]; push_cast at hR; linarith
+  calc ∑ d ∈ support R z with p ∣ d, 1 / (d.totient : ℝ)
+      ≤ ∑ d ∈ ((support (R / p) z).filter (¬ p ∣ ·)).image (p * ·),
           1 / (d.totient : ℝ) := sum_le_sum_of_subset_of_nonneg himage fun _ _ _ => by positivity
-    _ = ∑ e ∈ (support (R / p) (R / p)).filter (¬ p ∣ ·), 1 / ((p * e).totient : ℝ) :=
+    _ = ∑ e ∈ (support (R / p) z).filter (¬ p ∣ ·), 1 / ((p * e).totient : ℝ) :=
         sum_image fun x _ y _ h => Nat.eq_of_mul_eq_mul_left hp.pos h
-    _ = ∑ e ∈ (support (R / p) (R / p)).filter (¬ p ∣ ·), 1 / (e.totient : ℝ) / (p - 1 : ℝ) := by
+    _ = ∑ e ∈ (support (R / p) z).filter (¬ p ∣ ·), 1 / (e.totient : ℝ) / (p - 1 : ℝ) := by
         refine sum_congr rfl fun e he => ?_
         have hpe := (mem_filter.mp he).2
         rw [Nat.totient_mul ((Nat.Prime.coprime_iff_not_dvd hp).mpr hpe), Nat.totient_prime hp]
         push_cast [hp.one_le]
         rw [div_div, mul_comm]
-    _ ≤ ∑ e ∈ support (R / p) (R / p), 1 / (e.totient : ℝ) / (p - 1 : ℝ) :=
+    _ ≤ ∑ e ∈ support (R / p) z, 1 / (e.totient : ℝ) / (p - 1 : ℝ) :=
         sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ => by positivity
 
 /-- **Restricted Gram sum.** Removing the d with a prime factor p ≥ z from the
@@ -90,11 +105,7 @@ squarefree d < R costs at most G(R/p)/(p − 1) per prime p in [z, R). -/
 theorem gram_restricted (R z : ℝ) :
     gram (support R R) - ∑ p ∈ Legendre.P2.Greaves.primesIn z R,
         gram (support (R / p) (R / p)) / (p - 1 : ℝ) ≤ gram (support R z) := by
-  have hsub : support R z ⊆ support R R := by
-    intro d hd
-    obtain ⟨hR, hsq, -⟩ := mem_support.mp hd
-    refine mem_support.mpr ⟨hR, hsq, fun p hp => lt_of_le_of_lt ?_ hR⟩
-    exact_mod_cast Nat.le_of_dvd (Nat.pos_of_ne_zero hsq.ne_zero) (Nat.dvd_of_mem_primeFactors hp)
+  have hsub := support_subset R z
   have hsplit : gram (support R R) = gram (support R z) +
       ∑ d ∈ support R R \ support R z, 1 / (d.totient : ℝ) := by
     unfold gram
@@ -129,7 +140,11 @@ theorem gram_restricted (R z : ℝ) :
   have hmult : ∑ p ∈ Legendre.P2.Greaves.primesIn z R, ∑ d ∈ support R R with p ∣ d,
       1 / (d.totient : ℝ) ≤ ∑ p ∈ Legendre.P2.Greaves.primesIn z R,
         gram (support (R / p) (R / p)) / (p - 1 : ℝ) :=
-    sum_le_sum fun p hp => gram_multiples (Legendre.P2.Greaves.mem_primesIn.mp hp).1
+    sum_le_sum fun p hp => by
+      obtain ⟨hp, -, hpR⟩ := Legendre.P2.Greaves.mem_primesIn.mp hp
+      have hp1 : (1 : ℝ) ≤ p := by exact_mod_cast hp.one_le
+      rw [← support_cut (div_le_self (by linarith) hp1)]
+      exact gram_multiples hp
   linarith
 
 /-- The support agrees with the ported `Legendre.P2.Gram.gramSupport`. -/
@@ -153,5 +168,22 @@ theorem gram_bounds (R : ℝ) (h : 1 ≤ R) :
     simp only [one_div]
   rw [e]
   exact Legendre.P2.Gram.full_gram R h
+
+/-- **Marked primes.** On the squarefree d < R with primes below z, the
+weight at a prime p satisfies 1 − p/(p − 1) · G(R/p, z)/G(R, z) ≤ 1 + λ_p ≤ 1. -/
+theorem one_add_weight_prime {R z : ℝ} (hR : 1 < R) {p : ℕ} (hp : p.Prime) :
+    1 - (p : ℝ) / (p - 1) * (gram (support (R / p) z) / gram (support R z)) ≤
+        1 + weight (support R z) p ∧ 1 + weight (support R z) p ≤ 1 := by
+  have hG := gram_pos _ (support_one_mem (z := z) hR)
+  have hpG : 0 ≤ (p : ℝ) / gram (support R z) := by positivity
+  have hS : 0 ≤ ∑ k ∈ support R z with p ∣ k, 1 / (k.totient : ℝ) :=
+    sum_nonneg fun _ _ => by positivity
+  have hle := mul_le_mul_of_nonneg_left (gram_multiples (R := R) (z := z) hp) hpG
+  rw [weight_prime _ support_squarefree hp]
+  constructor
+  · have e : (p : ℝ) / (p - 1) * (gram (support (R / p) z) / gram (support R z)) =
+        (p : ℝ) / gram (support R z) * (gram (support (R / p) z) / (p - 1 : ℝ)) := by ring
+    rw [e]; linarith
+  · linarith [mul_nonneg hpG hS]
 
 end Legendre.P2.Selberg
