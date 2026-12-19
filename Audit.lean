@@ -176,6 +176,7 @@ import Legendre.P2.Shifts
 #print axioms Legendre.P2.Selberg.moment
 #print axioms Legendre.P2.Selberg.outer_square_moment
 #print axioms Legendre.P2.Selberg.gram_restricted
+#print axioms Legendre.P2.Selberg.gram_bounds
 #print axioms Legendre.P2.Greaves.outer_charge
 #print axioms Legendre.EulerSieve.family_euler
 #print axioms Legendre.EulerSieve.aggregate_profile_euler

@@ -218,7 +218,9 @@ results about windows yet.
   Möbius signs cancelling at the primes shared by two support elements
   (`Legendre.P2.Selberg.moment`, `outer_square_moment`). Restricting that
   support to primes below z costs at most G(R/p)/(p − 1) of the Gram sum per
-  prime p ≥ z (`Legendre.P2.Selberg.gram_restricted`).
+  prime p ≥ z (`Legendre.P2.Selberg.gram_restricted`), and the full sum
+  satisfies log R + 1.332 − 12·R^(−1/3) ≤ G(R) ≤ log R + 1.48
+  (`Legendre.P2.Selberg.gram_bounds`, ported).
 
 ### Stronger counts and exclusions at larger indices
 
