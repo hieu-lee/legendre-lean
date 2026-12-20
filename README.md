@@ -16,8 +16,9 @@ sh verify.sh
 
 The cache command is optional and saves recompiling dependencies. The first
 build may require network access to fetch Lean and Mathlib. `verify.sh` and
-the proof gate run Lake through `scripts/lake.sh`, which lets only one Lean
-build run at a time on the machine; use it for other builds as well, for
+the proof gate run Lake through `scripts/lake.sh`, which limits concurrent
+Lean builds by build slots and free memory (see the script); use it for
+other builds as well, for
 example `scripts/lake.sh build Legendre.P2.Ledger.Wheel`. In a new linked
 worktree, run `scripts/worktree-init.sh` first to reuse the main checkout's
 dependencies and build results.
