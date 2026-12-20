@@ -59,6 +59,13 @@ modules (`Ray*Data*.lean`, `Ray*Header.lean`) are written by
 formulas adapted from the same upstream commit; no upstream code is copied
 into those files. The Lean kernel rechecks every receipt.
 
+`Legendre/P2/Moment` is original to this repository. It formalizes the signed
+moment method of `PHASE8.md` and `phase8_moment.py` from the same upstream
+commit, which `Moment/Wheel.lean` cites. The generators
+`scripts/generate-p2-moment-{euler,prefix,wheel}.py` follow the formulas in
+`phase8_moment.py`, but no upstream code is copied into the Lean files. The
+Lean kernel rechecks every generated table.
+
 Twelve modules in `Legendre/P2/Fourier` are adapted from the same upstream
 commit, and each names its sources in a header comment (paths under
 `lean/LegendreP2/`): `Series` (`Proofs/G20/SmoothSeries.lean`), `BoxFrequency`
