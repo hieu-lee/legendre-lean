@@ -52,3 +52,9 @@ skeleton. Here the same prices bound the summed sifted count over S translates
 `shiftRemainder` bounds. `Sieve.lean` includes `prefix_sound` from upstream `Checker.lean`,
 and its `sieve_lower`/`sieve_upper` bound a sifted count for any prime set
 below (respectively containing all primes below) the checkpoint. No other upstream `H23` file is ported, nor any skeleton file.
+
+`Legendre/P2/Smooth` is original to this repository. Its generated receipt
+modules (`Ray*Data*.lean`, `Ray*Header.lean`) are written by
+`scripts/smooth5570.py`, whose numerical replay imports the S8/S9 price
+formulas adapted from the same upstream commit; no upstream code is copied
+into those files. The Lean kernel rechecks every receipt.
