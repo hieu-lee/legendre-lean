@@ -19,6 +19,7 @@ import Legendre.P2.Ledger.Mertens
 import Legendre.P2.Primes.IntervalMertens
 import Legendre.P2.Ledger.Outer
 import Legendre.P2.Ledger.SlabsExtended
+import Legendre.P2.Final.Assembly
 import Legendre.P2.Shifts
 import Legendre.P2.Tree.Basic
 import Legendre.P2.Tree.Euler
@@ -327,6 +328,8 @@ import Legendre.P2.Tree.RationalPrice
 #print axioms Legendre.P2.Ledger.margin56
 #print axioms Legendre.P2.Ledger.p2_slab56
 #print axioms Legendre.P2.Ledger.p2_slabs_extended
+#print axioms Legendre.P2.Final.P2Range.join
+#print axioms Legendre.P2.Final.p2_of_ranges
 #print axioms Legendre.P2.Greaves.outer_charge
 #print axioms Legendre.EulerSieve.family_euler
 #print axioms Legendre.EulerSieve.aggregate_profile_euler
