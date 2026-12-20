@@ -21,7 +21,12 @@ Lean builds by build slots and free memory (see the script); use it for
 other builds as well, for
 example `scripts/lake.sh build Legendre.P2.Ledger.Wheel`. In a new linked
 worktree, run `scripts/worktree-init.sh` first to reuse the main checkout's
-dependencies and build results.
+dependencies. `scripts/lake.sh` shares one Lake artifact cache across every
+checkout on the machine, and `scripts/fetch-ci-cache.sh` (which
+`worktree-init.sh` runs) loads the build that CI publishes for `master` as
+the `legendre-cache` artifact, so modules already built anywhere are restored
+instead of compiled. Lake does not recheck restored modules; the scheduled CI
+run rebuilds every Legendre module from scratch.
 
 ## What to read first
 
@@ -91,6 +96,8 @@ latest successful `master` run into
 ```sh
 run=$(gh run list --repo hieu-lee/legendre-lean --workflow proof-gate.yml \
   --branch master --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+# Builds through scripts/lake.sh leave read-only hard links here; replace them.
+rm -rf .lake/packages/GRH/grh-compact/.lake/build .lake/packages/SchoenfeldRH/.lake/build
 gh run download "$run" --repo hieu-lee/legendre-lean --name rh-deps --dir .lake/packages
 ```
 
@@ -102,10 +109,11 @@ git config core.hooksPath .githooks
 
 The hook tests the exact clean checked-out commit with
 `scripts/proof-gate.sh --fast`. That builds and audits every module, except
-that it skips the RH layer (`AuditRH` and its imports) when that layer is not
-already built locally, so a push takes minutes. A push that changes only
-Markdown files since it left `origin/master`, or whose commit content
-already passed `scripts/proof-gate.sh` in this checkout, skips the build.
+that it skips the RH layer (`AuditRH` and its imports) when that layer is
+neither built locally nor in the Lake artifact cache, so a push takes
+minutes. A push that changes only Markdown files since it left
+`origin/master`, or whose commit content already passed
+`scripts/proof-gate.sh` in this checkout, skips the build.
 The GitHub **Kernel proof gate** workflow runs the full check, RH layer
 included, for pull requests to `master`. A feature branch must exist
 remotely for GitHub to run CI; the local hook checks before upload, while

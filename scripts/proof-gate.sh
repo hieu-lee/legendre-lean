@@ -8,7 +8,8 @@
 # Usage: proof-gate.sh [--fast]
 #   (default)  both gate targets: proofGate and rhGate. CI and verify.sh run this.
 #   --fast     the pre-push hook. Always runs proofGate. Runs rhGate only if
-#              its build is already up to date locally, because every module
+#              it is built locally or in the Lake artifact cache (see
+#              scripts/fetch-ci-cache.sh), because every module
 #              that imports the RH dependencies loads all of Mathlib and takes
 #              tens of minutes on a small machine. The required CI check runs
 #              the full gate on every pull request, so nothing is skipped
@@ -28,22 +29,35 @@ log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
 targets="proofGate rhGate"
 if [ "$fast" = 1 ]; then
-  # A read-only check of Lake's cache, so it does not wait for the build lock
-  # (LEGENDRE_LAKE_LOCKED skips it) but still gets the dependency guard.
-  if LEGENDRE_LAKE_LOCKED=1 scripts/lake.sh build --no-build rhGate >/dev/null 2>&1; then
-    printf '%s\n' "Proof gate: the RH layer is up to date locally and is checked too."
+  # Compiles nothing: it succeeds when the RH layer is up to date here or can
+  # be restored from the Lake artifact cache (see scripts/lake.sh), which
+  # writes this checkout's .lake/build. So it skips the machine-wide build
+  # pool (LEGENDRE_LAKE_LOCKED) but holds this checkout's build lock, which
+  # every scripts/lake.sh build here takes.
+  mkdir -p .lake
+  if (
+    if ! flock -n 6; then
+      printf '%s\n' "Proof gate: waiting for another build in this checkout" >&2
+      flock 6
+    fi
+    LEGENDRE_LAKE_LOCKED=1 scripts/lake.sh build --no-build rhGate >/dev/null 2>&1
+  ) 6>.lake/lake.sh.lock; then
+    printf '%s\n' "Proof gate: the RH layer is built or cached locally and is checked too."
   else
     targets="proofGate"
-    printf '%s\n' "Proof gate: the RH layer (AuditRH and its imports) is not built locally;" \
+    printf '%s\n' "Proof gate: the RH layer (AuditRH and its imports) is not built or cached locally;" \
       "skipping it here. The Kernel proof gate in CI builds and audits it." \
-      "Run scripts/proof-gate.sh without --fast to build it locally."
+      "Run scripts/fetch-ci-cache.sh to load CI's build of master, or" \
+      "scripts/proof-gate.sh without --fast to build it locally."
   fi
 fi
 # The content being checked, taken before the build so that later edits are
 # not counted as checked.
 tree="$(scripts/content-tree.sh)"
+# LEGENDRE_LAKE_OUTPUTS names a file for Lake's input-to-output mappings of
+# every module the gate covers; CI stages them to publish its build.
 # shellcheck disable=SC2086
-scripts/lake.sh build $targets 2>&1 | tee "$log"
+scripts/lake.sh build $targets ${LEGENDRE_LAKE_OUTPUTS:+-o "$LEGENDRE_LAKE_OUTPUTS"} 2>&1 | tee "$log"
 # Keep in sync with the module roots in `rhNames` (lakefile.lean).
 deps='(Lib|New|SchoenfeldRH|PrimeNumberTheoremAnd)\.[^ ]+|SchoenfeldRH|Main|Statements|Challenge|Solution'
 # Alternation, not a bracket expression, so the multibyte icons match in any locale.
