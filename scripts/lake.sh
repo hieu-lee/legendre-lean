@@ -7,12 +7,13 @@
 # side by side; Lake does not lock its outputs, so each checkout still builds
 # one at a time. Each takes one of LEGENDRE_LAKE_SLOTS slots (default: one
 # per 2.5 GB of memory beyond the first 2 GB, at least one), runs with one
-# Lean thread, and starts only
-# while LEGENDRE_LAKE_MIN_FREE_MB of memory (default 2500) is available or no
-# other build runs. A start keeps the queue closed for up to
-# LEGENDRE_LAKE_SETTLE seconds (default 20) while its build loads its imports,
-# so the next memory check sees that footprint. The check happens only at
-# start; a build that grows later is not stopped.
+# Lean thread, and starts only while LEGENDRE_LAKE_MIN_FREE_MB of memory
+# (default 4000) is available or no other build runs. The check happens only
+# at start and a build that grows later is not stopped, so the threshold
+# leaves room for both builds to grow: with 2500, two 2 GB builds on an 8 GB
+# machine swapped and each ran at a fifth of its speed. A start keeps the
+# queue closed for up to LEGENDRE_LAKE_SETTLE seconds (default 20) while its
+# build loads its imports, so the next memory check sees that footprint.
 # Heavy builds run alone with two Lean threads: the default targets and the
 # gates (proofGate, rhGate, Audit, AuditRH, Legendre, a whole package), the
 # RH layer (modules whose imports reach the pinned RH dependencies, each
@@ -208,7 +209,7 @@ take_slot() {
 }
 # Wait until enough memory is free, unless no other build is running.
 wait_for_memory() {
-  local mb="${LEGENDRE_LAKE_MIN_FREE_MB:-2500}" said=0
+  local mb="${LEGENDRE_LAKE_MIN_FREE_MB:-4000}" said=0
   while [ "$(awk '/^MemAvailable:/ { print int($2 / 1024) }' /proc/meminfo)" -lt "$mb" ] && others_running; do
     if [ "$said" = 0 ]; then
       printf '%s\n' "lake.sh: waiting for $mb MB of free memory" >&2
