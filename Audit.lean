@@ -7,6 +7,8 @@ import Legendre.P2.Selberg.Shifts
 import Legendre.P2.Selberg.Outer
 import Legendre.P2.Selberg.Moment
 import Legendre.P2.Selberg.Gram
+import Legendre.P2.Correction.Cross
+import Legendre.P2.Correction.Smooth
 import Legendre.P2.Selberg.GramTable
 import Legendre.P2.Selberg.GramTable.Checkpoints
 import Legendre.P2.Selberg.Kernel
@@ -435,3 +437,27 @@ import Legendre.P2.Tree.RationalPrice
 #print axioms Legendre.P2.Tree.support_of_gate
 #print axioms Legendre.P2.Tree.odd_local_cost
 #print axioms Legendre.P2.Tree.rationalProfile_cast
+
+#print axioms Legendre.P2.Correction.pairing_diagonal
+#print axioms Legendre.P2.Correction.sum_transform
+#print axioms Legendre.P2.Correction.pairing_weight
+#print axioms Legendre.P2.Correction.basis_eval
+#print axioms Legendre.P2.Correction.pairing_basis
+#print axioms Legendre.P2.Correction.weight_eq_sum_basis
+#print axioms Legendre.P2.Correction.pairing_comm
+#print axioms Legendre.P2.Correction.pairing_extend
+#print axioms Legendre.P2.Correction.pairing_weight_subset
+#print axioms Legendre.P2.Correction.pairing_nested
+#print axioms Legendre.P2.Correction.pairing_mixture
+#print axioms Legendre.P2.Correction.pairing_tilt
+#print axioms Legendre.P2.Correction.auxiliary_one
+#print axioms Legendre.P2.Correction.auxiliary_closed
+#print axioms Legendre.P2.Correction.eval_shift
+#print axioms Legendre.P2.Correction.eval_singleton
+#print axioms Legendre.P2.Correction.pairing_shift_zero
+#print axioms Legendre.P2.Correction.pairing_shift_self
+#print axioms Legendre.P2.Correction.transform_shift
+#print axioms Legendre.P2.Correction.pairing_shift_cross
+#print axioms Legendre.P2.Correction.pairing_shift_shell
+#print axioms Legendre.P2.Correction.pairing_shift_common
+#print axioms Legendre.P2.Correction.auxiliary_shift_subset
