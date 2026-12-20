@@ -50,10 +50,10 @@ unproved inputs out of reported milestones.
   `AuditRH.lean`, which must import every module that does) for the rest.
   `scripts/proof-gate.sh` runs both and fails on any warning outside the
   pinned RH dependencies. The pre-push hook runs it with `--fast`, which
-  skips `rhGate` when it is not already built locally. It skips the
-  build entirely when the push changes only Markdown files or when the
-  commit's content already passed `scripts/proof-gate.sh` in this
-  checkout. The CI gate and `sh verify.sh` always run both.
+  skips `rhGate` when it is neither built locally nor in the Lake artifact
+  cache. It skips the build entirely when the push changes only Markdown
+  files or when the commit's content already passed
+  `scripts/proof-gate.sh` in this checkout. The CI gate and `sh verify.sh` always run both.
 - Agents run every local Lake command that elaborates Lean through
   `scripts/lake.sh` (for example `scripts/lake.sh build
   Legendre.P2.Ledger.Wheel` or `scripts/lake.sh env lean <file>`), never
@@ -63,9 +63,17 @@ unproved inputs out of reported milestones.
   allows. The default
   targets, the audits, the RH layer, and commands run with
   `LEGENDRE_LAKE_EXCLUSIVE=1` run alone with two threads.
-- In a new linked worktree, run `scripts/worktree-init.sh` before the
-  first build. It shares the main checkout's dependencies and copies its
-  build results, so Lake replays them instead of rebuilding the tree.
+- `scripts/lake.sh` enables one Lake artifact cache for every checkout on
+  the machine, so a module version built in one checkout is restored by
+  hard link, not compiled, in every other. CI publishes master's build, the
+  RH layer included, and `scripts/fetch-ci-cache.sh` loads it into that
+  cache. In a new linked worktree, run `scripts/worktree-init.sh` before
+  the first build. It shares the main checkout's dependencies and runs
+  `scripts/fetch-ci-cache.sh`. Run `scripts/fetch-ci-cache.sh` again after
+  a merge to master instead of building what CI already built. Lake trusts
+  restored modules as compiled where they were built; the scheduled CI run
+  rebuilds every Legendre module without it. To reclaim
+  disk, delete `~/.cache/legendre-lean/lake-cache`; builds refill it.
 - Keep the RH layer thin. Every module importing the pinned RH
   dependencies loads all of Mathlib (about 2 GB of `.olean` files per
   Lean process), and a local build of one takes tens of minutes. State
@@ -75,7 +83,8 @@ unproved inputs out of reported milestones.
   `Legendre.Schoenfeld`, the one module that imports them directly.
   Downstream proofs take the `Prop` as a hypothesis. Routine iteration
   and the pre-push hook may leave RH-layer builds to CI; `sh verify.sh`
-  still builds them before a claimed result is committed.
+  still builds them, or restores them from the cache, before a claimed
+  result is committed.
 - Install the pre-push hook with `git config core.hooksPath .githooks`.
   Publish via a pull request and wait for the **Kernel proof gate** pass.
   Never bypass the hook, workflow or branch protection.
@@ -105,7 +114,8 @@ passing check more certain, faster, or better measured unless the task
 asks for it.
 
 - Wait for a build once. Run RH-layer builds, `sh verify.sh`, `git push`
-  (its hook builds), `scripts/worktree-init.sh`, and any other command
+  (its hook builds), `scripts/worktree-init.sh` (it downloads CI's
+  build), and any other command
   that takes the build lock and may outlast the command time limit in the
   background with the longest timeout the harness allows, at least two
   hours, and wait for the completion notice; time spent waiting for the

@@ -7,7 +7,8 @@ on:
     branches: [master]
   workflow_dispatch:
   schedule:
-    # Twice a week, so the cache (evicted after 7 days unused) and the artifact stay alive.
+    # Twice a week, so the caches (evicted after 7 days unused) and the artifacts
+    # stay alive. It rebuilds every Legendre module from scratch (see below).
     - cron: '17 3 * * 1,4'
 
 permissions:
@@ -160,5 +161,51 @@ jobs:
           fail-on-cache-miss: true
       - name: Fetch the full Mathlib cache
         run: bash scripts/fetch-mathlib-cache.sh
+      # Master's latest Legendre build, so the gate compiles only the modules
+      # whose inputs changed. Pull requests can read master's caches. The
+      # scheduled run rebuilds every Legendre module and saves the newest
+      # entry, so no cached module is carried forward indefinitely.
+      - name: Restore the Legendre build
+        id: legendre
+        if: github.event_name != 'schedule'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ runner.temp }}/legendre-cache
+          key: legendre-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: legendre-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+      - name: Load the Legendre build into the Lake cache
+        if: steps.legendre.outputs.cache-matched-key != ''
+        # The cache only saves time; without it the gate compiles everything.
+        continue-on-error: true
+        run: scripts/lake.sh cache unstage "$RUNNER_TEMP/legendre-cache"
       - name: Build every proof module and enforce the axiom allowlist
+        env:
+          LEGENDRE_LAKE_OUTPUTS: ${{ runner.temp }}/legendre-outputs.jsonl
         run: bash scripts/proof-gate.sh
+      # Publish master's build: as a cache for later CI runs, and as an
+      # artifact that scripts/fetch-ci-cache.sh loads on local machines.
+      # Staged on pull requests too, so a change that breaks publishing fails
+      # before it reaches master.
+      - name: Stage the Legendre build
+        run: |
+          printf '%s\n' "Mappings for $(wc -l < "$RUNNER_TEMP/legendre-outputs.jsonl") targets"
+          # Stage afresh: the restored cache may hold superseded artifacts.
+          rm -rf "$RUNNER_TEMP/legendre-cache"
+          scripts/lake.sh cache stage "$RUNNER_TEMP/legendre-outputs.jsonl" "$RUNNER_TEMP/legendre-cache"
+      - name: Save the Legendre build
+        if: github.ref == 'refs/heads/master'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ runner.temp }}/legendre-cache
+          key: legendre-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}-${{ github.run_id }}
+      - name: Publish the Legendre build for local checkouts
+        if: github.ref == 'refs/heads/master'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: legendre-cache
+          path: ${{ runner.temp }}/legendre-cache
+          # A re-run of the same run replaces the earlier upload.
+          overwrite: true
+          # The .ltar archives are already compressed.
+          compression-level: 0
+          retention-days: 14

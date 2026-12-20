@@ -49,21 +49,21 @@ main() {
   fi
   threads=2
   if [ -z "${LEGENDRE_LAKE_LOCKED:-}" ]; then
-    # lake.lock is held shared by light builds and exclusively by heavy ones
-    # (and by scripts/worktree-init.sh). lake.lock.gate queues builds, so a
-    # waiting heavy build is not overtaken by a stream of light ones.
+    # lake.lock is held shared by light builds and exclusively by heavy
+    # ones. lake.lock.gate queues builds, so a waiting heavy build is not
+    # overtaken by a stream of light ones.
     lock="${LEGENDRE_LAKE_LOCK:-${XDG_CACHE_HOME:-$HOME/.cache}/legendre-lean/lake.lock}"
     mkdir -p "$(dirname "$lock")"
     exec 9>"$lock" 8>"$lock.gate"
+    # Lake does not lock build outputs, so builds in one checkout must not
+    # overlap. Take this before the queue, so the wait blocks nobody else.
+    mkdir -p "$root/.lake"
+    exec 6>"$root/.lake/lake.sh.lock"
+    acquire 6 -x "for another build in this checkout"
     if heavy "$@"; then
       acquire 8 -x "for the build queue"
       acquire 9 -x "for the running Lean builds to finish"
     else
-      # Lake does not lock build outputs, so builds in one checkout must not
-      # overlap. Take this before the queue, so the wait blocks nobody else.
-      mkdir -p "$root/.lake"
-      exec 6>"$root/.lake/lake.sh.lock"
-      acquire 6 -x "for another build in this checkout"
       acquire 8 -x "for the build queue"
       acquire 9 -s "for a heavy Lean build to finish"
       take_slot
@@ -86,6 +86,17 @@ main() {
   if [ -z "${CI:-}" ]; then
     export LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-$threads}"
   fi
+  # One content-addressed Lake artifact cache for every checkout, worktree
+  # and CI download (scripts/fetch-ci-cache.sh) on this machine. Lake looks a
+  # module's inputs up there before compiling it and hard links the stored
+  # outputs into the build directory, so each module version is built once
+  # per machine. LAKE_RESTORE_ARTIFACTS keeps every output in the build
+  # directory too, where the proofGate wrapper's LEAN_PATH expects it. The
+  # variable covers the dependencies too, whose build files become read-only
+  # hard links: delete a dependency's .lake/build before replacing it (a
+  # Mathlib bump, a new rh-deps artifact).
+  export LAKE_ARTIFACT_CACHE=true LAKE_RESTORE_ARTIFACTS=true
+  export LAKE_CACHE_DIR="${LAKE_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/legendre-lean/lake-cache}"
   exec lake "$@"
 }
 # heavy <lake arguments>: whether this command must run alone.
