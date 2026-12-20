@@ -20,7 +20,7 @@ def primeDiscrepancy (center z : ℝ) : ℝ :=
 at the same strict endpoint. The finite anchor is used below log 7. -/
 def CenteredPrimeInputs : Prop :=
   ∃ center : ℝ, ∃ E : ℝ → ℝ, AntitoneOn E (Set.Ici 4) ∧
-    (∀ x : ℝ, 4 ≤ Real.log x → |primeDiscrepancy center x| ≤ E (Real.log x)) ∧
+    (∀ x : ℝ, 0 < x → 4 ≤ Real.log x → |primeDiscrepancy center x| ≤ E (Real.log x)) ∧
     (∀ t : ℝ, 7 ≤ t → E t ≤ (if 23 ≤ t then 0.21 else if 11 ≤ t then 1 else 2.5)/t^3) ∧
     (∀ z : ℝ, 2 < z → Real.log (oddDensity z) =
       Real.log 2 - Real.eulerMascheroniConstant - Real.log (Real.log z) -
