@@ -58,3 +58,10 @@ modules (`Ray*Data*.lean`, `Ray*Header.lean`) are written by
 `scripts/smooth5570.py`, whose numerical replay imports the S8/S9 price
 formulas adapted from the same upstream commit; no upstream code is copied
 into those files. The Lean kernel rechecks every receipt.
+
+`Legendre/P2/Moment` is original to this repository. It formalizes the signed
+moment method of `PHASE8.md` and `phase8_moment.py` from the same upstream
+commit, which `Moment/Wheel.lean` cites. The generators
+`scripts/generate-p2-moment-{euler,prefix,wheel}.py` follow the formulas in
+`phase8_moment.py`, but no upstream code is copied into the Lean files. The
+Lean kernel rechecks every generated table.

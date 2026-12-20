@@ -13,6 +13,28 @@ import Legendre.P2.Selberg.GramTable
 import Legendre.P2.Selberg.GramTable.Checkpoints
 import Legendre.P2.Selberg.Kernel
 import Legendre.P2.Selberg.ClassMass
+import Legendre.P2.Moment.Window
+import Legendre.P2.Moment.Signed
+import Legendre.P2.Moment.Euler
+import Legendre.P2.Moment.Bilinear
+import Legendre.P2.Moment.Wheel
+import Legendre.P2.Moment.WheelData
+import Legendre.P2.Moment.AbsoluteEulerData
+import Legendre.P2.Moment.Absolute
+import Legendre.P2.Moment.MixedPrice
+import Legendre.P2.Moment.Envelope
+import Legendre.P2.Moment.ClassEulerData
+import Legendre.P2.Moment.Price
+import Legendre.P2.Moment.RestrictedPrice
+import Legendre.P2.Moment.CofactorRounding
+import Legendre.P2.Moment.CofactorLower
+import Legendre.P2.Moment.PrimeQuote
+import Legendre.P2.Moment.Restricted
+import Legendre.P2.Moment.FinitePrice
+import Legendre.P2.Moment.PrefixData
+import Legendre.P2.Moment.Prefix
+import Legendre.P2.Moment.PrefixReceipt
+import Legendre.P2.Moment.EulerReceipt
 import Legendre.P2.Capacity.Sieve
 import Legendre.P2.Capacity.Scan11
 import Legendre.P2.Ledger.Counts
@@ -230,6 +252,8 @@ import Legendre.P2.Smooth.Ray135Range
 #print axioms Legendre.P2.Selberg.prod_excess_one_le
 #print axioms Legendre.P2.Selberg.classMass_zero_large
 #print axioms Legendre.P2.Selberg.classMass_one_large
+#print axioms Legendre.P2.Moment.abs_residueError_le
+#print axioms Legendre.P2.Moment.residueError_eq_primitive
 #print axioms Legendre.P2.Capacity.sieve_lower
 #print axioms Legendre.P2.Capacity.sieve_upper
 #print axioms Legendre.P2.Capacity.valid52998
@@ -690,3 +714,153 @@ import Legendre.P2.Smooth.Ray135Range
 #print axioms Legendre.P2.Correction.pairing_shift_shell
 #print axioms Legendre.P2.Correction.pairing_shift_common
 #print axioms Legendre.P2.Correction.auxiliary_shift_subset
+#print axioms Legendre.P2.Moment.pairSum_discrepancy_eq
+#print axioms Legendre.P2.Moment.numerator_nonneg
+#print axioms Legendre.P2.Moment.numerator_div_totient
+#print axioms Legendre.P2.Moment.pairSum_discrepancy_le
+#print axioms Legendre.P2.Moment.euler_le
+#print axioms Legendre.P2.Moment.sum_weight_eq
+#print axioms Legendre.P2.Moment.sum_bilinear_lcm_eq
+#print axioms Legendre.P2.Moment.wheelChunk00_valid
+#print axioms Legendre.P2.Moment.wheelChunk01_valid
+#print axioms Legendre.P2.Moment.wheelChunk02_valid
+#print axioms Legendre.P2.Moment.abs_pairPrimitive_sub_le
+#print axioms Legendre.P2.Moment.signedKernel_nonneg
+#print axioms Legendre.P2.Moment.signedClassForm_scale
+#print axioms Legendre.P2.Moment.signedClassPair_mono
+#print axioms Legendre.P2.Moment.signedClassForm_mono
+#print axioms Legendre.P2.Moment.supportClassMass_le_cofactor_sum
+#print axioms Legendre.P2.Moment.cofactor_mem_of_class
+#print axioms Legendre.P2.Moment.supportClassMass_le_full
+#print axioms Legendre.P2.Moment.bilinear_discrepancy_le_classes
+#print axioms Legendre.P2.Moment.signed_discrepancy_le_classes
+#print axioms Legendre.P2.Moment.bilinear_discrepancy_le_common
+#print axioms Legendre.P2.Moment.mixture_discrepancy_le_common
+#print axioms Legendre.P2.Moment.signed_discrepancy_le
+#print axioms Legendre.P2.Moment.signed_discrepancy_le_rational
+#print axioms Legendre.P2.Moment.classEulerOneCertified
+#print axioms Legendre.P2.Moment.classEulerQuarterCertified
+#print axioms Legendre.P2.Moment.excess_sum_le_power
+#print axioms Legendre.P2.Moment.classMass_one_le_envelope
+#print axioms Legendre.P2.Moment.analyticClass_antitone
+#print axioms Legendre.P2.Moment.supportClassMass_le_analytic
+#print axioms Legendre.P2.Moment.analyticCap_antitone
+#print axioms Legendre.P2.Moment.signedClassForm_le_analytic
+#print axioms Legendre.P2.Moment.signed_discrepancy_le_analytic
+#print axioms Legendre.P2.Moment.absoluteEulerOneCertified
+#print axioms Legendre.P2.Moment.absoluteEulerHalfCertified
+#print axioms Legendre.P2.Moment.classLabel_index
+#print axioms Legendre.P2.Moment.prefixReference_succ
+#print axioms Legendre.P2.Moment.signedClassForm_le_prefix
+#print axioms Legendre.P2.Moment.prefixReference_value_le
+#print axioms Legendre.P2.Moment.signedClassForm_le_finite
+#print axioms Legendre.P2.Moment.signed_discrepancy_le_finite
+#print axioms Legendre.P2.Moment.signedClassForm_le_suffix
+#print axioms Legendre.P2.Moment.finiteKernel_eq
+#print axioms Legendre.P2.Moment.finiteKernel_symm
+#print axioms Legendre.P2.Moment.mem_capPrimes
+#print axioms Legendre.P2.Moment.mem_fullCofactors_iff
+#print axioms Legendre.P2.Moment.cappedCofactorMass_eq
+#print axioms Legendre.P2.Moment.removal_split
+#print axioms Legendre.P2.Moment.cappedCofactorMass_le_max
+#print axioms Legendre.P2.Moment.restricted_class_cap_le
+#print axioms Legendre.P2.Moment.restricted_geometry
+#print axioms Legendre.P2.Moment.sum_primes_ge_of_reciprocal
+#print axioms Legendre.P2.Moment.short_removal_ge_blocks
+#print axioms Legendre.P2.Moment.classMass_lower_tail
+#print axioms Legendre.P2.Moment.floorMass_le
+#print axioms Legendre.P2.Moment.ceilMass_ge
+#print axioms Legendre.P2.Moment.floorInverseMass_le
+#print axioms Legendre.P2.Moment.lowerCofactorPrefix
+#print axioms Legendre.P2.Moment.classMass_lower_tail_at_cutoff
+#print axioms Legendre.P2.Moment.lowerLongCofactorPrefix
+#print axioms Legendre.P2.Moment.roundedShortBlockPrice_le
+#print axioms Legendre.P2.Moment.rounded_short_removal_ge_blocks
+#print axioms Legendre.P2.Moment.lowerCofactorAtThreshold
+#print axioms Legendre.P2.Moment.lowerLongCofactorAtThreshold
+#print axioms Legendre.P2.Moment.signed_discrepancy_le_restricted
+#print axioms Legendre.P2.Moment.classMass_le_mixedMomentCap
+#print axioms Legendre.P2.Moment.absoluteMoment_eq
+#print axioms Legendre.P2.Moment.absoluteMoment_le
+#print axioms Legendre.P2.Moment.abs_bilinear_discrepancy_le
+#print axioms Legendre.P2.Moment.correction_discrepancy_le
+#print axioms Legendre.P2.Moment.mixture_absoluteMoment_le
+#print axioms Legendre.P2.Moment.correction_discrepancy_le_optimum
+#print axioms Legendre.P2.Moment.checkEulerBlock_sound
+#print axioms Legendre.P2.Moment.eulerAbsolute00One
+#print axioms Legendre.P2.Moment.eulerAbsolute00Half
+#print axioms Legendre.P2.Moment.eulerAbsolute01One
+#print axioms Legendre.P2.Moment.eulerAbsolute01Half
+#print axioms Legendre.P2.Moment.eulerAbsolute02One
+#print axioms Legendre.P2.Moment.eulerAbsolute02Half
+#print axioms Legendre.P2.Moment.eulerAbsolute03One
+#print axioms Legendre.P2.Moment.eulerAbsolute03Half
+#print axioms Legendre.P2.Moment.eulerAbsolute04One
+#print axioms Legendre.P2.Moment.eulerAbsolute04Half
+#print axioms Legendre.P2.Moment.eulerAbsolute05One
+#print axioms Legendre.P2.Moment.eulerAbsolute05Half
+#print axioms Legendre.P2.Moment.eulerAbsolute06One
+#print axioms Legendre.P2.Moment.eulerAbsolute06Half
+#print axioms Legendre.P2.Moment.eulerAbsolute07One
+#print axioms Legendre.P2.Moment.eulerAbsolute07Half
+#print axioms Legendre.P2.Moment.eulerAbsolute08One
+#print axioms Legendre.P2.Moment.eulerAbsolute08Half
+#print axioms Legendre.P2.Moment.eulerClass00One
+#print axioms Legendre.P2.Moment.eulerClass00Quarter
+#print axioms Legendre.P2.Moment.eulerClass01One
+#print axioms Legendre.P2.Moment.eulerClass01Quarter
+#print axioms Legendre.P2.Moment.eulerClass02One
+#print axioms Legendre.P2.Moment.eulerClass02Quarter
+#print axioms Legendre.P2.Moment.eulerClass03One
+#print axioms Legendre.P2.Moment.eulerClass03Quarter
+#print axioms Legendre.P2.Moment.eulerClass04One
+#print axioms Legendre.P2.Moment.eulerClass04Quarter
+#print axioms Legendre.P2.Moment.eulerClass05One
+#print axioms Legendre.P2.Moment.eulerClass05Quarter
+#print axioms Legendre.P2.Moment.eulerClass06One
+#print axioms Legendre.P2.Moment.eulerClass06Quarter
+#print axioms Legendre.P2.Moment.eulerClass07One
+#print axioms Legendre.P2.Moment.eulerClass07Quarter
+#print axioms Legendre.P2.Moment.eulerClass08One
+#print axioms Legendre.P2.Moment.eulerClass08Quarter
+#print axioms Legendre.P2.Moment.eulerClass09One
+#print axioms Legendre.P2.Moment.eulerClass09Quarter
+#print axioms Legendre.P2.Moment.eulerClass10One
+#print axioms Legendre.P2.Moment.eulerClass10Quarter
+#print axioms Legendre.P2.Moment.eulerClass11One
+#print axioms Legendre.P2.Moment.eulerClass11Quarter
+#print axioms Legendre.P2.Moment.eulerClass12One
+#print axioms Legendre.P2.Moment.eulerClass12Quarter
+#print axioms Legendre.P2.Moment.eulerClass13One
+#print axioms Legendre.P2.Moment.eulerClass13Quarter
+#print axioms Legendre.P2.Moment.eulerClass14One
+#print axioms Legendre.P2.Moment.eulerClass14Quarter
+#print axioms Legendre.P2.Moment.eulerClass15One
+#print axioms Legendre.P2.Moment.eulerClass15Quarter
+#print axioms Legendre.P2.Moment.eulerClass16One
+#print axioms Legendre.P2.Moment.eulerClass16Quarter
+#print axioms Legendre.P2.Moment.eulerClass17One
+#print axioms Legendre.P2.Moment.eulerClass17Quarter
+#print axioms Legendre.P2.Moment.eulerClass18One
+#print axioms Legendre.P2.Moment.eulerClass18Quarter
+#print axioms Legendre.P2.Moment.eulerClass19One
+#print axioms Legendre.P2.Moment.eulerClass19Quarter
+#print axioms Legendre.P2.Moment.PrefixBlockSpec.trans
+#print axioms Legendre.P2.Moment.prefixChunk0_valid
+#print axioms Legendre.P2.Moment.prefixChunk1_valid
+#print axioms Legendre.P2.Moment.prefixChunk2_valid
+#print axioms Legendre.P2.Moment.prefixChunk3_valid
+#print axioms Legendre.P2.Moment.prefixChunk4_valid
+#print axioms Legendre.P2.Moment.prefixChunk5_valid
+#print axioms Legendre.P2.Moment.prefixChunk6_valid
+#print axioms Legendre.P2.Moment.prefixChunk7_valid
+#print axioms Legendre.P2.Moment.prefixChunk8_valid
+#print axioms Legendre.P2.Moment.prefixChunk9_valid
+#print axioms Legendre.P2.Moment.signedClassForm_le_ordinary
+#print axioms Legendre.P2.Moment.signed_discrepancy_le_ordinary
+#print axioms Legendre.P2.Moment.prefixMass_succ
+#print axioms Legendre.P2.Moment.checkPrefixBands_sound
+#print axioms Legendre.P2.Moment.wheel_oscillation_half
+#print axioms Legendre.P2.Moment.mem_wheelLabels
+#print axioms Legendre.P2.Moment.checkWheelReceipt_sound
+#print axioms Legendre.P2.Moment.pairPrimitive_canonical
