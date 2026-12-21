@@ -92,26 +92,32 @@ private theorem checked_wheel_shape {r : Row} {lo hi : Nat}
   obtain ⟨_,_,_,ha,hb,hc,hd,he,_⟩ := h
   simp [Heights.base, Heights.damped, ha,hb,hc,hd,he]
 
-private theorem squarePrice_transfer (C : R.Certificate) {n i q : ℕ} {r : Row}
-    (hn : R.InSlab n) (hr : R.InRow i r) (hq : R.InPrimeCell n i q)
-    (hi : i < R.header.count) (hG : R.CorrectionGramShellInputs)
-    (hM : R.SignedPeriodicInputs) (hX : R.MixedMomentInputs) (hS : R.AverageSquareTransfer)
-    (hm : ∀ lo up, r.method ≠ .wheel lo up) :
+/-- The pointwise majorant, support, and nominal quote of a single legacy row. -/
+def CorrectionGramShellAt (R : Ray) (n i q : ℕ) (r : Row) : Prop :=
+  match r.method with
+  | .wheel _ _ => True
+  | _ =>
+    (∀ m ∈ squareWindow n, q ∣ m → R.linearCharge n (m/q) q ≤
+      R.deficit n q * (R.polynomialValue n i r (m/q))^2) ∧
+    (∀ d, d ∉ R.baseSupport n i r ∪ R.activeSupport n i r → R.polynomial n i r d = 0) ∧
+    R.ell n * nominalSquare (R.baseSupport n i r ∪ R.activeSupport n i r) (R.polynomial n i r) ≤
+      scaled (r.heights.main+r.heights.diagonal+r.heights.cross)
+
+/-- Feed the normalized quotes for an arbitrary finite square into the
+shared Abel row. Its primary error may be any real number. -/
+theorem squarePrice_of_row (C : R.Certificate) {n i q : ℕ} {r : Row}
+    (hn : R.InSlab n) (hq : R.InPrimeCell n i q) (hi : i < R.header.count)
+    (hS : R.AverageSquareTransfer) {D : Finset ℕ} {f : ℕ → ℝ} {primary : ℝ}
+    (hpt : ∀ m ∈ squareWindow n, q ∣ m → R.linearCharge n (m/q) q ≤
+      R.deficit n q * (∑ d ∈ (m/q).divisors, f d)^2)
+    (hsupport : ∀ d ∉ D, f d = 0)
+    (hgram : R.ell n * nominalSquare D f ≤ scaled (r.heights.main+r.heights.diagonal+r.heights.cross))
+    (hsigned : R.priceRatio n q * primary ≤ R.attenuation n i q * scaled r.heights.signed)
+    (hmixed : |R.priceRatio n q * (R.signedSquareError n q D D f f-primary)| ≤
+      R.attenuation n i q * scaled r.heights.mixed) :
     R.priceRatio n q * R.quotient n q (fun m => R.linearCharge n m q) ≤
       ((R.U : ℝ)-R.logCoordinate n q) *
         (scaled r.heights.base + R.attenuation n i q * scaled r.heights.damped) := by
-  have h := hG n i q r hn hr hq
-  have h' :
-      (∀ m ∈ squareWindow n, q ∣ m → R.linearCharge n (m/q) q ≤
-        R.deficit n q * (R.polynomialValue n i r (m/q))^2) ∧
-      (∀ d, d ∉ R.baseSupport n i r ∪ R.activeSupport n i r → R.polynomial n i r d = 0) ∧
-      R.ell n * nominalSquare (R.baseSupport n i r ∪ R.activeSupport n i r) (R.polynomial n i r) ≤
-        scaled (r.heights.main+r.heights.diagonal+r.heights.cross) := by
-    cases he : r.method with
-    | wheel lo up => exact (hm lo up he).elim
-    | ordinary => simpa only [he] using h
-    | tilt k => simpa only [he] using h
-  obtain ⟨hpt, hsupport, hgram⟩ := h'
   have hp := qCell_pos hq
   have hp' : 0 < (q : ℝ) := Nat.cast_pos.mpr hp
   have hunit := unit_pos C hn
@@ -120,7 +126,7 @@ private theorem squarePrice_transfer (C : R.Certificate) {n i q : ℕ} {r : Row}
   have hprice : 0 ≤ R.priceRatio n q := div_nonneg hp'.le hunit.le
   have ⟨hdef, hnonneg⟩ := qCell_weight C hn hq hi
   have hq' : R.quotient n q (fun m => R.linearCharge n m q) ≤
-      R.deficit n q * R.quotient n q (fun m => (R.polynomialValue n i r m)^2) := by
+      R.deficit n q * R.quotient n q (fun m => (∑ d ∈ m.divisors, f d)^2) := by
     unfold quotient average
     rw [mul_sum]
     apply sum_le_sum
@@ -129,18 +135,14 @@ private theorem squarePrice_transfer (C : R.Certificate) {n i q : ℕ} {r : Row}
     · simpa only [ite_eq_left hdiv, mul_left_comm] using
         mul_le_mul_of_nonneg_left (hpt m hwin hdiv) (averageWeight_nonneg C hn m)
     · simp [hdiv]
-  have hex :=
-    hS n q (R.baseSupport n i r ∪ R.activeSupport n i r) (R.polynomial n i r) hn hp hsupport
-  change R.quotient n q (fun m => (R.polynomialValue n i r m)^2) = _ + R.totalError n i q r at hex
-  rw [hex] at hq'
-  have hsigned := hM n i q r hn hr hq
-  have hmixed := (le_abs_self _).trans (hX n i q r hn hr hq)
-  have hErr : R.priceRatio n q * R.totalError n i q r ≤ R.attenuation n i q * scaled r.heights.damped := by
+  rw [hS n q D f hn hp hsupport] at hq'
+  have hmixed' := (le_abs_self _).trans hmixed
+  have hErr : R.priceRatio n q * R.signedSquareError n q D D f f ≤ R.attenuation n i q * scaled r.heights.damped := by
     calc
-      _ = R.priceRatio n q * R.primaryError n i q r +
-          R.priceRatio n q * (R.totalError n i q r - R.primaryError n i q r) := by ring
+      _ = R.priceRatio n q * primary +
+          R.priceRatio n q * (R.signedSquareError n q D D f f - primary) := by ring
       _ ≤ R.attenuation n i q * scaled r.heights.signed +
-          R.attenuation n i q * scaled r.heights.mixed := add_le_add hsigned hmixed
+          R.attenuation n i q * scaled r.heights.mixed := add_le_add hsigned hmixed'
       _ = _ := by
         unfold scaled Heights.damped
         push_cast
@@ -155,21 +157,26 @@ private theorem squarePrice_transfer (C : R.Certificate) {n i q : ℕ} {r : Row}
     field_simp [hp'.ne', hAn.ne', hℓ.ne']
   calc
     _ ≤ R.priceRatio n q * (R.deficit n q *
-        (R.shortLength n / q * nominalSquare (R.baseSupport n i r ∪ R.activeSupport n i r) (R.polynomial n i r) +
-          R.totalError n i q r)) := mul_le_mul_of_nonneg_left hq' hprice
+        (R.shortLength n / q * nominalSquare D f +
+          R.signedSquareError n q D D f f)) := mul_le_mul_of_nonneg_left hq' hprice
     _ = R.deficit n q *
-        (R.ell n * nominalSquare (R.baseSupport n i r ∪ R.activeSupport n i r) (R.polynomial n i r) +
-          R.priceRatio n q * R.totalError n i q r) := by rw [← hcancel]; ring
+        (R.ell n * nominalSquare D f +
+          R.priceRatio n q * R.signedSquareError n q D D f f) := by rw [← hcancel]; ring
     _ ≤ _ := by
       rw [← hdef]
       exact mul_le_mul_of_nonneg_left (add_le_add (hgram.trans hBase) hErr) hnonneg
 
-/-- Convert the wheel transfer and the corrected square's nominal and two
-error prices into the same pointwise format needed by the Abel stream. -/
-theorem outerPrice_of_inputs (C : R.Certificate) (hL : R.LinearGreavesInputs) (hG : R.CorrectionGramShellInputs)
-    (hM : R.SignedPeriodicInputs) (hX : R.MixedMomentInputs)
-    (hW : R.WheelLayerInputs) (hS : R.AverageSquareTransfer) : R.OuterPriceTransfer := by
-  intro n i q r hn hr hq
+/-- Assemble the quote of one wheel, tilt or ordinary row. -/
+theorem outerPrice_of_legacy_row (C : R.Certificate) {n i q : ℕ} {r : Row}
+    (hn : R.InSlab n) (hr : R.InRow i r) (hq : R.InPrimeCell n i q)
+    (hL : R.LinearGreavesInputs) (hG : R.CorrectionGramShellAt n i q r)
+    (hM : R.priceRatio n q * R.primaryError n i q r ≤ R.attenuation n i q * scaled r.heights.signed)
+    (hX : |R.priceRatio n q * (R.totalError n i q r-R.primaryError n i q r)| ≤
+      R.attenuation n i q * scaled r.heights.mixed)
+    (hW : R.WheelLayerInputs) (hS : R.AverageSquareTransfer) :
+    R.priceRatio n q * R.quotient n q (fun m => R.linearCharge n m q) ≤
+      ((R.U : ℝ)-R.logCoordinate n q) *
+        (scaled r.heights.base + R.attenuation n i q * scaled r.heights.damped) := by
   have hi : i < R.header.count := by
     -- The row geometry is part of its checked chunk.
     obtain ⟨c,hc,k,hk,he⟩ := hr
@@ -196,10 +203,20 @@ theorem outerPrice_of_inputs (C : R.Certificate) (hL : R.LinearGreavesInputs) (h
     have hshape := checked_wheel_shape (R := R) (row_price_checked C hr) hm
     rw [hshape.1, hshape.2, ← hdef, show scaled 0 = 0 by simp [scaled], mul_zero, add_zero]
     exact hb.trans ((mul_left_comm _ _ _).le.trans hm')
-  | tilt k =>
-    exact squarePrice_transfer C hn hr hq hi hG hM hX hS (by simp [hm])
-  | ordinary =>
-    exact squarePrice_transfer C hn hr hq hi hG hM hX hS (by simp [hm])
+  | tilt _ | ordinary =>
+    rw [CorrectionGramShellAt, hm] at hG
+    obtain ⟨hpt, hsupport, hgram⟩ := hG
+    exact squarePrice_of_row C (r := r) (D := R.baseSupport n i r ∪ R.activeSupport n i r)
+      (f := R.polynomial n i r) (primary := R.primaryError n i q r) hn hq hi hS hpt hsupport hgram hM hX
+
+/-- Convert the wheel transfer and the corrected square's nominal and two
+error prices into the same pointwise format needed by the Abel stream. -/
+theorem outerPrice_of_inputs (C : R.Certificate) (hL : R.LinearGreavesInputs) (hG : R.CorrectionGramShellInputs)
+    (hM : R.SignedPeriodicInputs) (hX : R.MixedMomentInputs)
+    (hW : R.WheelLayerInputs) (hS : R.AverageSquareTransfer) : R.OuterPriceTransfer := by
+  intro n i q r hn hr hq
+  exact outerPrice_of_legacy_row C hn hr hq hL (hG n i q r hn hr hq)
+    (hM n i q r hn hr hq) (hX n i q r hn hr hq) hW hS
 
 private theorem primeInterval {u t v : ℝ} (hut : u ≤ t) (htv : t ≤ v) (f : ℕ → ℝ) :
     (∑ q ∈ primesIn u v, f q) - (∑ q ∈ primesIn u t, f q) =
@@ -233,7 +250,7 @@ private theorem exchange (n : ℕ) (u v : ℝ) (f : ℕ → ℕ → ℝ) :
     have hm' : m ≠ 0 := ((Nat.zero_le _).trans_lt (mem_Ioo.mp hm).1).ne'
     exact ⟨hm, Nat.mem_primeFactors.mpr ⟨hp, hd, hm'⟩, hl, hr⟩
 
-private theorem rayIndex (C : R.Certificate) {i : ℕ} {r : Row} (hr : R.InRow i r) :
+theorem rayIndex (C : R.Certificate) {i : ℕ} {r : Row} (hr : R.InRow i r) :
     i < R.header.count := by
   obtain ⟨c,hc,k,hk,he⟩ := hr
   exact row_index_in_range C (List.all_eq_true.mp C.chunks c hc) hk he
@@ -449,14 +466,13 @@ theorem outer_bound (C : R.Certificate) {n : ℕ} (hn : R.InSlab n) (hP : R.Oute
   rw [hstop, hstart, he, C.debit] at h
   simpa [scaled, Heights.base, Heights.zero] using h
 
-/-- The checked ledger gives a square-window witness under the analytic inputs. -/
-theorem p2_of_average (C : R.Certificate) (hL : R.LinearGreavesInputs) (hG : R.CorrectionGramShellInputs)
-    (hM : R.SignedPeriodicInputs) (hX : R.MixedMomentInputs) (hW : R.WheelLayerInputs)
-    (hS : R.AverageSquareTransfer) (hC : CenteredPrimeInputs) (hA : R.AnchorAbelInputs)
+/-- A checked outer price, the Abel bounds and positive supply close the ledger. -/
+theorem p2_of_outerPrice (C : R.Certificate) (hL : R.LinearGreavesInputs)
+    (hP : R.OuterPriceTransfer) (hC : CenteredPrimeInputs) (hA : R.AnchorAbelInputs)
     (hGrant : R.PositiveRayInputs) (n : ℕ) (hn : R.InSlab n) :
     ∃ m : ℕ, n^2 < m ∧ m < (n+1)^2 ∧ ArithmeticFunction.cardFactors m ≤ 2 := by
   have hu := unit_pos C hn
-  have hpay := outer_bound C hn (outerPrice_of_inputs C hL hG hM hX hW hS) hA hC
+  have hpay := outer_bound C hn hP hA hC
   obtain ⟨hr, hm, hb⟩ := hGrant hC n hn
   have hvol : scaled R.debitTotal < scaled R.supplyFloor := by
     apply (div_lt_div_iff_of_pos_right (by positivity)).mpr
@@ -483,6 +499,14 @@ theorem p2_of_average (C : R.Certificate) (hL : R.LinearGreavesInputs) (hG : R.C
   have hpt := (hL n hn).1 m hm
   simp only [ite_eq_right h₂, mul_zero] at hpt
   exact mul_nonpos_of_nonneg_of_nonpos (averageWeight_nonneg C hn m) hpt
+
+/-- The checked ledger gives a square-window witness under the analytic inputs. -/
+theorem p2_of_average (C : R.Certificate) (hL : R.LinearGreavesInputs) (hG : R.CorrectionGramShellInputs)
+    (hM : R.SignedPeriodicInputs) (hX : R.MixedMomentInputs) (hW : R.WheelLayerInputs)
+    (hS : R.AverageSquareTransfer) (hC : CenteredPrimeInputs) (hA : R.AnchorAbelInputs)
+    (hGrant : R.PositiveRayInputs) (n : ℕ) (hn : R.InSlab n) :
+    ∃ m : ℕ, n^2 < m ∧ m < (n+1)^2 ∧ ArithmeticFunction.cardFactors m ≤ 2 :=
+  p2_of_outerPrice C hL (outerPrice_of_inputs C hL hG hM hX hW hS) hC hA hGrant n hn
 
 
 end
