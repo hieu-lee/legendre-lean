@@ -53,6 +53,19 @@ import Legendre.P2.Tree.Price
 import Legendre.P2.Tree.CertifiedPrice
 import Legendre.P2.Tree.Support
 import Legendre.P2.Tree.RationalPrice
+import Legendre.P2.Tree.AnchorGrid
+import Legendre.P2.Tree.AnchorCertificate
+import Legendre.P2.Tree.Anchor
+import Legendre.P2.Tree.AnchorCentered
+import Legendre.P2.Tree.AnchorMertensLimit
+import Legendre.P2.Tree.AnchorReciprocal
+import Legendre.P2.Tree.AnchorMertensSeed
+import Legendre.P2.Tree.AnchorReciprocalLog
+import Legendre.P2.Tree.AnchorReciprocalCell
+import Legendre.P2.Tree.AnchorReciprocalTiers
+import Legendre.P2.Tree.AnchorReciprocalSuffix
+import Legendre.P2.Tree.AnchorSmoothed
+import Legendre.P2.Tree.AnchorPackedFinite
 import Legendre.P2.Smooth.Ray55.Window
 import Legendre.P2.Smooth.Ray55.DirectedSound
 import Legendre.P2.Smooth.Ray70Data
@@ -954,6 +967,58 @@ import Legendre.P2.Smooth.Ray345Range
 #print axioms Legendre.P2.Fourier.ge_dyadic_box_le
 #print axioms Legendre.P2.Fourier.gePrices
 #print axioms Legendre.P2.Fourier.bilinearPrices
+#print axioms Legendre.P2.Tree.Anchor.prefix_pos
+#print axioms Legendre.P2.Tree.Anchor.oddDensity_eq_prefix
+#print axioms Legendre.P2.Tree.Anchor.oddDensity_le_prefix
+#print axioms Legendre.P2.Tree.Anchor.initial
+#print axioms Legendre.P2.Tree.Anchor.lower_seed
+#print axioms Legendre.P2.Tree.Anchor.upper_seed
+#print axioms Legendre.P2.Tree.Anchor.finite_upper
+#print axioms Legendre.P2.Tree.oddDensity_prime_upper
+#print axioms Legendre.P2.Tree.oddDensity_bounds
+#print axioms Legendre.P2.Tree.density_eq_oddDensity
+#print axioms Legendre.P2.Tree.ledger_density_bounds
+#print axioms Legendre.P2.Tree.correctionTail_bounds
+#print axioms Legendre.P2.Tree.log_oddDensity_centered
+#print axioms Legendre.P2.Tree.oddDensity_centered_lower
+#print axioms Legendre.P2.Tree.oddDensity_smoothed_lower
+#print axioms Legendre.P2.Tree.inclusiveReciprocal_tendsto
+#print axioms Legendre.P2.Tree.centeredReciprocal_analytic_one
+#print axioms Legendre.P2.Tree.centeredReciprocal_analytic_twentyThree
+#print axioms Legendre.P2.Tree.mertensCenter_enclosure
+#print axioms Legendre.P2.Tree.centeredReciprocal_reference
+#print axioms Legendre.P2.Tree.Anchor.prefix_succ
+#print axioms Legendre.P2.Tree.Anchor.round_down
+#print axioms Legendre.P2.Tree.Anchor.round_up
+#print axioms Legendre.P2.Tree.Anchor.checkWitnesses_spec
+#print axioms Legendre.P2.Tree.Anchor.bandLogUpper_spec
+#print axioms Legendre.P2.Tree.Anchor.productBand_window
+#print axioms Legendre.P2.Tree.Anchor.checkProductBand_spec
+#print axioms Legendre.P2.Tree.Anchor.cachedBand_spec
+#print axioms Legendre.P2.Tree.Anchor.checkCachedProductBand_spec
+#print axioms Legendre.P2.Tree.Anchor.cached_seed
+#print axioms Legendre.P2.Tree.Anchor.cached_last
+#print axioms Legendre.P2.Tree.Anchor.reciprocalLogBounds_spec
+#print axioms Legendre.P2.Tree.Anchor.reciprocalLog_endpoint
+#print axioms Legendre.P2.Tree.Anchor.reciprocalCellCheck_spec
+#print axioms Legendre.P2.Tree.Anchor.reciprocal_finite_seven
+#print axioms Legendre.P2.Tree.Anchor.reciprocal_finite_eleven
+#print axioms Legendre.P2.Tree.centeredReciprocal_eleven
+#print axioms Legendre.P2.Tree.centeredReciprocal_seven
+#print axioms Legendre.P2.Tree.smallEndpointSuffix_bound
+#print axioms Legendre.P2.Tree.oddDensity_smoothed_seven
+#print axioms Legendre.P2.Tree.oddDensity_smoothed_eleven
+#print axioms Legendre.P2.Tree.oddDensity_smoothed_twentyThree
+#print axioms Legendre.P2.Tree.oddDensity_smoothed_suffix
+#print axioms Legendre.P2.Tree.Anchor.testBit_sieveBits
+#print axioms Legendre.P2.Tree.Anchor.planeMoments_spec
+#print axioms Legendre.P2.Tree.Anchor.primeH_cell
+#print axioms Legendre.P2.Tree.Anchor.cell_sum_bounds
+#print axioms Legendre.P2.Tree.Anchor.packedCell_step
+#print axioms Legendre.P2.Tree.Anchor.PackedBlock.append
+#print axioms Legendre.P2.Tree.Anchor.packedRun_spec
+#print axioms Legendre.P2.Tree.Anchor.packedBlock_of_run
+#print axioms Legendre.P2.Tree.Anchor.packed_start
 #print axioms Legendre.P2.Smooth.Ray55.wheelLayer55
 #print axioms Legendre.P2.Smooth.Ray70.wheelLayer70
 #print axioms Legendre.P2.Smooth.Ray95.wheelLayer95
