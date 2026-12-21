@@ -141,7 +141,9 @@ jobs:
     # required check (fail-on-cache-miss) instead of skipping it.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # A scheduled run rebuilds every module, including the Smooth certificate
+    # data (about 3.5 CPU hours), with three Lean processes at a time.
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -178,9 +180,25 @@ jobs:
         # The cache only saves time; without it the gate compiles everything.
         continue-on-error: true
         run: scripts/lake.sh cache unstage "$RUNNER_TEMP/legendre-cache"
+      # Some certificate modules peak near 6 GB each. Lake runs as many
+      # modules at once as LEAN_NUM_THREADS, so cap it at three and add swap:
+      # with four at once the runner ran out of memory and was shut down.
+      - name: Add swap for the certificate modules
+        # The swap only guards against memory peaks; build without it if it fails.
+        continue-on-error: true
+        run: |
+          # Up to 10 GB, leaving 1 GB of the temporary disk free.
+          avail=$(df --output=avail -BG /mnt | tail -1 | tr -dc 0-9)
+          size=$(( avail > 11 ? 10 : avail - 1 ))
+          sudo fallocate -l "${size}G" /mnt/legendre-swap
+          sudo chmod 600 /mnt/legendre-swap
+          sudo mkswap /mnt/legendre-swap
+          sudo swapon /mnt/legendre-swap
+          free -m
       - name: Build every proof module and enforce the axiom allowlist
         env:
           LEGENDRE_LAKE_OUTPUTS: ${{ runner.temp }}/legendre-outputs.jsonl
+          LEAN_NUM_THREADS: 3
         run: bash scripts/proof-gate.sh
       # Publish master's build: as a cache for later CI runs, and as an
       # artifact that scripts/fetch-ci-cache.sh loads on local machines.
