@@ -68,6 +68,12 @@ import Legendre.P2.Smooth.Ray70Range
 import Legendre.P2.Smooth.Ray95Range
 import Legendre.P2.Smooth.Ray135Range
 import Legendre.P2.Fourier.Main
+import Legendre.P2.Smooth.Discharge.Wheel.Closed
+import Legendre.P2.Smooth.Discharge.LinearMarks
+import Legendre.P2.Smooth.Discharge.LinearRanges
+import Legendre.P2.Smooth.Ray204Range
+import Legendre.P2.Smooth.Ray287Range
+import Legendre.P2.Smooth.Ray345Range
 
 #print axioms Legendre.holdsWithin_up_to_10000
 #print axioms Legendre.sharp_offset_up_to_10000
@@ -948,3 +954,17 @@ import Legendre.P2.Fourier.Main
 #print axioms Legendre.P2.Fourier.ge_dyadic_box_le
 #print axioms Legendre.P2.Fourier.gePrices
 #print axioms Legendre.P2.Fourier.bilinearPrices
+#print axioms Legendre.P2.Smooth.Ray55.wheelLayer55
+#print axioms Legendre.P2.Smooth.Ray70.wheelLayer70
+#print axioms Legendre.P2.Smooth.Ray95.wheelLayer95
+#print axioms Legendre.P2.Smooth.Ray135.wheelLayer135
+#print axioms Legendre.P2.Smooth.Ray55.linearGreaves55
+#print axioms Legendre.P2.Smooth.Ray70.linearGreaves70
+#print axioms Legendre.P2.Smooth.Ray95.linearGreaves95
+#print axioms Legendre.P2.Smooth.Ray135.linearGreaves135
+#print axioms Legendre.P2.Smooth.Ray.marks_eq_quotient_sum
+#print axioms Legendre.P2.Smooth.Ray.markCell_floor
+#print axioms Legendre.P2.Smooth.Ray.markAbel_errors
+#print axioms Legendre.P2.Smooth.Ray204.p2Range_204_287
+#print axioms Legendre.P2.Smooth.Ray287.p2Range_287_345
+#print axioms Legendre.P2.Smooth.Ray345.p2Range_345_395
